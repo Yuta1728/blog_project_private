@@ -121,7 +121,6 @@ templates/
   detail.html
   genre.html
   hero.html
-  howto.html
   index.html
   login.html
   mypage.html
@@ -9164,7 +9163,6 @@ document.addEventListener('keydown', function(e) {
                             <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                             <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                            <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
                             <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                             <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
                         {% else %}
@@ -9172,7 +9170,6 @@ document.addEventListener('keydown', function(e) {
                             <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                             <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                            <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -9207,7 +9204,6 @@ document.addEventListener('keydown', function(e) {
                 <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                 <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
                 <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                 <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
             {% else %}
@@ -9215,7 +9211,6 @@ document.addEventListener('keydown', function(e) {
                 <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                 <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
             {% endif %}
         </ul>
     </div>
@@ -10057,7 +10052,6 @@ function ytThumbFallback(img, isLoad) {
             </p>
             <div class="hero-links">
                 <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
-                <a href="/howto" class="hero-link-btn">📖 使い方を見る</a>
             </div>
         </div>
     </div>
@@ -10076,73 +10070,6 @@ function ytThumbFallback(img, isLoad) {
     {% endif %}
 
 </section>
-</file>
-
-<file path="templates/howto.html">
-{% extends "base.html" %}
-
-{# ページタイトル（improvement.md 項目 C-1）。 #}
-{% block title %}このブログの使い方｜MITO Blog{% endblock %}
-
-{# ページ固有 CSS は <head> の {% block extra_css %} 経由で読み込む（項目 4）。
-   【A-7】url_for('static', ...) → static_url(...) でキャッシュバスティング対応。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<div class="info-page-container">
-    <div class="info-page-header">
-        <h1 class="info-page-title">📖 このブログの使い方</h1>
-    </div>
-
-    <div class="info-page-body">
-
-        <section class="info-section">
-            <h2 class="info-section-title">🔍 記事の探し方</h2>
-            <p>
-                記事を探す入り口は2つ。どちらもジャンル → タグの順で細かく絞り込めます。<br>
-                🔎 <strong>検索エリア（トップ上部）</strong>：ジャンル × キーワードで検索（キーワードはタイトル・タグが対象）。<br>
-                📂 <strong>ヘッダーの「Search」</strong>：カテゴリ別のジャンル一覧から選ぶ。<br>
-                🏷️ <strong>タグでさらに絞る</strong>：ジャンルを選ぶと使用中のタグが並び、タップで「ジャンル × タグ」に絞り込み（「✕ タグ解除」で解除）。<br>
-                ↩️ <strong>解除</strong>：「絞り込みを解除」でいつでも一覧に戻れます。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">🌙 ライト・ダークモード</h2>
-            <p>
-                🌙/☀️ 画面右上のボタンで配色を切り替え。<br>
-                💾 選んだモードは保存され、次回も維持（初回は端末の設定に自動で対応）。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">🗺️ 地図・YouTube・サイトリンク</h2>
-            <p>
-                🗺️ <strong>地図</strong>：記事内のGoogleマップでその場で場所を確認。<br>
-                ▶️ <strong>YouTube</strong>：サムネイルをタップするとその場で再生。<br>
-                🔗 <strong>サイトリンク</strong>：アイコン付きの「リンクカード」で表示、タップで移動。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">📊 サイトの統計情報</h2>
-            <p>
-                📊 トップページ下部の自己紹介欄に、総投稿数・ハッシュタグ数・最終更新日を表示。<br>
-                👀 ブログ全体の更新状況がひと目で分かります（絞り込みなしのトップ1ページ目）。
-            </p>
-        </section>
-
-    </div>
-
-    <div class="info-page-footer">
-        <a href="/" class="info-back-btn">← トップに戻る</a>
-    </div>
-</div>
-
-{% endblock %}
 </file>
 
 <file path="templates/index.html">
@@ -11995,7 +11922,6 @@ def logout():
 #   担当ページ:
 #     /            → トップ（記事一覧）
 #     /about       → 管理者自己紹介ページ
-#     /howto       → このブログの使い方ページ
 #     /<id>/detail → 記事詳細ページ
 #     /genre       → ジャンル一覧ページ
 #     /robots.txt  → クローラ向け robots
@@ -12004,11 +11930,10 @@ def logout():
 # 【このファイルの構成（目次）】
 #   [1] index()              : トップページ（記事一覧・検索・絞り込み・統計）
 #   [2] about()              : 自己紹介ページ
-#   [3] howto()              : 使い方ページ
-#   [4] _get_related_posts() : 関連記事取得ヘルパー
-#   [5] detail()             : 記事詳細ページ（キャッシュ済み本文 HTML を出力）
-#   [6] genre_list()         : ジャンル一覧ページ
-#   [7] robots_txt() / sitemap_xml() : SEO 用の robots.txt / sitemap.xml
+#   [3] _get_related_posts() : 関連記事取得ヘルパー
+#   [4] detail()             : 記事詳細ページ（キャッシュ済み本文 HTML を出力）
+#   [5] genre_list()         : ジャンル一覧ページ
+#   [6] robots_txt() / sitemap_xml() : SEO 用の robots.txt / sitemap.xml
 #
 # 【設計上のポイント】
 #   ・本文 HTML のキャッシュ:
@@ -12315,19 +12240,7 @@ def about():
 
 
 # ======================================================================
-# [3] 使い方ページ
-# ======================================================================
-
-@blog_bp.route('/howto')
-def howto():
-    """
-    このブログの使い方ページ（静的コンテンツ）を表示する。
-    """
-    return render_template('howto.html')
-
-
-# ======================================================================
-# [4] 関連記事取得ヘルパー
+# [3] 関連記事取得ヘルパー
 # ======================================================================
 
 def _get_related_posts(post: Post, pub_filter, max_count: int = 4) -> list:
@@ -12447,7 +12360,7 @@ def _get_related_posts(post: Post, pub_filter, max_count: int = 4) -> list:
 
 
 # ======================================================================
-# [5] 記事詳細ページ
+# [4] 記事詳細ページ
 # ======================================================================
 
 @blog_bp.route('/<int:id>/detail', methods=['GET'])
@@ -12585,7 +12498,7 @@ def detail(id):
 
 
 # ======================================================================
-# [6] ジャンル一覧ページ
+# [5] ジャンル一覧ページ
 # ======================================================================
 
 @blog_bp.route('/genre', methods=['GET'])
@@ -12641,7 +12554,7 @@ def genre_list():
 
 
 # ======================================================================
-# [7] SEO: robots.txt / sitemap.xml
+# [6] SEO: robots.txt / sitemap.xml
 # ======================================================================
 #
 # 【役割】
@@ -12679,7 +12592,7 @@ def sitemap_xml():
     公開記事と主要な静的ページを列挙したサイトマップ（XML）を返す。
 
     【処理の流れ】
-      STEP 1. 主要な静的ページ（トップ / 自己紹介 / 使い方 / ジャンル一覧）を追加
+      STEP 1. 主要な静的ページ（トップ / 自己紹介 / ジャンル一覧）を追加
       STEP 2. 公開記事を新着順に取得し、各記事の URL と最終更新日を追加
       STEP 3. sitemaps.org のスキーマに沿った XML を組み立てて返す
 
@@ -12691,7 +12604,7 @@ def sitemap_xml():
     # STEP 1. 静的ページ（lastmod は付けない）
     # ------------------------------------------------------------------
     entries = []  # (loc, lastmod|None) のタプルを積む
-    for endpoint in ('blog.index', 'blog.about', 'blog.howto', 'blog.genre_list'):
+    for endpoint in ('blog.index', 'blog.about', 'blog.genre_list'):
         entries.append((url_for(endpoint, _external=True), None))
 
     # ------------------------------------------------------------------
@@ -13382,7 +13295,7 @@ def create_app():
     # STEP 14. Blueprint の登録
     # ------------------------------------------------------------------
     app.register_blueprint(auth_bp)   # /login, /logout 系
-    app.register_blueprint(blog_bp)   # /, /about, /howto, /genre, /<id>/detail 系
+    app.register_blueprint(blog_bp)   # /, /about, /genre, /<id>/detail 系
     app.register_blueprint(admin_bp)  # /create, /<id>/update, /<id>/delete, /mypage 系
 
     # ------------------------------------------------------------------
