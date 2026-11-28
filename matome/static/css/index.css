@@ -85,7 +85,7 @@ a[role="button"]:hover {
    （top_sections.css にも同名クラスの基本デザインがある）。
    ------------------------------------------------------------ */
 .posts-section-title {
-    font-size: 1.3rem !important;
+    font-size: 1.4rem !important;
     font-weight: 700;
     color: #0c1f35;
     line-height: 1.4;
