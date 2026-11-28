@@ -474,7 +474,7 @@ a[role="button"]:hover {
 
 @media (max-width: 600px) {
     .page-wrapper {
-        padding: 16px 14px 48px;
+        padding: 18px 15px 48px;
     }
 
     /* 【修正】「最新の記事一覧」「MITO Blogについて」見出しのスマホ向け文字サイズ。
@@ -496,7 +496,7 @@ a[role="button"]:hover {
 
     .post-thumbnail {
         flex: none;
-        width: 100%;
+        width: 95%;
         height: 240px;
     }
 
