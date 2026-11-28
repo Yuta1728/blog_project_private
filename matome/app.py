@@ -585,7 +585,7 @@ def create_app():
     # STEP 14. Blueprint の登録
     # ------------------------------------------------------------------
     app.register_blueprint(auth_bp)   # /login, /logout 系
-    app.register_blueprint(blog_bp)   # /, /about, /howto, /genre, /<id>/detail 系
+    app.register_blueprint(blog_bp)   # /, /about, /genre, /<id>/detail 系
     app.register_blueprint(admin_bp)  # /create, /<id>/update, /<id>/delete, /mypage 系
 
     # ------------------------------------------------------------------
