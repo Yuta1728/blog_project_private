@@ -3,22 +3,40 @@
 <h3 class="hero-section-title">MITO Blogについて</h3>
 
 <section class="hero-section">
-    <div class="hero-avatar">
-        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
-           CSS 上の表示サイズ（80x80）に合わせた値を指定する。 #}
-        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-             alt="管理者アバター" width="80" height="80">
-    </div>
-    <div class="hero-body">
-        <h2 class="hero-name">
-            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} のブログ
-        </h2>
-        <p class="hero-bio">
-            はじめまして。日々の出来事や趣味・技術メモなどを気ままに発信しています。
-        </p>
-        <div class="hero-links">
-            <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
-            <a href="/howto" class="hero-link-btn">📖 使い方を見る</a>
+
+    {# ===== アバター ＋ 自己紹介テキスト（従来の横並び行） ===== #}
+    <div class="hero-main">
+        <div class="hero-avatar">
+            {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
+               CSS 上の表示サイズ（80x80）に合わせた値を指定する。 #}
+            <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
+                 alt="管理者アバター" width="80" height="80">
+        </div>
+        <div class="hero-body">
+            <h2 class="hero-name">
+                {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} のブログ
+            </h2>
+            <p class="hero-bio">
+                はじめまして。日々の出来事や趣味・技術メモなどを気ままに発信しています。
+            </p>
+            <div class="hero-links">
+                <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
+                <a href="/howto" class="hero-link-btn">📖 使い方を見る</a>
+            </div>
         </div>
     </div>
+
+    {# ===== サイト統計（旧・ページ最上部から自己紹介欄内へ移動） =====
+       stats は「絞り込みなしトップの 1 ページ目」でのみビューが取得する
+       （views/blog.py の show_top_sections 判定）。そのため stats が
+       None のページ（2 ページ目以降・絞り込み中）では統計を描画せず、
+       自己紹介テキストのみを表示する。統計カード本体は従来どおり
+       stats.html を include して描画する。 #}
+    {% if stats %}
+        <div class="hero-stats">
+            <p class="hero-stats-title">📊 このブログの統計</p>
+            {% include 'stats.html' %}
+        </div>
+    {% endif %}
+
 </section>

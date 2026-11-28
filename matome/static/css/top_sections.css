@@ -9,7 +9,7 @@
 
 
 /* ------------------------------------------------------------
-   【index.html】hero（自己紹介）セクションの見出し「📋 自己紹介」
+   【index.html】hero（自己紹介）セクションの見出し「MITO Blogについて」
    ------------------------------------------------------------ */
 .hero-section-title {
     font-size: 16px;
@@ -36,10 +36,17 @@
 
 /* ============================================================
    【index.html】hero（自己紹介）セクション本体（hero.htmlをinclude）
+   ------------------------------------------------------------
+   【デザイン変更】ページ最上部にあったサイト統計（stats）を
+   この自己紹介欄の中へ移動した。これに伴い hero-section は
+   「自己紹介の行（hero-main）」と「統計ブロック（hero-stats）」を
+   縦に積む“カード”になったため、従来の横並び（flex row）は
+   内側の .hero-main が担当し、.hero-section 自体は縦積み
+   （flex column）のコンテナに変更している。
    ============================================================ */
 .hero-section {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 24px;
     background: #ffffff;
     border: 1.5px solid #7dd3fa;
@@ -47,6 +54,13 @@
     border-radius: 0 12px 12px 0;
     padding: 28px 32px;
     box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+}
+
+/* アバター ＋ 自己紹介テキストの横並び行（旧 .hero-section の中身） */
+.hero-main {
+    display: flex;
+    align-items: center;
+    gap: 24px;
 }
 
 /* 管理者アバター画像 */
@@ -113,6 +127,37 @@
 }
 
 
+/* ------------------------------------------------------------
+   【index.html】hero 内へ移動したサイト統計のラッパ（hero-stats）
+   ------------------------------------------------------------
+   自己紹介テキスト（hero-main）との区切りに点線を引く。
+   色は半透明のセルリアンにしてあるため、ライト／ダーク
+   どちらの背景でも馴染み、dark-mode.css 側の追記が不要。
+   ------------------------------------------------------------ */
+.hero-stats {
+    border-top: 1px dashed rgba(14, 165, 233, 0.35);
+    padding-top: 22px;
+}
+
+/* 統計ブロックの小見出し（「📊 このブログの統計」） */
+.hero-stats-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0369a1;
+    letter-spacing: 0.03em;
+    margin: 0 0 14px;
+    text-align: left;
+}
+
+/* hero 内では統計カードを全幅・均等配置にする。
+   単独表示時代の max-width:90% / height:70% / 中央寄せ / 下余白を上書き。 */
+.hero-stats .stats-section {
+    max-width: 100%;
+    height: auto;
+    margin: 0;
+}
+
+
 /* ============================================================
    howto セクション用スタイル（現状どのテンプレートからも未参照）
    ============================================================
@@ -171,8 +216,12 @@
 
 
 /* ============================================================
-   【index.html】サイト統計セクション（stats.htmlをinclude、
-   絞り込みなしのトップ表示時のみ表示）
+   【index.html】サイト統計セクション（stats.htmlをinclude）
+   ------------------------------------------------------------
+   【デザイン変更】従来はページ最上部に単独表示していたが、
+   自己紹介（hero）欄の中（.hero-stats）へ移動した。
+   以下は統計カードを横並びにする基本レイアウト。hero 内で
+   全幅にする上書きは上の .hero-stats .stats-section を参照。
    ============================================================ */
 .stats-section {
     display: flex;
@@ -591,10 +640,14 @@
 
 @media (max-width: 600px) {
     /* --- hero（自己紹介）セクション --- */
-    .hero-section {
+    .hero-main {
         flex-direction: column;
         align-items: flex-start;
         gap: 16px;
+    }
+
+    .hero-section {
+        gap: 20px;
         padding: 20px 16px;
     }
 
@@ -619,6 +672,16 @@
 
     .hero-link-btn {
         text-align: center;
+    }
+
+    /* --- hero 内のサイト統計 --- */
+    .hero-stats {
+        padding-top: 18px;
+    }
+
+    .hero-stats-title {
+        font-size: 12px;
+        margin-bottom: 12px;
     }
 
     /* --- howto セクション（現状未参照） --- */
