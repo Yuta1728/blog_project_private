@@ -17,7 +17,7 @@
                 {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} のブログ
             </h2>
             <p class="hero-bio">
-                はじめまして。日々の出来事や趣味・技術メモなどを気ままに発信しています。
+                MITO Blogでは、日々の出来事や趣味・技術メモなどを気ままに発信しています。
             </p>
             <div class="hero-links">
                 <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
@@ -34,7 +34,7 @@
        stats.html を include して描画する。 #}
     {% if stats %}
         <div class="hero-stats">
-            <p class="hero-stats-title">📊 このブログの統計</p>
+            <p class="hero-stats-title">📊 MITO Blog統計情報</p>
             {% include 'stats.html' %}
         </div>
     {% endif %}
