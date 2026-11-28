@@ -1777,9 +1777,9 @@ body {
     font-weight: 500;
     margin: 0;
     padding: 0;
-    padding-top: 85px;   
-    min-height: 100vh;   
-    min-height: 100dvh;  
+    padding-top: 85px;
+    min-height: 100vh;
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -1924,8 +1924,12 @@ a:hover {
 
 /* ------------------------------------------------------------
    【共通ヘッダー】PC用ナビゲーション
-   （新規投稿／ジャンル検索／自己紹介／マイページ／ログアウト）
+   （新規投稿／Search／Home／About／Guide／マイページ／ログアウト）
    ------------------------------------------------------------
+   【修正】以前は各リンクを丸み（border-radius: 20px）のある
+   ピル型ボタンとして背景色・枠線付きで囲んでいたが、
+   文字だけのシンプルなリンクに変更。背景・枠線・丸みは持たせず、
+   ホバー時に文字色だけが変化して反応する構成にする。
    白背景でも視認できるよう、リンク文字は濃いセルリアン（#0369a1）。
    ------------------------------------------------------------ */
 .header-nav {
@@ -1941,7 +1945,7 @@ a:hover {
     padding: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 22px;
 }
 
 .header-nav ul li {
@@ -1953,35 +1957,31 @@ a:hover {
     color: #0369a1;
     text-decoration: none;
     font-size: 15px;
-    font-weight: 500;
-    padding: 7px 16px;
-    border-radius: 20px;
-    background-color: #e0f2fe;
-    border: 1px solid #38bdf8;
-    transition: all 0.18s ease;
+    font-weight: 600;
+    padding: 4px 2px;
+    background: none;
+    border: none;
+    border-radius: 0;
+    transition: color 0.18s ease;
     display: inline-block;
     white-space: nowrap;
 }
 
 .header-nav ul li a:hover {
-    color: #0c1f35;
-    border-color: #0ea5e9;
-    background-color: #bae6fd;
+    color: #0ea5e9;
     text-decoration: none;
 }
 
-/* 先頭の「新規投稿」だけセルリアン塗りつぶしで強調 */
-.header-nav ul li:first-child a {
-    background-color: #0ea5e9;
-    color: #ffffff;
-    border-color: #0ea5e9;
-    font-weight: 700;
-}
-
-.header-nav ul li:first-child a:hover {
-    background-color: #0369a1;
-    border-color: #0369a1;
-    color: #ffffff;
+/* ------------------------------------------------------------
+   【共通ヘッダー】英語表記にしたナビリンク
+   （Search / Home / About / Guide）
+   ------------------------------------------------------------
+   日本語表記から英語表記へ変更したことに伴い、視覚的なバランスを
+   取るため文字サイズだけを少し大きくする。色などその他のデザインは
+   .header-nav ul li a の指定から変更しない。
+   ------------------------------------------------------------ */
+.header-nav ul li a.nav-link-en {
+    font-size: 17px;
 }
 
 
@@ -2131,7 +2131,10 @@ a:hover {
     background: #e0f2fe;
 }
 
-/* ドロワー内のメニュー項目 */
+/* ドロワー内のメニュー項目
+   【修正】以前はリンク文言の先頭に絵文字アイコン（📂🏠🙋📖など）を
+   付けていたが、アイコンを廃止し文字だけのリンクボタンにした
+   （base.html 側で絵文字を削除）。CSS 側のレイアウトは変更なし。 */
 .mobile-nav-drawer ul {
     list-style: none;
     margin: 12px 0 0;
@@ -2161,6 +2164,18 @@ a:hover {
 .mobile-nav-drawer ul li a:active {
     background: #e0f2fe;
     border-left-color: #0ea5e9;
+}
+
+/* ------------------------------------------------------------
+   【共通ヘッダー】英語表記にしたドロワーリンク
+   （Search / Home / About / Guide）
+   ------------------------------------------------------------
+   日本語表記から英語表記へ変更したことに伴い、視覚的なバランスを
+   取るため文字サイズだけを少し大きくする。色などその他のデザインは
+   .mobile-nav-drawer ul li a の指定から変更しない。
+   ------------------------------------------------------------ */
+.mobile-nav-drawer ul li a.nav-link-en {
+    font-size: 18px;
 }
 
 /* 先頭の「新規投稿」だけ強調表示 */
@@ -3017,27 +3032,17 @@ html[data-theme="dark"] .header-logo a:hover {
     color: var(--dk-accent) !important;
 }
 
-/* PCナビの各ボタン（アウトライン） */
+/* PCナビの各リンク
+   【修正】ライト側同様、背景・枠線を持つピル型ボタンを廃止し、
+   文字だけのリンクに変更したため、ここも背景色・枠線の指定を外し、
+   文字色のみを切り替える構成にする（新規投稿も含め統一）。 */
 html[data-theme="dark"] .header-nav ul li a {
     color: var(--dk-link);
-    background-color: var(--dk-surface-2);
-    border-color: var(--dk-accent);
+    background: none;
+    border: none;
 }
 html[data-theme="dark"] .header-nav ul li a:hover {
-    color: var(--dk-text);
-    background-color: var(--dk-surface-3);
-    border-color: var(--dk-accent);
-}
-/* 先頭「新規投稿」だけは塗りつぶしCTAを維持（詳細度を上げて確実に適用） */
-html[data-theme="dark"] .header-nav ul li:first-child a {
-    background-color: var(--dk-accent-strong);
-    color: #06131e;
-    border-color: var(--dk-accent-strong);
-}
-html[data-theme="dark"] .header-nav ul li:first-child a:hover {
-    background-color: #38bdf8;
-    border-color: #38bdf8;
-    color: #06131e;
+    color: var(--dk-accent);
 }
 
 /* ハンバーガー */
@@ -5093,13 +5098,17 @@ a[role="button"]:hover {
 
 
 /* ------------------------------------------------------------
-   【index.html】「📋 最新の記事」セクション見出し
+   【index.html】「最新の記事一覧」セクション見出し
    ------------------------------------------------------------
    フォントサイズ等はこのファイルの指定が優先される
    （top_sections.css にも同名クラスの基本デザインがある）。
+   【修正】アイコン（📋）を外して文字のみの見出しにしたのに合わせ、
+   PC では 1.3rem → 1.5rem に拡大。スマホ用の 1.4rem は
+   下部の @media (max-width: 600px) 内で指定する。
+   フォントサイズ以外（色・太さ・行間・字間）は変更していない。
    ------------------------------------------------------------ */
 .posts-section-title {
-    font-size: 1.3rem !important;
+    font-size: 1.5rem !important;
     font-weight: 700;
     color: #0c1f35;
     line-height: 1.4;
@@ -5112,9 +5121,13 @@ a[role="button"]:hover {
    ------------------------------------------------------------
    セクション本体の詳細レイアウトは top_sections.css で定義しており、
    ここでは見出しのフォント指定だけを担当する。
+   【修正】アイコン（📋）を外して文字のみの見出しにしたのに合わせ、
+   PC では 1.3rem → 1.5rem に拡大。スマホ用の 1.4rem は
+   下部の @media (max-width: 600px) 内で指定する。
+   フォントサイズ以外（色・太さ・行間・字間）は変更していない。
    ------------------------------------------------------------ */
 .hero-section-title {
-    font-size: 1.3rem !important;
+    font-size: 1.5rem !important;
     font-weight: 700;
     color: #0c1f35;
     line-height: 1.4;
@@ -5481,6 +5494,14 @@ a[role="button"]:hover {
 @media (max-width: 600px) {
     .page-wrapper {
         padding: 16px 14px 48px;
+    }
+
+    /* 【修正】「最新の記事一覧」「MITO Blogについて」見出しのスマホ向け文字サイズ。
+       PC は上部で 1.5rem !important を指定済み。スマホではここで 1.4rem に
+       縮小する（font-size 以外は上の指定を継承し、変更しない）。 */
+    .posts-section-title,
+    .hero-section-title {
+        font-size: 1.4rem !important;
     }
 
     .post-card {
@@ -6799,9 +6820,15 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
     display: flex;
     gap: 16px;
     height: 70%;
+    max-width: 90%;
+    margin-left: auto;
+    margin-right: auto;
 }
 
-/* 「総投稿数」「ハッシュタグ数」「最終更新日」の各カード */
+/* 「総投稿数」「ハッシュタグ数」「最終更新日」の各カード
+   ------------------------------------------------------------
+   アイコン（.stats-icon）は廃止。カード全体を少しコンパクトにするため
+   padding を 16px 10px → 12px 8px に縮小した。 */
 .stats-card {
     flex: 1;
     display: flex;
@@ -6813,18 +6840,13 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
     border: 1.5px solid #7dd3fa;
     border-top: 4px solid #0ea5e9;
     border-radius: 0 0 12px 12px;
-    padding: 16px 10px;
+    padding: 12px 8px;
     box-shadow: 0 4px 14px rgba(14, 165, 233, 0.12);
     text-align: center;
 }
 
-.stats-icon {
-    font-size: 20px;
-    line-height: 1;
-}
-
 .stats-number {
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 700;
     color: #0369a1;
     line-height: 1.2;
@@ -6832,7 +6854,7 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 }
 
 .stats-label {
-    font-size: 12px;
+    font-size: 11px;
     color: #4a7a96;
     font-weight: 600;
     letter-spacing: 0.03em;
@@ -7263,22 +7285,20 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
     /* --- stats（統計）セクション --- */
     .stats-section {
         gap: 10px;
+        /* スマホは表示領域が狭いため横幅縮小は行わず全幅に戻す */
+        max-width: 100%;
     }
 
     .stats-card {
-        padding: 14px 8px;
-    }
-
-    .stats-icon {
-        font-size: 18px;
+        padding: 10px 6px;
     }
 
     .stats-number {
-        font-size: 20px;
+        font-size: 18px;
     }
 
     .stats-label {
-        font-size: 11px;
+        font-size: 10px;
     }
 
     /* --- about/howto 静的ページ共通レイアウト --- */
@@ -9012,19 +9032,19 @@ document.addEventListener('keydown', function(e) {
                     <ul>
                         {% if current_user.is_authenticated %}
                             <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
-                            <li><a href="{{ url_for('blog.genre_list') }}">ジャンル検索</a></li>
-                            <li><a href="{{ url_for('blog.index') }}">トップページ</a></li>
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                            <li><a href="{{ url_for('blog.about') }}">自己紹介</a></li>
-                            <li><a href="{{ url_for('blog.howto') }}">使い方</a></li>
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
                             <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                             <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
                         {% else %}
-                            <li><a href="{{ url_for('blog.genre_list') }}">ジャンル検索</a></li>
-                            <li><a href="{{ url_for('blog.index') }}">トップページ</a></li>
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                            <li><a href="{{ url_for('blog.about') }}">自己紹介</a></li>
-                            <li><a href="{{ url_for('blog.howto') }}">使い方</a></li>
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -9054,20 +9074,20 @@ document.addEventListener('keydown', function(e) {
         </div>
         <ul>
             {% if current_user.is_authenticated %}
-                <li><a href="{{ url_for('admin.create') }}">✏️ 新規投稿</a></li>
-                <li><a href="{{ url_for('blog.genre_list') }}">📂 ジャンル検索</a></li>
-                <li><a href="{{ url_for('blog.index') }}">🏠 トップページ</a></li>
+                <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                <li><a href="{{ url_for('blog.about') }}">🙋 自己紹介</a></li>
-                <li><a href="{{ url_for('blog.howto') }}">📖 使い方</a></li>
-                <li><a href="{{ url_for('admin.mypage') }}">👤 マイページ</a></li>
-                <li><a href="{{ url_for('auth.logout') }}">🚪 ログアウト</a></li>
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
+                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
             {% else %}
-                <li><a href="{{ url_for('blog.genre_list') }}">📂 ジャンル検索</a></li>
-                <li><a href="{{ url_for('blog.index') }}">🏠 トップページ</a></li>
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                <li><a href="{{ url_for('blog.about') }}">🙋 自己紹介</a></li>
-                <li><a href="{{ url_for('blog.howto') }}">📖 使い方</a></li>
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
             {% endif %}
         </ul>
     </div>
@@ -9888,7 +9908,7 @@ function ytThumbFallback(img, isLoad) {
 <file path="templates/hero.html">
 {# templates/hero.html #}
 
-<h3 class="hero-section-title">📋 自己紹介</h3>
+<h3 class="hero-section-title">MITO Blogについて</h3>
 
 <section class="hero-section">
     <div class="hero-avatar">
@@ -10027,7 +10047,7 @@ function ytThumbFallback(img, isLoad) {
 
    【修正】自己紹介（hero）セクションだけは show_top_sections から切り離し、
    全ページ（2 ページ目以降・絞り込み中も含む）で常に表示するようにした。
-   統計（stats.html）と「📋 最新の記事」見出しは従来どおり
+   統計（stats.html）と「最新の記事一覧」見出しは従来どおり
    show_top_sections（＝絞り込みなし かつ 1 ページ目）のときのみ表示する。
    hero が使う admin_user は views/blog.py 側で毎回取得するよう変更済み。
    ============================================================ #}
@@ -10083,7 +10103,7 @@ function ytThumbFallback(img, isLoad) {
 
     {# ===== 記事一覧の見出し（トップの 1 ページ目のみ表示） ===== #}
     {% if show_top_sections %}
-        <h3 class="posts-section-title">📋 最新の記事</h3>
+        <h3 class="posts-section-title">最新の記事一覧</h3>
     {% endif %}
     {# =========================== #}
 
@@ -10457,17 +10477,14 @@ function ytThumbFallback(img, isLoad) {
 {# templates/partials/stats.html #}
 <section class="stats-section">
     <div class="stats-card">
-        <span class="stats-icon">📝</span>
         <span class="stats-number">{{ stats.post_count }}</span>
         <span class="stats-label">総投稿数</span>
     </div>
     <div class="stats-card">
-        <span class="stats-icon">🏷️</span>
         <span class="stats-number">{{ stats.hashtag_count }}</span>
         <span class="stats-label">ハッシュタグ数</span>
     </div>
     <div class="stats-card">
-        <span class="stats-icon">🕒</span>
         <span class="stats-number">{{ stats.last_updated }}</span>
         <span class="stats-label">最終更新日</span>
     </div>

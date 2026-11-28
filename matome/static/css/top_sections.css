@@ -178,9 +178,15 @@
     display: flex;
     gap: 16px;
     height: 70%;
+    max-width: 90%;
+    margin-left: auto;
+    margin-right: auto;
 }
 
-/* 「総投稿数」「ハッシュタグ数」「最終更新日」の各カード */
+/* 「総投稿数」「ハッシュタグ数」「最終更新日」の各カード
+   ------------------------------------------------------------
+   アイコン（.stats-icon）は廃止。カード全体を少しコンパクトにするため
+   padding を 16px 10px → 12px 8px に縮小した。 */
 .stats-card {
     flex: 1;
     display: flex;
@@ -192,18 +198,13 @@
     border: 1.5px solid #7dd3fa;
     border-top: 4px solid #0ea5e9;
     border-radius: 0 0 12px 12px;
-    padding: 16px 10px;
+    padding: 12px 8px;
     box-shadow: 0 4px 14px rgba(14, 165, 233, 0.12);
     text-align: center;
 }
 
-.stats-icon {
-    font-size: 20px;
-    line-height: 1;
-}
-
 .stats-number {
-    font-size: 26px;
+    font-size: 22px;
     font-weight: 700;
     color: #0369a1;
     line-height: 1.2;
@@ -211,7 +212,7 @@
 }
 
 .stats-label {
-    font-size: 12px;
+    font-size: 11px;
     color: #4a7a96;
     font-weight: 600;
     letter-spacing: 0.03em;
@@ -642,22 +643,20 @@
     /* --- stats（統計）セクション --- */
     .stats-section {
         gap: 10px;
+        /* スマホは表示領域が狭いため横幅縮小は行わず全幅に戻す */
+        max-width: 100%;
     }
 
     .stats-card {
-        padding: 14px 8px;
-    }
-
-    .stats-icon {
-        font-size: 18px;
+        padding: 10px 6px;
     }
 
     .stats-number {
-        font-size: 20px;
+        font-size: 18px;
     }
 
     .stats-label {
-        font-size: 11px;
+        font-size: 10px;
     }
 
     /* --- about/howto 静的ページ共通レイアウト --- */
