@@ -43,9 +43,9 @@ body {
     font-weight: 500;
     margin: 0;
     padding: 0;
-    padding-top: 85px;   
-    min-height: 100vh;   
-    min-height: 100dvh;  
+    padding-top: 85px;
+    min-height: 100vh;
+    min-height: 100dvh;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.25s ease, color 0.25s ease;
 }
@@ -190,8 +190,12 @@ a:hover {
 
 /* ------------------------------------------------------------
    【共通ヘッダー】PC用ナビゲーション
-   （新規投稿／ジャンル検索／自己紹介／マイページ／ログアウト）
+   （新規投稿／Search／Home／About／Guide／マイページ／ログアウト）
    ------------------------------------------------------------
+   【修正】以前は各リンクを丸み（border-radius: 20px）のある
+   ピル型ボタンとして背景色・枠線付きで囲んでいたが、
+   文字だけのシンプルなリンクに変更。背景・枠線・丸みは持たせず、
+   ホバー時に文字色だけが変化して反応する構成にする。
    白背景でも視認できるよう、リンク文字は濃いセルリアン（#0369a1）。
    ------------------------------------------------------------ */
 .header-nav {
@@ -207,7 +211,7 @@ a:hover {
     padding: 0;
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 22px;
 }
 
 .header-nav ul li {
@@ -219,35 +223,31 @@ a:hover {
     color: #0369a1;
     text-decoration: none;
     font-size: 15px;
-    font-weight: 500;
-    padding: 7px 16px;
-    border-radius: 20px;
-    background-color: #e0f2fe;
-    border: 1px solid #38bdf8;
-    transition: all 0.18s ease;
+    font-weight: 600;
+    padding: 4px 2px;
+    background: none;
+    border: none;
+    border-radius: 0;
+    transition: color 0.18s ease;
     display: inline-block;
     white-space: nowrap;
 }
 
 .header-nav ul li a:hover {
-    color: #0c1f35;
-    border-color: #0ea5e9;
-    background-color: #bae6fd;
+    color: #0ea5e9;
     text-decoration: none;
 }
 
-/* 先頭の「新規投稿」だけセルリアン塗りつぶしで強調 */
-.header-nav ul li:first-child a {
-    background-color: #0ea5e9;
-    color: #ffffff;
-    border-color: #0ea5e9;
-    font-weight: 700;
-}
-
-.header-nav ul li:first-child a:hover {
-    background-color: #0369a1;
-    border-color: #0369a1;
-    color: #ffffff;
+/* ------------------------------------------------------------
+   【共通ヘッダー】英語表記にしたナビリンク
+   （Search / Home / About / Guide）
+   ------------------------------------------------------------
+   日本語表記から英語表記へ変更したことに伴い、視覚的なバランスを
+   取るため文字サイズだけを少し大きくする。色などその他のデザインは
+   .header-nav ul li a の指定から変更しない。
+   ------------------------------------------------------------ */
+.header-nav ul li a.nav-link-en {
+    font-size: 17px;
 }
 
 
@@ -397,7 +397,10 @@ a:hover {
     background: #e0f2fe;
 }
 
-/* ドロワー内のメニュー項目 */
+/* ドロワー内のメニュー項目
+   【修正】以前はリンク文言の先頭に絵文字アイコン（📂🏠🙋📖など）を
+   付けていたが、アイコンを廃止し文字だけのリンクボタンにした
+   （base.html 側で絵文字を削除）。CSS 側のレイアウトは変更なし。 */
 .mobile-nav-drawer ul {
     list-style: none;
     margin: 12px 0 0;
@@ -427,6 +430,18 @@ a:hover {
 .mobile-nav-drawer ul li a:active {
     background: #e0f2fe;
     border-left-color: #0ea5e9;
+}
+
+/* ------------------------------------------------------------
+   【共通ヘッダー】英語表記にしたドロワーリンク
+   （Search / Home / About / Guide）
+   ------------------------------------------------------------
+   日本語表記から英語表記へ変更したことに伴い、視覚的なバランスを
+   取るため文字サイズだけを少し大きくする。色などその他のデザインは
+   .mobile-nav-drawer ul li a の指定から変更しない。
+   ------------------------------------------------------------ */
+.mobile-nav-drawer ul li a.nav-link-en {
+    font-size: 18px;
 }
 
 /* 先頭の「新規投稿」だけ強調表示 */

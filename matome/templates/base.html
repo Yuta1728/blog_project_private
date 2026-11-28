@@ -77,19 +77,19 @@
                     <ul>
                         {% if current_user.is_authenticated %}
                             <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
-                            <li><a href="{{ url_for('blog.genre_list') }}">ジャンル検索</a></li>
-                            <li><a href="{{ url_for('blog.index') }}">トップページ</a></li>
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                            <li><a href="{{ url_for('blog.about') }}">自己紹介</a></li>
-                            <li><a href="{{ url_for('blog.howto') }}">使い方</a></li>
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
                             <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                             <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
                         {% else %}
-                            <li><a href="{{ url_for('blog.genre_list') }}">ジャンル検索</a></li>
-                            <li><a href="{{ url_for('blog.index') }}">トップページ</a></li>
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                            <li><a href="{{ url_for('blog.about') }}">自己紹介</a></li>
-                            <li><a href="{{ url_for('blog.howto') }}">使い方</a></li>
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -119,20 +119,20 @@
         </div>
         <ul>
             {% if current_user.is_authenticated %}
-                <li><a href="{{ url_for('admin.create') }}">✏️ 新規投稿</a></li>
-                <li><a href="{{ url_for('blog.genre_list') }}">📂 ジャンル検索</a></li>
-                <li><a href="{{ url_for('blog.index') }}">🏠 トップページ</a></li>
+                <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                <li><a href="{{ url_for('blog.about') }}">🙋 自己紹介</a></li>
-                <li><a href="{{ url_for('blog.howto') }}">📖 使い方</a></li>
-                <li><a href="{{ url_for('admin.mypage') }}">👤 マイページ</a></li>
-                <li><a href="{{ url_for('auth.logout') }}">🚪 ログアウト</a></li>
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
+                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
             {% else %}
-                <li><a href="{{ url_for('blog.genre_list') }}">📂 ジャンル検索</a></li>
-                <li><a href="{{ url_for('blog.index') }}">🏠 トップページ</a></li>
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
-                <li><a href="{{ url_for('blog.about') }}">🙋 自己紹介</a></li>
-                <li><a href="{{ url_for('blog.howto') }}">📖 使い方</a></li>
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.howto') }}" class="nav-link-en">Guide</a></li>
             {% endif %}
         </ul>
     </div>

@@ -101,27 +101,17 @@ html[data-theme="dark"] .header-logo a:hover {
     color: var(--dk-accent) !important;
 }
 
-/* PCナビの各ボタン（アウトライン） */
+/* PCナビの各リンク
+   【修正】ライト側同様、背景・枠線を持つピル型ボタンを廃止し、
+   文字だけのリンクに変更したため、ここも背景色・枠線の指定を外し、
+   文字色のみを切り替える構成にする（新規投稿も含め統一）。 */
 html[data-theme="dark"] .header-nav ul li a {
     color: var(--dk-link);
-    background-color: var(--dk-surface-2);
-    border-color: var(--dk-accent);
+    background: none;
+    border: none;
 }
 html[data-theme="dark"] .header-nav ul li a:hover {
-    color: var(--dk-text);
-    background-color: var(--dk-surface-3);
-    border-color: var(--dk-accent);
-}
-/* 先頭「新規投稿」だけは塗りつぶしCTAを維持（詳細度を上げて確実に適用） */
-html[data-theme="dark"] .header-nav ul li:first-child a {
-    background-color: var(--dk-accent-strong);
-    color: #06131e;
-    border-color: var(--dk-accent-strong);
-}
-html[data-theme="dark"] .header-nav ul li:first-child a:hover {
-    background-color: #38bdf8;
-    border-color: #38bdf8;
-    color: #06131e;
+    color: var(--dk-accent);
 }
 
 /* ハンバーガー */
