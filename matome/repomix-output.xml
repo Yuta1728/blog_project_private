@@ -5482,13 +5482,17 @@ a[role="button"]:hover {
 /* ==========================================================================
    【index.html / mypage.html 共通】レスポンシブ（スマホ）
    ==========================================================================
-   スマホでは記事カードを縦積みにし（サムネイルを上・本文を下）、
-   操作ボタンを中央寄せ・ページ送りボタンを一回り小さくする。
+   【レイアウト変更（今回）】
+   以前のスマホ表示は記事カードを縦積み（サムネイルを上・本文を下）に
+   していたが、PC 表示と同じ横並び（左:サムネイル / 右:本文）に変更する。
+   変更したのは下記 3 つのルールのみ：
+     ・.post-card       … flex-direction を column → row に戻す
+     ・.post-thumbnail  … 幅 100% の上積み枠 → 左側の固定幅（約 120px）枠
+     ・.post-content    … 右側で残り幅いっぱいに広がるようにする
+   操作ボタン・ページ送り等のサイズ調整は従来どおり。
 
-   ※ スマホ時はこのメディアクエリ内でサムネイルに確定した高さ
-     （height: 240px、mobile_compact.css では aspect-ratio）を与えており、
-     上の PC 向けルール（可変高さ・画像の絶対配置）の影響で見た目が
-     変わることはない（スマホの表示は従来どおり）。
+   ※ サムネイル画像の収め方（object-fit: contain＝切り取らず全体表示）は
+     thumbnail_fit.css が担当しており、本変更の影響を受けない。
    ========================================================================== */
 
 @media (max-width: 600px) {
@@ -5504,8 +5508,12 @@ a[role="button"]:hover {
         font-size: 1.4rem !important;
     }
 
+    /* 【レイアウト変更】PC と同じ横並び（左:サムネイル / 右:本文）にする。
+       以前は flex-direction: column で縦積みにしていた箇所を row に戻す。
+       align-items: stretch（flex の既定）でサムネイルと本文の高さが揃う。 */
     .post-card {
-        flex-direction: column;
+        flex-direction: row;
+        align-items: stretch;
         gap: 12px;
         padding: 11px;
         margin-top: 0;
@@ -5513,14 +5521,25 @@ a[role="button"]:hover {
         border-radius: 0 10px 10px 0;
     }
 
+    /* 【レイアウト変更】サムネイルを左側の固定幅枠にする。
+       PC は 270px だが、スマホでは画面幅が狭いため 120px に縮小。
+       高さは align-self: stretch で右側本文の高さに自動追従し、
+       min-height で短い記事でも潰れないようにする。
+       画像は thumbnail_fit.css の object-fit: contain で全体表示される。 */
     .post-thumbnail {
-        flex: none;
-        width: 100%;
-        height: 240px;
+        flex: 0 0 120px;
+        width: 120px;
+        align-self: stretch;
+        min-height: 92px;
+        height: auto;
     }
 
+    /* 【レイアウト変更】本文は右側で残り幅いっぱいに広がる。
+       min-width: 0 は、長いタイトル等があってもフラックス子要素が
+       サムネイルを押し縮めずに折り返されるようにするための指定。 */
     .post-content {
-        width: 100%;
+        flex: 1;
+        min-width: 0;
         display: flex;
         flex-direction: column;
     }
@@ -5530,10 +5549,17 @@ a[role="button"]:hover {
         margin-bottom: 4px;
     }
 
+    /* 右側の幅が狭くなるぶん、タイトルは少し小さめにし、
+       最大 3 行で省略（…）してカードが縦に伸びすぎないようにする。 */
     .post-title {
-        font-size: 1.1rem;
+        font-size: 1.05rem;
         line-height: 1.45;
-        margin-bottom: 10px;
+        margin: 2px 0 8px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+        overflow: hidden;
     }
 
     .post-date {
@@ -5543,14 +5569,17 @@ a[role="button"]:hover {
         margin-bottom: 3px;
     }
 
+    /* 編集・削除ボタンは右側本文内に配置。横並びのレイアウトに合わせて
+       中央寄せ（従来）から左寄せに変更し、狭い右カラムでも収まりよくする。 */
     .post-actions {
         display: flex;
-        justify-content: center;
+        justify-content: flex-start;
         align-items: center;
         gap: 10px;
         margin-top: 7px;
         margin-bottom: 3px;
         width: 100%;
+        order: 1;
     }
 
     .btn-edit,
@@ -5561,10 +5590,6 @@ a[role="button"]:hover {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-    }
-
-    .post-actions {
-        order: 1;
     }
 
     .post-title a::after {
@@ -6651,7 +6676,7 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 
 
 /* ------------------------------------------------------------
-   【index.html】hero（自己紹介）セクションの見出し「📋 自己紹介」
+   【index.html】hero（自己紹介）セクションの見出し「MITO Blogについて」
    ------------------------------------------------------------ */
 .hero-section-title {
     font-size: 16px;
@@ -6678,10 +6703,17 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 
 /* ============================================================
    【index.html】hero（自己紹介）セクション本体（hero.htmlをinclude）
+   ------------------------------------------------------------
+   【デザイン変更】ページ最上部にあったサイト統計（stats）を
+   この自己紹介欄の中へ移動した。これに伴い hero-section は
+   「自己紹介の行（hero-main）」と「統計ブロック（hero-stats）」を
+   縦に積む“カード”になったため、従来の横並び（flex row）は
+   内側の .hero-main が担当し、.hero-section 自体は縦積み
+   （flex column）のコンテナに変更している。
    ============================================================ */
 .hero-section {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 24px;
     background: #ffffff;
     border: 1.5px solid #7dd3fa;
@@ -6689,6 +6721,13 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
     border-radius: 0 12px 12px 0;
     padding: 28px 32px;
     box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+}
+
+/* アバター ＋ 自己紹介テキストの横並び行（旧 .hero-section の中身） */
+.hero-main {
+    display: flex;
+    align-items: center;
+    gap: 24px;
 }
 
 /* 管理者アバター画像 */
@@ -6755,6 +6794,37 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 }
 
 
+/* ------------------------------------------------------------
+   【index.html】hero 内へ移動したサイト統計のラッパ（hero-stats）
+   ------------------------------------------------------------
+   自己紹介テキスト（hero-main）との区切りに点線を引く。
+   色は半透明のセルリアンにしてあるため、ライト／ダーク
+   どちらの背景でも馴染み、dark-mode.css 側の追記が不要。
+   ------------------------------------------------------------ */
+.hero-stats {
+    border-top: 1px dashed rgba(14, 165, 233, 0.35);
+    padding-top: 22px;
+}
+
+/* 統計ブロックの小見出し（「📊 このブログの統計」） */
+.hero-stats-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0369a1;
+    letter-spacing: 0.03em;
+    margin: 0 0 14px;
+    text-align: left;
+}
+
+/* hero 内では統計カードを全幅・均等配置にする。
+   単独表示時代の max-width:90% / height:70% / 中央寄せ / 下余白を上書き。 */
+.hero-stats .stats-section {
+    max-width: 100%;
+    height: auto;
+    margin: 0;
+}
+
+
 /* ============================================================
    howto セクション用スタイル（現状どのテンプレートからも未参照）
    ============================================================
@@ -6813,8 +6883,12 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 
 
 /* ============================================================
-   【index.html】サイト統計セクション（stats.htmlをinclude、
-   絞り込みなしのトップ表示時のみ表示）
+   【index.html】サイト統計セクション（stats.htmlをinclude）
+   ------------------------------------------------------------
+   【デザイン変更】従来はページ最上部に単独表示していたが、
+   自己紹介（hero）欄の中（.hero-stats）へ移動した。
+   以下は統計カードを横並びにする基本レイアウト。hero 内で
+   全幅にする上書きは上の .hero-stats .stats-section を参照。
    ============================================================ */
 .stats-section {
     display: flex;
@@ -7233,10 +7307,14 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 
 @media (max-width: 600px) {
     /* --- hero（自己紹介）セクション --- */
-    .hero-section {
+    .hero-main {
         flex-direction: column;
         align-items: flex-start;
         gap: 16px;
+    }
+
+    .hero-section {
+        gap: 20px;
         padding: 20px 16px;
     }
 
@@ -7261,6 +7339,16 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 
     .hero-link-btn {
         text-align: center;
+    }
+
+    /* --- hero 内のサイト統計 --- */
+    .hero-stats {
+        padding-top: 18px;
+    }
+
+    .hero-stats-title {
+        font-size: 12px;
+        margin-bottom: 12px;
     }
 
     /* --- howto セクション（現状未参照） --- */
@@ -9911,24 +9999,42 @@ function ytThumbFallback(img, isLoad) {
 <h3 class="hero-section-title">MITO Blogについて</h3>
 
 <section class="hero-section">
-    <div class="hero-avatar">
-        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
-           CSS 上の表示サイズ（80x80）に合わせた値を指定する。 #}
-        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-             alt="管理者アバター" width="80" height="80">
-    </div>
-    <div class="hero-body">
-        <h2 class="hero-name">
-            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} のブログ
-        </h2>
-        <p class="hero-bio">
-            はじめまして。日々の出来事や趣味・技術メモなどを気ままに発信しています。
-        </p>
-        <div class="hero-links">
-            <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
-            <a href="/howto" class="hero-link-btn">📖 使い方を見る</a>
+
+    {# ===== アバター ＋ 自己紹介テキスト（従来の横並び行） ===== #}
+    <div class="hero-main">
+        <div class="hero-avatar">
+            {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
+               CSS 上の表示サイズ（80x80）に合わせた値を指定する。 #}
+            <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
+                 alt="管理者アバター" width="80" height="80">
+        </div>
+        <div class="hero-body">
+            <h2 class="hero-name">
+                {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} のブログ
+            </h2>
+            <p class="hero-bio">
+                MITO Blogでは、日々の出来事や趣味・技術メモなどを気ままに発信しています。
+            </p>
+            <div class="hero-links">
+                <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
+                <a href="/howto" class="hero-link-btn">📖 使い方を見る</a>
+            </div>
         </div>
     </div>
+
+    {# ===== サイト統計（旧・ページ最上部から自己紹介欄内へ移動） =====
+       stats は「絞り込みなしトップの 1 ページ目」でのみビューが取得する
+       （views/blog.py の show_top_sections 判定）。そのため stats が
+       None のページ（2 ページ目以降・絞り込み中）では統計を描画せず、
+       自己紹介テキストのみを表示する。統計カード本体は従来どおり
+       stats.html を include して描画する。 #}
+    {% if stats %}
+        <div class="hero-stats">
+            <p class="hero-stats-title">📊 MITO Blog統計情報</p>
+            {% include 'stats.html' %}
+        </div>
+    {% endif %}
+
 </section>
 </file>
 
@@ -10047,18 +10153,17 @@ function ytThumbFallback(img, isLoad) {
 
    【修正】自己紹介（hero）セクションだけは show_top_sections から切り離し、
    全ページ（2 ページ目以降・絞り込み中も含む）で常に表示するようにした。
-   統計（stats.html）と「最新の記事一覧」見出しは従来どおり
-   show_top_sections（＝絞り込みなし かつ 1 ページ目）のときのみ表示する。
+   「最新の記事一覧」見出しは従来どおり show_top_sections（＝絞り込みなし
+   かつ 1 ページ目）のときのみ表示する。
    hero が使う admin_user は views/blog.py 側で毎回取得するよう変更済み。
+
+   【デザイン変更】サイト統計（stats.html）は従来ページ最上部に単独表示して
+   いたが、ページ最下部の自己紹介（hero）セクション内へ移動した。
+   hero.html が stats を include し、stats（＝絞り込みなしトップ 1 ページ目で
+   のみ取得される統計データ）があるときだけ hero 内に描画する。
    ============================================================ #}
 
 <div class="page-wrapper">
-
-    {# ===== サイト統計（トップの 1 ページ目のみ表示） ===== #}
-    {% if show_top_sections %}
-        {% include 'stats.html' %}
-    {% endif %}
-    {# =================================================== #}
 
     {# ===== インページ検索エリア（常に表示） ===== #}
     {% include 'search_area.html' %}
@@ -10166,7 +10271,11 @@ function ytThumbFallback(img, isLoad) {
        【修正】以前は {% if show_top_sections %} で囲まれていたため、
        2 ページ目以降や絞り込み中には表示されなかった。
        常時表示にするため条件分岐を外した。hero.html が参照する
-       admin_user は views/blog.py 側で毎回取得している。 #}
+       admin_user は views/blog.py 側で毎回取得している。
+
+       【デザイン変更】サイト統計（stats）はこの hero.html の内部へ移動した。
+       stats が存在するとき（＝絞り込みなしトップ 1 ページ目）のみ、
+       自己紹介欄の下部に統計カードを表示する。 #}
     {% include 'hero.html' %}
     {# ============================================================ #}
 
