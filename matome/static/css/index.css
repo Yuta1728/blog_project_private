@@ -573,9 +573,9 @@ a[role="button"]:hover {
        縦積みでもカード 1 枚が高くなりすぎないようにする（＝スクロール減）。
        縦積みでは本文がカード幅いっぱいに使えるため、2 行でも十分な文字数が入る。 */
     .post-title {
-        font-size: 1.05rem;
+        font-size: 1.15rem;
         line-height: 1.45;
-        margin: 2px 0 8px;
+        margin: 4px 0 8px;
         display: -webkit-box;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
