@@ -463,13 +463,36 @@ a[role="button"]:hover {
 /* ==========================================================================
    【index.html / mypage.html 共通】レスポンシブ（スマホ）
    ==========================================================================
-   スマホでは記事カードを縦積みにし（サムネイルを上・本文を下）、
-   操作ボタンを中央寄せ・ページ送りボタンを一回り小さくする。
+   【レイアウト方針（今回）】スマホは「縦積み」＝上にサムネイル・下に本文
+   --------------------------------------------------------------------------
+   スマホ表示では、記事カードを上下に積む縦レイアウトにする。
+     ・上  … サムネイル画像（カード幅いっぱい）
+     ・下  … 記事情報（ジャンル・タイトル・日付・操作ボタン）
+   横並び（左:サムネイル / 右:本文）に比べ、1 枚あたりの横幅をサムネイルと
+   本文で分け合わずに済むため、タイトルが読みやすく画像も大きく見える。
 
-   ※ スマホ時はこのメディアクエリ内でサムネイルに確定した高さ
-     （height: 240px、mobile_compact.css では aspect-ratio）を与えており、
-     上の PC 向けルール（可変高さ・画像の絶対配置）の影響で見た目が
-     変わることはない（スマホの表示は従来どおり）。
+     ・.post-card       … flex-direction: column（上下積み）
+     ・.post-thumbnail  … width 100% の上段枠。高さは固定（150px）
+     ・.post-content    … 下段で幅いっぱいに広がる本文
+
+   ※ サムネイル画像の収め方（object-fit: contain＝切り取らず全体表示）は
+     thumbnail_fit.css が担当しており、本変更の影響を受けない。
+     余った部分は枠の背景色（淡い水色）で埋まる。
+
+   --------------------------------------------------------------------------
+   【スクロール負担・視認性への配慮（前回からの改良を継続）】
+   --------------------------------------------------------------------------
+   縦積みはカード 1 枚が縦に伸びやすいため、次の点で高さを抑える。
+   いずれもこの @media 内だけの変更で、PC 表示・ダークモード
+   （dark-mode.css が別途指定）には影響しない。
+
+     1. サムネイルの高さを 150px に固定し、縦に伸びすぎないよう抑える
+        （上段の画像でカードが間延びしないようにする）。
+     2. タイトルのクランプを 2 行に抑え、本文側の高さも詰める。
+        これにより 1 件あたりが低くなり、一覧のスクロール量が減る。
+     3. カード内側の余白（padding）を 14px にし、影を一段強める。
+        淡い水色の背景（body: #f0f9ff）の上で白いカード（#ffffff）が
+        はっきり浮き立ち、1 件ずつの区切りが分かりやすくなる。
    ========================================================================== */
 
 @media (max-width: 600px) {
@@ -485,23 +508,48 @@ a[role="button"]:hover {
         font-size: 1.4rem !important;
     }
 
+    /* 【レイアウト】縦積み（上:サムネイル / 下:本文）にする。
+       flex-direction: column で子要素（サムネイル→本文）を上下に並べ、
+       align-items: stretch で両方ともカード幅いっぱいに広げる。
+
+       【改良 3】内側の余白を広げ（padding 14px）、影を一段強める。
+       淡い水色の背景の上で白いカードがはっきり浮き、記事カードと
+       背景との境目が分かりやすくなる（枠線・左アクセント線は従来どおり）。 */
     .post-card {
         flex-direction: column;
+        align-items: stretch;
         gap: 12px;
-        padding: 11px;
+        padding: 14px;
         margin-top: 0;
         margin-bottom: 20px;
         border-radius: 0 10px 10px 0;
+        box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
     }
 
+    /* 【レイアウト】サムネイルはカード上段・幅いっぱいの帯にする。
+       align-self: stretch で横幅いっぱいに広げ、高さは 150px に固定する。
+       （縦積みでは本文がサムネイルの下に来るため、横並びのときのような
+        「本文の高さに追従して伸びる（stretch 高さ）」挙動は使わない。
+        画像は position: absolute で高さ計算から外れているぶん、枠側に
+        明示の高さが必要になるため height を指定する。）
+
+       【改良 1】高さを 150px に抑え、上段画像でカードが間延びしないようにする。
+       画像は thumbnail_fit.css の object-fit: contain で全体表示され、
+       余白は枠の背景色（淡い水色）で埋まる。 */
     .post-thumbnail {
-        flex: none;
+        flex: 0 0 auto;
         width: 100%;
-        height: 240px;
+        align-self: stretch;
+        height: 150px;
+        min-height: 0;
     }
 
+    /* 【レイアウト】本文はカード下段で幅いっぱいに広がる。
+       min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
+       きちんと折り返されるようにするための保険。 */
     .post-content {
         width: 100%;
+        min-width: 0;
         display: flex;
         flex-direction: column;
     }
@@ -511,10 +559,19 @@ a[role="button"]:hover {
         margin-bottom: 4px;
     }
 
+    /* タイトルはスマホ向けに少し小さめにし、2 行で省略（…）する。
+       【改良 2】クランプを 2 行に抑えることで本文側の高さを詰め、
+       縦積みでもカード 1 枚が高くなりすぎないようにする（＝スクロール減）。
+       縦積みでは本文がカード幅いっぱいに使えるため、2 行でも十分な文字数が入る。 */
     .post-title {
-        font-size: 1.15rem;
+        font-size: 1.05rem;
         line-height: 1.45;
-        margin-bottom: 10px;
+        margin: 2px 0 8px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
     }
 
     .post-date {
@@ -524,14 +581,17 @@ a[role="button"]:hover {
         margin-bottom: 3px;
     }
 
+    /* 編集・削除ボタンは右側本文内に配置。横並びのレイアウトに合わせて
+       中央寄せ（従来）から左寄せに変更し、狭い右カラムでも収まりよくする。 */
     .post-actions {
         display: flex;
-        justify-content: center;
+        justify-content: flex-start;
         align-items: center;
         gap: 10px;
         margin-top: 7px;
         margin-bottom: 3px;
         width: 100%;
+        order: 1;
     }
 
     .btn-edit,
@@ -542,10 +602,6 @@ a[role="button"]:hover {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-    }
-
-    .post-actions {
-        order: 1;
     }
 
     .post-title a::after {
