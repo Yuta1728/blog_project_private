@@ -1,10 +1,9 @@
 {% extends "base.html" %}
 
-{# ページタイトル（improvement.md 項目 C-1）。管理者名を反映する。 #}
+{# ページタイトル: 管理者名を反映する。 #}
 {% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
 
-{# ページ固有 CSS は <head> の {% block extra_css %} 経由で読み込む（項目 4）。
-   【A-7】url_for('static', ...) → static_url(...) でキャッシュバスティング対応。 #}
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
 {% endblock %}

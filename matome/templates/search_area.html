@@ -1,15 +1,9 @@
-{# templates/search_area.html
-   index ページ専用の検索エリア（部分テンプレート）
+{# templates/search_area.html — index ページ専用の検索エリア（部分テンプレート）。
    使い方: {% include 'search_area.html' %}
-
    依存する変数（index ビューから渡される）:
-     selected_genre   : 現在選択中のジャンル名（str | None）
-     search_word      : 現在のキーワード（str | None）
-     genre_list_all   : 選択肢として表示するジャンル名リスト（list[str]）
-
-   将来拡張:
-     - selected_hashtag を追加してタグ絞り込みも並べられる構造
-     - sort_order（新着順 / 人気順）をここに追加可能
+     selected_genre : 現在選択中のジャンル名（str | None）
+     search_word    : 現在のキーワード（str | None）
+     genre_list_all : 選択肢として表示するジャンル名リスト（list[str]）
 #}
 
 <section class="index-search-area" aria-label="記事検索">

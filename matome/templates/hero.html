@@ -4,7 +4,7 @@
 
 <section class="hero-section">
 
-    {# ===== アバター ＋ 自己紹介テキスト（従来の横並び行） ===== #}
+    {# アバター ＋ 自己紹介テキスト（横並び行） #}
     <div class="hero-main">
         <div class="hero-avatar">
             {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
@@ -25,12 +25,8 @@
         </div>
     </div>
 
-    {# ===== サイト統計（旧・ページ最上部から自己紹介欄内へ移動） =====
-       stats は「絞り込みなしトップの 1 ページ目」でのみビューが取得する
-       （views/blog.py の show_top_sections 判定）。そのため stats が
-       None のページ（2 ページ目以降・絞り込み中）では統計を描画せず、
-       自己紹介テキストのみを表示する。統計カード本体は従来どおり
-       stats.html を include して描画する。 #}
+    {# サイト統計。stats は「絞り込みなしトップの 1 ページ目」でのみビューが取得するため、
+       stats が None のページでは描画せず自己紹介テキストのみを表示する（本体は stats.html）。 #}
     {% if stats %}
         <div class="hero-stats">
             <p class="hero-stats-title">📊 MITO Blog統計情報</p>

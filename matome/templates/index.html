@@ -1,11 +1,8 @@
 {% extends "base.html" %}
 {% from '_macros.html' import post_card with context %}
 
-{# ============================================================
-   ページタイトル（improvement.md 項目 C-1）
-   絞り込み条件（タグ / ジャンル / キーワード）に応じてタイトルを変える。
-   絞り込みなしのトップは既定のサイト名タイトル。
-============================================================ #}
+{# ページタイトル: 絞り込み条件（タグ / ジャンル / キーワード）に応じて変える。
+   絞り込みなしのトップは既定のサイト名タイトル。 #}
 {% block title %}
     {%- if selected_hashtag %}#{{ selected_hashtag }} の記事｜MITO Blog
     {%- elif selected_genre %}{{ selected_genre }} の記事｜MITO Blog
@@ -14,10 +11,8 @@
     {%- endif -%}
 {% endblock %}
 
-{# ページ固有 CSS は <head> の {% block extra_css %} 経由で読み込む（項目 4）。
-   【A-7】url_for('static', ...) → static_url(...) に変更。
-   mtime を ?v= として付与することで、1 年の長期キャッシュと
-   更新時の即時反映を両立する（app.py の static_url 参照）。 #}
+{# ページ固有 CSS は static_url(...) で読み込む（mtime を ?v= に付けて
+   長期キャッシュと更新時の即時反映を両立。app.py の static_url 参照）。 #}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ static_url('css/index.css') }}">
 <link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
@@ -25,42 +20,16 @@
 
 {% block content %}
 
-{# ============================================================
-   【表示条件の一元化（improvement.md 第2版 項目 A-2）】
-
-   以前このテンプレートは
-       not selected_genre and not search_word
-       and not selected_hashtag and pagination.page == 1
-   という同じ条件式を 3 か所（統計 / 見出し / hero）に書いていた。
-
-   一方 views/blog.py の index() は「絞り込みなし」だけを条件に
-   統計クエリを実行していたため、条件がずれており、
-   2 ページ目以降では「クエリは実行するが画面には出ない」
-   という無駄が発生していた。
-
-   そこで判定はビュー側の show_top_sections に一本化し、
-   テンプレートはそのフラグを見るだけにする。これにより
-     ・ビューが打つクエリと画面表示が必ず一致する
-     ・条件を変えたいときの修正箇所が 1 か所で済む
-   となる。
-
-   【修正】自己紹介（hero）セクションだけは show_top_sections から切り離し、
-   全ページ（2 ページ目以降・絞り込み中も含む）で常に表示するようにした。
-   「最新の記事一覧」見出しは従来どおり show_top_sections（＝絞り込みなし
-   かつ 1 ページ目）のときのみ表示する。
-   hero が使う admin_user は views/blog.py 側で毎回取得するよう変更済み。
-
-   【デザイン変更】サイト統計（stats.html）は従来ページ最上部に単独表示して
-   いたが、ページ最下部の自己紹介（hero）セクション内へ移動した。
-   hero.html が stats を include し、stats（＝絞り込みなしトップ 1 ページ目で
-   のみ取得される統計データ）があるときだけ hero 内に描画する。
-   ============================================================ #}
+{# 統計・「最新の記事一覧」見出しの表示判定はビュー側の show_top_sections に
+   一本化し（ビューが打つクエリと画面表示を一致させるため）、テンプレートは
+   そのフラグを見るだけにする。ただし hero（自己紹介）だけは切り離し、全ページで
+   常に表示する（hero が使う admin_user はビュー側で毎回取得）。
+   サイト統計（stats.html）は hero セクション内に include し、stats があるときだけ描画する。 #}
 
 <div class="page-wrapper">
 
-    {# ===== インページ検索エリア（常に表示） ===== #}
+    {# インページ検索エリア（常に表示） #}
     {% include 'search_area.html' %}
-    {# ============================================ #}
 
     {% if selected_genre or search_word or selected_hashtag %}
         <p class="filter-label">
@@ -72,7 +41,7 @@
         </p>
     {% endif %}
 
-    {# ===== ハッシュタグ絞り込みバー（ジャンル選択中のみ表示） ===== #}
+    {# ハッシュタグ絞り込みバー（ジャンル選択中のみ表示） #}
     {% if selected_genre and hashtags_in_genre %}
         <div class="hashtag-filter-bar">
             <span class="hashtag-filter-label">🏷️ タグで絞り込む：</span>
@@ -90,20 +59,14 @@
             </div>
         </div>
     {% endif %}
-    {# ========================================================= #}
 
-    {# ===== ページ送りのリンク先がここへ来るようにするための目印 =====
-       固定ヘッダーに隠れないよう scroll-margin-top を index.css で確保。
-       ページ番号リンクの #index-articles-anchor フラグメントで
-       記事一覧の先頭へジャンプする。 #}
+    {# ページ送りのジャンプ先の目印（ヘッダーに隠れないよう scroll-margin-top を index.css で確保） #}
     <div id="index-articles-anchor"></div>
-    {# ========================================================= #}
 
-    {# ===== 記事一覧の見出し（トップの 1 ページ目のみ表示） ===== #}
+    {# 記事一覧の見出し（トップの 1 ページ目のみ表示） #}
     {% if show_top_sections %}
         <h3 class="posts-section-title">最新の記事一覧</h3>
     {% endif %}
-    {# =========================== #}
 
     {# 記事カードは _macros.html の post_card マクロで描画（mypage.html と共通） #}
     {% for post in posts %}
@@ -114,14 +77,8 @@
         </p>
     {% endfor %}
 
-    {# ============================================================
-       ページ番号によるページ送り（サーバー側ページネーション）
-       ------------------------------------------------------------
-       各リンクは現在の絞り込み条件（genre / search / hashtag）を引き継ぐ。
-       url_for は値が None のクエリを自動で省くため、絞り込みなしのときは
-       余計なパラメータが付かない。#index-articles-anchor フラグメントで
-       ページ遷移後に記事一覧の先頭へスクロールする。
-       ============================================================ #}
+    {# ページ番号によるページ送り。各リンクは現在の絞り込み条件（genre/search/hashtag）を
+       引き継ぎ（url_for は None のクエリを省く）、#index-articles-anchor で遷移後に先頭へスクロールする。 #}
     {% if pagination.pages > 1 %}
         <nav class="index-pagination" aria-label="記事一覧のページ送り">
 
@@ -157,20 +114,12 @@
 
         </nav>
     {% endif %}
-    {# ================================================ #}
 
 
-    {# ===== 自己紹介（hero）セクション（全ページで常に表示） =====
-       【修正】以前は {% if show_top_sections %} で囲まれていたため、
-       2 ページ目以降や絞り込み中には表示されなかった。
-       常時表示にするため条件分岐を外した。hero.html が参照する
-       admin_user は views/blog.py 側で毎回取得している。
-
-       【デザイン変更】サイト統計（stats）はこの hero.html の内部へ移動した。
-       stats が存在するとき（＝絞り込みなしトップ 1 ページ目）のみ、
-       自己紹介欄の下部に統計カードを表示する。 #}
+    {# 自己紹介（hero）セクション（全ページで常に表示）。hero が使う admin_user は
+       ビュー側で毎回取得。サイト統計（stats）は hero.html 内に移動し、stats がある
+       とき（＝絞り込みなしトップ 1 ページ目）のみ下部に表示する。 #}
     {% include 'hero.html' %}
-    {# ============================================================ #}
 
 </div>
 

@@ -40,25 +40,12 @@
     <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon/favicon-16x16.png') }}">
     <link rel="apple-touch-icon" href="{{ static_url('favicon/apple-touch-icon.png') }}">
 
-    {# ============================================================
-       全ページ共通の CSS（<head> で読み込む）
-       static_url は mtime を ?v= として付与し、長期キャッシュと
-       更新時の即時反映を両立する。
-       ============================================================ #}
+    {# 全ページ共通の CSS（static_url が mtime を ?v= に付けて長期キャッシュと即時反映を両立） #}
     <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/hashtag.css') }}">
     <link rel="stylesheet" href="{{ static_url('css/dark-mode.css') }}">
 
-    {# ============================================================
-       【今回の追加】サムネイルを切り取らず全体表示にする上書き CSS
-       ------------------------------------------------------------
-       記事カード（index / mypage）・関連記事（detail）・
-       投稿/編集フォームのプレビューで、サムネイルを object-fit: contain
-       にして全体が収まるようにする。
-       thumbnail_fit.css 側のセレクタは詳細度を高くしてあるため、
-       index.css / detail.css / create_update.css より前に読み込んでも
-       確実に上書きできる。
-       ============================================================ #}
+    {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
     <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
 
     {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}

@@ -1,32 +1,19 @@
 {% extends "base.html" %}
 
-{# ページタイトル（improvement.md 項目 C-1）。 #}
+{# ページタイトル #}
 {% block title %}ジャンル一覧｜MITO Blog{% endblock %}
 
-{# ページ固有 CSS は <head> の {% block extra_css %} 経由で読み込む（項目 4）。
-   【A-7】url_for('static', ...) → static_url(...) でキャッシュバスティング対応。 #}
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ static_url('css/genre.css') }}">
 {% endblock %}
 
 {% block content %}
 
-{# ================================================================
-   ジャンル一覧ページ
-
-   【修正の背景】
-   以前はカテゴリ（ライフスタイル/娯楽 …）と各ジャンルを
-   {% if 'X' in genres %} でベタ書きしていたため、
-   constants.py にジャンルを追加しても、このファイルを手で
-   直さない限り一覧に反映されなかった（DRY 崩れ）。
-
-   【この修正でやること】
-   グループ構造は constants.GENRE_GROUPS に集約し、
-   ここではそれをループで描画するだけにする。
-   ユーザーが独自作成したジャンル（DB に実在するがプリセットに
-   含まれないもの）は blog.py が extra_genres として渡し、
-   末尾の「その他」グループに自動表示する。
-   ================================================================ #}
+{# ジャンル一覧ページ。グループ構造は constants.GENRE_GROUPS に集約し、ここではループで
+   描画するだけにする（ジャンルの追加はそのファイル1か所で反映）。ユーザーが独自作成した
+   ジャンル（DB に実在するがプリセット外）は blog.py が extra_genres として渡し、末尾の
+   「その他」グループに自動表示する。 #}
 
 <h1>ジャンル一覧</h1>
 
@@ -37,7 +24,7 @@
                 <a href="{{ url_for('blog.index') }}">📁 全て表示</a>
             </li>
 
-            {# ---- プリセットのグループ（constants.GENRE_GROUPS 由来） ---- #}
+            {# プリセットのグループ（constants.GENRE_GROUPS 由来） #}
             {% for group_name, group_genres in genre_groups %}
                 <li class="genre-group">
                     <details>
@@ -54,7 +41,7 @@
                 </li>
             {% endfor %}
 
-            {# ---- ユーザーが独自作成したジャンル（実在分のみ） ---- #}
+            {# ユーザーが独自作成したジャンル（実在分のみ） #}
             {% if extra_genres %}
                 <li class="genre-group">
                     <details>

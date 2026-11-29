@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 
-{# ページ固有 CSS は <head> の {% block extra_css %} 経由で読み込む（項目 4）。
-   【A-7】url_for('static', ...) → static_url(...) でキャッシュバスティング対応。 #}
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ static_url('css/auth.css') }}">
 {% endblock %}

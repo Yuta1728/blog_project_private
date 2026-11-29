@@ -1,10 +1,8 @@
 {% extends "base.html" %}
 {% from '_macros.html' import post_card with context %}
 
-{# ページ固有 CSS は <head> の {% block extra_css %} 経由で読み込む（項目 4）。
-   記事カードのデザインは index.css を共用し、マイページ固有の装飾は mypage.css。
-   load_more.css はもっと見る方式の撤去に伴い読み込み不要になったため削除。
-   【A-7】url_for('static', ...) → static_url(...) でキャッシュバスティング対応。 #}
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。
+   記事カードのデザインは index.css を共用し、マイページ固有の装飾は mypage.css。 #}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ static_url('css/index.css') }}">
 <link rel="stylesheet" href="{{ static_url('css/mypage.css') }}">
@@ -12,20 +10,9 @@
 
 {% block content %}
 
-{# ============================================================
-   マイページ
-
-   【今回の変更: JS「もっと見る」→ サーバーサイドページネーション】
-   従来はビュー側で自分の全投稿を渡し、ここで全カードを描画してから
-   JavaScript で先頭 4 件以外を display:none で隠す「もっと見る」方式だった。
-   ビュー（views/admin.py の mypage）を index と同じ paginate() に統一した
-   ため、テンプレートも index.html と同じページ番号ナビに置き換える。
-
-   これにより
-     ・受け取る posts は「現在ページ分（最大 POSTS_PER_PAGE 件）」だけ
-     ・全カードを隠すための JS と load_more.css が不要
-   になった。総投稿数は total_count（全件数）で表示する。
-   ============================================================ #}
+{# マイページ。投稿一覧は index と同じサーバーサイドページネーション（paginate）で、
+   posts は現在ページ分（最大 POSTS_PER_PAGE 件）のみ。ページ送りは index.html と同じ
+   ページ番号ナビを使う。総投稿数は total_count（全件数）で表示する。 #}
 
 
 <div class="mypage-container">
@@ -71,31 +58,18 @@
 
     <h3 class="section-title-posts">📝 投稿一覧</h3>
 
-    {# ===== ページ送りのリンク先がここへ来るようにするための目印 =====
-       固定ヘッダーに隠れないよう scroll-margin-top を mypage.css で確保。
-       ページ番号リンクの #mypage-articles-anchor フラグメントで
-       投稿一覧の先頭へジャンプする（index.html と同じ仕組み）。 #}
+    {# ページ送りのジャンプ先の目印（ヘッダーに隠れないよう scroll-margin-top を mypage.css で確保） #}
     <div id="mypage-articles-anchor"></div>
-    {# ========================================================= #}
 
-    {# 記事カードは _macros.html の post_card マクロで描画（index.html と共通）。
-       マイページは自分の記事のみ一覧するため、マクロ内の
-       「ログイン中 かつ 自分の記事」条件は常に真となり、
-       従来どおり全カードに編集・削除ボタンが表示される。 #}
+    {# 記事カードは _macros.html の post_card マクロで描画（index.html と共通） #}
     {% for post in posts %}
         {{ post_card(post) }}
     {% else %}
         <p class="empty-message">まだ投稿がありません。<br><a href="{{ url_for('admin.create') }}">最初の記事を書いてみましょう</a></p>
     {% endfor %}
 
-    {# ============================================================
-       ページ番号によるページ送り（サーバーサイドページネーション）
-       ------------------------------------------------------------
-       index.html と同じデザイン（index.css の .index-pagination /
-       .page-btn 系）を流用する（mypage.html は index.css を読み込み済み）。
-       リンク先は admin.mypage。#mypage-articles-anchor フラグメントで
-       ページ遷移後に投稿一覧の先頭へスクロールする。
-       ============================================================ #}
+    {# ページ送り。index.html と同じデザイン（index.css の .index-pagination / .page-btn 系）を流用。
+       リンク先は admin.mypage。#mypage-articles-anchor で遷移後に投稿一覧の先頭へスクロールする。 #}
     {% if pagination.pages > 1 %}
         <nav class="index-pagination" aria-label="投稿一覧のページ送り">
 
@@ -131,7 +105,6 @@
 
         </nav>
     {% endif %}
-    {# ================================================ #}
 
 </div>
 

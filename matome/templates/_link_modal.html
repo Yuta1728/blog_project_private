@@ -1,13 +1,6 @@
-{# ============================================================
-   templates/_link_modal.html
-   create.html / update.html 共通の「🔗 リンクカード挿入モーダル」
-   使い方: {% include '_link_modal.html' %}
-   （挙動は static/js/editor-link.js の openLinkModal 系が担当）
-
-   ※ 見た目は YouTube / 地図モーダルと同じ .map-modal 系クラスを流用する。
-     リンクカード固有のスタイル（入力欄の余白・プレビューカード）は
-     static/css/link_card.css が担当する。
-   ============================================================ #}
+{# templates/_link_modal.html — create/update 共通の「🔗 リンクカード挿入モーダル」。
+   使い方: {% include '_link_modal.html' %}（挙動は editor-link.js の openLinkModal 系）。
+   見た目は YouTube/地図モーダルと同じ .map-modal 系を流用し、固有スタイルは link_card.css が担当。 #}
 <div id="link-modal-overlay" class="map-modal-overlay" onclick="closeLinkModal()"></div>
 <div id="link-modal" class="map-modal" role="dialog" aria-modal="true" aria-label="リンクカード挿入">
     <div class="map-modal-header">

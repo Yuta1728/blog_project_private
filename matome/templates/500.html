@@ -1,12 +1,7 @@
 {% extends "base.html" %}
 
-{# ============================================================
-   500 Internal Server Error（improvement.md 第2版 項目 B-9）
-   ------------------------------------------------------------
-   ハンドラ側（app.py）で db.session.rollback() 済みなので、
-   このテンプレートは DB を触らない範囲（base.html の描画のみ）で安全に表示される。
-   原因の詳細はサーバーログ（app.logger.exception）に記録される。
-   ============================================================ #}
+{# 500 Internal Server Error。ハンドラ（app.py）で rollback 済みのため、このテンプレートは
+   DB を触らない範囲で安全に表示される。原因の詳細はサーバーログに記録される。 #}
 {% block extra_css %}
 <link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
 <link rel="stylesheet" href="{{ static_url('css/error.css') }}">

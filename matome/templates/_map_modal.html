@@ -1,9 +1,5 @@
-{# ============================================================
-   templates/_map_modal.html
-   create.html / update.html 共通の「🗺️ 地図挿入モーダル」
-   使い方: {% include '_map_modal.html' %}
-   （挙動は static/js/editor.js の openMapModal 系が担当）
-   ============================================================ #}
+{# templates/_map_modal.html — create/update 共通の「🗺️ 地図挿入モーダル」。
+   使い方: {% include '_map_modal.html' %}（挙動は editor.js の openMapModal 系）。 #}
 <div id="map-modal-overlay" class="map-modal-overlay" onclick="closeMapModal()"></div>
 <div id="map-modal" class="map-modal" role="dialog" aria-modal="true" aria-label="地図挿入">
     <div class="map-modal-header">
