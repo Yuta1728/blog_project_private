@@ -1,16 +1,9 @@
 /* ============================================================
-   static/css/detail.css - Coastal Dawn v2
-   【対象ページ】 detail.html（記事詳細ページ）
-   ============================================================
-   記事詳細ページ専用のスタイルをまとめたファイル。
-   記事本文カード・目次・本文（見出し/画像/地図/YouTube）・
-   関連記事セクションなどを、機能・パーツ単位で見出しコメントを
-   付けて整理している。
+   detail.css — detail.html（記事詳細）専用
+   記事本文カード・目次・本文（見出し/画像/地図/YouTube）・関連記事セクション。
    ============================================================ */
 
-/* ------------------------------------------------------------
-   【detail.html】ページ全体のコンテナ
-   ------------------------------------------------------------ */
+/* 【detail.html】ページ全体のコンテナ */
 .detail-container {
     max-width: 860px !important;
     margin: 0 auto;
@@ -18,9 +11,7 @@
     box-sizing: border-box;
 }
 
-/* ------------------------------------------------------------
-   【detail.html】記事本文カード（一覧カードと左アクセントラインで統一）
-   ------------------------------------------------------------ */
+/* 【detail.html】記事本文カード（一覧カードと左アクセントラインで統一） */
 article {
     background: #fff;
     padding: 52px 60px;
@@ -32,9 +23,7 @@ article {
     box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
 }
 
-/* ------------------------------------------------------------
-   【detail.html】記事タイトル
-   ------------------------------------------------------------ */
+/* 【detail.html】記事タイトル */
 h1 {
     font-size: 24px;
     font-weight: 700;
@@ -45,9 +34,7 @@ h1 {
     letter-spacing: -0.02em;
 }
 
-/* ------------------------------------------------------------
-   【detail.html】ジャンルバッジ（クリックでジャンル絞り込みへ遷移するリンク）
-   ------------------------------------------------------------ */
+/* 【detail.html】ジャンルバッジ（クリックでジャンル絞り込みへ遷移するリンク） */
 .genre-badge {
     display: inline-block;
     background-color: #dbeafe;
@@ -88,9 +75,7 @@ h1 {
     margin-bottom: 0;
 }
 
-/* ------------------------------------------------------------
-   【detail.html】メタ情報エリア（ジャンル・投稿者・日時・ハッシュタグをまとめる領域）
-   ------------------------------------------------------------ */
+/* 【detail.html】メタ情報エリア（ジャンル・投稿者・日時・ハッシュタグをまとめる領域） */
 .post-meta {
     display: flex;
     flex-direction: column;
@@ -224,26 +209,10 @@ h1 {
     display: block !important;
 }
 
-/* ------------------------------------------------------------
-   目次サブ項目（H3 相当）1 行分
-   ------------------------------------------------------------
-   【ぶら下げインデント対応（折り返しが「•」の下に入り込む問題の修正）】
-   従来は display: block とし、箇条書き記号「•」を ::before で行頭に
-   インライン挿入していた。この場合、目次テキストが 1 行に収まらず
-   折り返すと、2 行目がブロックの左端（＝ • の真下）に戻ってしまい、
-   「・の下に目次文が入り込む」見た目になっていた。
-
-   そこで項目自体を display: flex にして「記号」と「テキスト（<a>）」を
-   別々のフレックスアイテムとして横並びにする。テキスト側は自分の左端
-   （記号の右）を基準に折り返すため、2 行目以降も 1 行目のテキストに
-   きれいに揃う（＝ぶら下げインデント）。
-   align-items: baseline で記号と文字のベースラインを合わせている。
-
-   【フォントサイズ・色調整】
-   フォントサイズを 14px → 15px に拡大。色はライトモードで、背景（淡い水色）と
-   同系統で落ち着いて読めるよう #2a4a5e（青みがかったグレー）→ #1f5a99
-   （黒に近いが青みのある濃紺）に変更する。目次全体で色をそろえている。
-   ------------------------------------------------------------ */
+/* 目次サブ項目（H3 相当）1 行分。
+   display: flex で記号とテキスト（<a>）を横並びにし、折り返した2行目以降も
+   1行目のテキストに揃える（ぶら下げインデント）。align-items: baseline で
+   記号と文字のベースラインを合わせる。 */
 .post-toc ul ul li, .post-toc .toc ul ul li, .detail-article-body .toc ul ul li {
     font-size: 15px !important;
     font-weight: normal !important;
@@ -348,9 +317,7 @@ article img { max-width: 100%; height: auto; display: block; margin: 25px auto; 
 .post-figcaption { margin-top: 6px; text-align: center !important; font-size: 16px; color: #1a1a1a; line-height: 1.5; display: block; width: 100%; }
 .post-figure + p { margin-top: 0.6em; }
 
-/* ------------------------------------------------------------
-   【detail.html】本文内の地図埋め込み（[map:場所名]タグから生成）
-   ------------------------------------------------------------ */
+/* 【detail.html】本文内の地図埋め込み（[map:場所名]タグから生成） */
 .post-map-wrapper { margin: 24px 0; border-radius: 0 10px 10px 0; overflow: hidden; border: 1.5px solid #7dd3fa; border-left: 4px solid #0ea5e9; box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10); }
 .post-map-label { padding: 8px 14px; font-size: 13px; font-weight: 600; color: #0369a1; background: #f0f9ff; border-bottom: 1px solid #7dd3fa; }
 .post-map-iframe { width: 100%; height: 380px; border: none; display: block; }
@@ -370,23 +337,12 @@ article img { max-width: 100%; height: auto; display: block; margin: 25px auto; 
 .yt-btn-icon { fill: #fff; }
 .post-youtube-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: block; }
 
-/* ------------------------------------------------------------
-   【detail.html】本文下の区切り線
-   ------------------------------------------------------------ */
+/* 【detail.html】本文下の区切り線 */
 hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
 
-/* ------------------------------------------------------------
-   【detail.html】「前の画面に戻る」「この記事を編集する」ボタン行
-   ------------------------------------------------------------
-   【PCのみ・余白微調整】
-   「前の画面に戻る」ボタンと、その下の「関連記事」見出しの間が
-   PC 表示で広く空いていた（ボタン行の下 padding 32px ＋
-   .related-heading の上 margin 32px）。間延びを抑えるため、
-   ボタン行の下 padding を 32px → 20px に少しだけ詰める
-   （あわせて .related-heading 側の上 margin も 32px → 20px に調整）。
-   ※ スマホ側は下部のメディアクエリ（padding: 0 16px 28px）が
-     上書きするため、この変更は PC 表示にのみ効く。
-   ------------------------------------------------------------ */
+/* 【detail.html】「前の画面に戻る」「この記事を編集する」ボタン行。
+   下 padding を 20px に詰めて関連記事見出しとの間延びを抑える（PC のみ。
+   スマホは下部のメディアクエリが上書きする）。 */
 .detail-actions { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 4px 0 20px; flex-wrap: wrap; }
 
 .detail-btn {
@@ -539,17 +495,13 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
 .related-card:hover .related-title { color: #0369a1; }
 .related-date { font-size: 12px; color: #0369a1; margin: 0; font-weight: 500; }
 
-/* ------------------------------------------------------------
-   【detail.html】旧ボタンデザインの予備クラス（現在どこからも参照されていない）
-   ------------------------------------------------------------ */
+/* 【detail.html】旧ボタンデザインの予備クラス（現在どこからも参照されていない） */
 .detail-ul { display: flex; justify-content: center; gap: 16px; padding: 0; margin: 0; list-style: none; flex-wrap: wrap; }
 .detail-ul-li { background: none; border: none; padding: 0; }
 .detail-ul-li-a { font-size: 14px; color: #0369a1; text-decoration: none; padding: 10px 22px; border: 1px solid #7dd3fa; border-radius: 20px; display: inline-block; transition: all 0.18s; background: none; cursor: pointer; font-family: inherit; }
 .detail-ul-li-a:hover { border-color: #0ea5e9; color: #0c1f35; background: #dbeafe; text-decoration: none; }
 
-/* ------------------------------------------------------------
-   【detail.html】レスポンシブ（スマホ）
-   ------------------------------------------------------------ */
+/* 【detail.html】レスポンシブ（スマホ） */
 @media (max-width: 767px) {
     .detail-container { padding: 16px 0 48px !important; width: 100% !important; overflow-x: hidden; }
     article { padding: 28px 16px; border-radius: 0 10px 10px 0; border-left: none; border-right: none; margin-bottom: 16px; }
@@ -591,19 +543,12 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
 /* ============================================================
    【detail.html】PC 2カラムレイアウト ＋ 常時表示のサイドバー目次
    ============================================================
-   【この改修で追加したブロック】
-   PC 幅（1024px 以上）では .detail-container をグリッドにして
-     左：記事カード本体（.detail-main）／右：サイドバー目次（.detail-toc-sidebar）
-   の 2 カラムにする。全体を少し広め（最大 1180px）に取って中央寄せするため、
-   記事カードは画面中央よりわずかに左へ寄り、右側に目次が貼り付き続ける。
-
-   サイドバー目次は position: sticky で、スクロールしても常に画面内に残り、
-   どの見出しへもワンクリックで移動できる。中身は detail.html の JS が
-   本文見出し（h2 / h3）から生成する。
-
-   1024px 未満（タブレット・スマホ）では従来どおり 1 カラム表示のままで、
-   記事カード冒頭の目次（.post-toc）を使う（サイドバーは非表示）。
-   ------------------------------------------------------------ */
+   PC 幅（1024px 以上）では .detail-container をグリッドにし、左：記事カード本体
+   （.detail-main）／右：サイドバー目次（.detail-toc-sidebar）の2カラムにする。
+   サイドバー目次は position: sticky でスクロール中も画面内に残る（中身は
+   detail.html の JS が本文見出し h2/h3 から生成）。1024px 未満では従来どおり
+   1カラムで、記事カード冒頭の目次（.post-toc）を使う（サイドバーは非表示）。
+   ============================================================ */
 
 /* 左カラムのラッパ。グリッドの子がはみ出さないよう min-width: 0 を付ける。
    1024px 未満では単なる透過ラッパとして機能し、見た目は変わらない。 */
@@ -616,9 +561,7 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
     display: none;
 }
 
-/* ------------------------------------------------------------
-   PC 幅（1024px 以上）：2カラム化してサイドバー目次を出す
-   ------------------------------------------------------------ */
+/* PC 幅（1024px 以上）：2カラム化してサイドバー目次を出す */
 @media (min-width: 1024px) {
 
     /* コンテナを広めに取り、左 1fr（本文）＋右 300px（目次）のグリッドにする。

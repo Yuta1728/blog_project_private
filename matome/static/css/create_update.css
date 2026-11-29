@@ -1,16 +1,9 @@
 /* ============================================================
-   static/css/create_update.css - Coastal Dawn v2
-   【対象ページ】 create.html（新規投稿）／ update.html（記事編集）
-   ============================================================
-   投稿作成・編集フォーム専用のスタイルをまとめたファイル。
-   フォーム本体・Markdown ツールバー・画像プレビュー・
-   地図/YouTube 挿入モーダルなど、投稿フォームの各パーツを
-   機能単位で見出しコメントを付けて整理している。
+   create_update.css — create.html（新規投稿）/ update.html（編集）専用
+   フォーム本体・Markdown ツールバー・画像プレビュー・地図/YouTube 挿入モーダル。
    ============================================================ */
 
-/* ------------------------------------------------------------
-   【create.html / update.html】ページ見出し（「新規投稿作成」「編集」）
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】ページ見出し（「新規投稿作成」「編集」） */
 h1 {
     font-size: 20px;
     font-weight: 700;
@@ -20,9 +13,7 @@ h1 {
     letter-spacing: -0.01em;
 }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】フォームカード全体
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】フォームカード全体 */
 .post-form {
     max-width: 800px;
     margin: 0 auto 60px;
@@ -44,9 +35,7 @@ h1 {
     letter-spacing: 0.02em;
 }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】タイトル入力欄・ジャンル選択セレクト
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】タイトル入力欄・ジャンル選択セレクト */
 .post-form input[type="text"],
 .post-form select {
     width: 100% !important;
@@ -80,9 +69,7 @@ h1 {
     display: none;
 }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】本文（Markdown）入力用テキストエリア
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】本文（Markdown）入力用テキストエリア */
 .post-form textarea {
     width: 100% !important;
     padding: 18px !important;
@@ -124,9 +111,7 @@ h1 {
     display: none;
 }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】「複数まとめて選択」「＋1枚追加」ボタンの行
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】「複数まとめて選択」「＋1枚追加」ボタンの行 */
 .img-upload-btn-row {
     display: flex;
     flex-wrap: wrap;
@@ -134,9 +119,7 @@ h1 {
     margin-bottom: 16px;
 }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】画像アップロードボタン
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】画像アップロードボタン */
 .img-upload-btn {
     display: inline-flex;
     align-items: center;
@@ -257,9 +240,7 @@ h1 {
     text-overflow: ellipsis;
 }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】プレビューカード内の削除ボタン
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】プレビューカード内の削除ボタン */
 .preview-delete-btn {
     display: block;
     width: 100%;
@@ -280,9 +261,7 @@ h1 {
     background: #fddcda;
 }
 
-/* ------------------------------------------------------------
-   【update.html】既存画像・画像変更エリアの注意書きテキスト
-   ------------------------------------------------------------ */
+/* 【update.html】既存画像・画像変更エリアの注意書きテキスト */
 /* 「現在の画像・キャプション」直下の注意書き */
 .img-edit-note {
     font-size: 13px;
@@ -320,9 +299,7 @@ h1 {
     border-radius: 6px;
 }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】公開設定トグルボタン（🔒非公開／🔓全体公開）
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】公開設定トグルボタン（🔒非公開／🔓全体公開） */
 .toggle-status-btn {
     display: inline-flex;
     align-items: center;
@@ -356,9 +333,7 @@ h1 {
 
 .toggle-status-btn.published:hover { background-color: #bae6fd; border-color: #0ea5e9; }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】「投稿する」「更新」送信ボタン
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】「投稿する」「更新」送信ボタン */
 .post-form input[type="submit"] {
     display: block;
     width: 100%;
@@ -599,9 +574,7 @@ h1 {
 .map-modal-insert:hover:not(:disabled) { background: #0369a1; }
 .map-modal-insert:disabled { background: #bae6fd; cursor: not-allowed; }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】画像プレビューのキャプション入力欄
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】画像プレビューのキャプション入力欄 */
 .preview-caption-wrapper { padding: 8px 8px 2px; background: #dbeafe; border-top: 1px solid #7dd3fa; }
 
 .preview-caption-input {
@@ -621,9 +594,7 @@ h1 {
 .preview-caption-input:focus { border-color: #0ea5e9; }
 .preview-caption-input::placeholder { color: #7dd3fa; font-size: 11px; }
 
-/* ------------------------------------------------------------
-   【create.html / update.html】レスポンシブ（スマホ）
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】レスポンシブ（スマホ） */
 @media (max-width: 767px) {
     h1 { font-size: 17px; margin: 20px 0 16px; }
     .post-form { padding: 24px 16px; border-radius: 0 10px 10px 0; border-left: none; border-right: none; margin-bottom: 0; width: 100% !important; box-sizing: border-box; }
