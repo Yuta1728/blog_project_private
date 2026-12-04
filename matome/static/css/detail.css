@@ -25,7 +25,7 @@ article {
 
 /* 【detail.html】記事タイトル */
 h1 {
-    font-size: 24px;
+    font-size: 25px;
     font-weight: 700;
     color: #0c1f35;
     margin: 0 0 20px;
@@ -281,7 +281,7 @@ h1 {
 .detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 17px; font-weight: 400; }
 
 .detail-article-body h2 {
-    font-size: 22px;
+    font-size: 23px;
     font-weight: 700;
     border-bottom: 2px solid #7dd3fa;
     padding-bottom: 6px;
