@@ -505,15 +505,15 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
 @media (max-width: 767px) {
     .detail-container { padding: 16px 0 48px !important; width: 100% !important; overflow-x: hidden; }
     article { padding: 28px 16px; border-radius: 0 10px 10px 0; border-left: none; border-right: none; margin-bottom: 16px; }
-    h1 { font-size: 20px; letter-spacing: -0.01em; line-height: 1.45; }
+    h1 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.45; }
     .post-meta { font-size: 12px; margin-bottom: 24px; padding-bottom: 16px; }
     .post-user-info { font-size: 13px; }
     .detail-article-body {
     font-weight: 500; font-size: 15px !important; line-height: 1.75 !important; word-break: break-all; }
-    .detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 15px; }
+    .detail-article-body p { margin-top: 10px !important; margin-bottom: 1.4em; font-size: 15px; }
     .detail-article-body pre, .detail-article-body code, .detail-article-body table { max-width: 100% !important; overflow-x: auto !important; display: block; word-break: normal; }
-    .detail-article-body h2 { font-size: 18px; margin: 32px 0 12px; }
-    .detail-article-body h3 { font-size: 16px; margin: 26px 0 0; padding-left: 8px; }
+    .detail-article-body h2 { font-size: 19px; margin: 32px 0 12px; }
+    .detail-article-body h3 { font-size: 17px; margin: 26px 0 0; padding-left: 8px; }
     .post-toc, .detail-article-body .toc { padding: 16px !important; border-radius: 0 6px 6px 0 !important; margin: 24px 0 !important; }
     /* 目次トップレベル項目（スマホ）: 14px → 15px に拡大 */
     .post-toc > ul > li, .post-toc .toc > ul > li, .detail-article-body .toc > ul > li { font-size: 15px !important; padding: 10px 0 !important; }
