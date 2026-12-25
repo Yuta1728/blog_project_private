@@ -3669,9 +3669,16 @@ h1 {
 /* ============================================================
    【detail.html】記事本文（Markdown→HTML変換後のテキスト）
    ============================================================ */
+
+/* 記事本文のベースフォント（リスト・表など p 以外の要素にも効く）
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整】
+   本文を少しだけ読みやすくするため、17px → 18px に拡大する（+1px）。
+   ※ スマホ側は下部のメディアクエリが 15px !important で上書きするため、
+     この変更は PC 表示（768px 以上）にのみ効く。 */
 .detail-article-body {
     font-weight: 400;
-    font-size: 17px;
+    font-size: 18px;
     line-height: 1.8;
     word-break: break-word;
     text-align: left;
@@ -3681,7 +3688,13 @@ h1 {
 
 .detail-article-body strong { font-weight: 700 !important; color: #0c1f35; }
 
-.detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 17px; font-weight: 400; }
+/* 本文の段落（本文テキストの大半はここ）
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整】
+   上の .detail-article-body とそろえて 17px → 18px に拡大する（+1px）。
+   ※ スマホ側は下部のメディアクエリ（16px）が上書きするため、
+     この変更は PC 表示にのみ効く。 */
+.detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 18px; font-weight: 400; }
 
 .detail-article-body h2 {
     font-size: 23px;
@@ -3693,8 +3706,15 @@ h1 {
     color: #0c1f35;
 }
 
+/* 本文内の小見出し H3
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整】
+   本文の拡大に合わせ、19px → 20px に拡大する（+1px）。
+   H2（23px）との差は保たれるため、見出しの階層感は変わらない。
+   ※ スマホ側は下部のメディアクエリ（17px）が上書きするため、
+     この変更は PC 表示にのみ効く。 */
 .detail-article-body h3 {
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
     margin: 30px 0 0;
     text-align: left;
