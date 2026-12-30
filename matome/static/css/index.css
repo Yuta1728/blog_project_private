@@ -441,7 +441,7 @@ a[role="button"]:hover {
        min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
        きちんと折り返されるようにするための保険。 */
     .post-content {
-        width: 100%;
+        width: 98%;
         min-width: 0;
         display: flex;
         flex-direction: column;
