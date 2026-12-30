@@ -36,7 +36,7 @@ admin_bp = Blueprint('admin', __name__)
 
 
 # マイページの1ページあたり表示件数（トップ側 POSTS_PER_PAGE と揃えている）
-POSTS_PER_PAGE = 5
+POSTS_PER_PAGE = 7
 
 
 def _get_genre_list(user_id: int, current_genre: str | None = None) -> list[str]:

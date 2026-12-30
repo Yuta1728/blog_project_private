@@ -31,7 +31,7 @@ blog_bp = Blueprint('blog', __name__)
 
 
 # 1 ページあたりの表示件数（マイページ側 POSTS_PER_PAGE と揃えている）
-POSTS_PER_PAGE = 5
+POSTS_PER_PAGE = 7
 
 
 @blog_bp.route('/', methods=['GET'])
