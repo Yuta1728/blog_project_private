@@ -454,7 +454,17 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
 
 .related-heading-icon { font-size: 16px; flex-shrink: 0; }
 
-.related-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+/* ------------------------------------------------------------
+   関連記事リスト（カードを隙間なく縦に連結する）
+   ------------------------------------------------------------
+   以前は gap: 10px でカードの間に隙間が空いていた。gap を 0 にしたうえで、
+   隣り合うカードを枠線の太さ（1.5px）ぶんだけ負のマージンで重ね、
+   境界線が二重に見えないようにして 1 枚の表のように連結させる。
+   ------------------------------------------------------------ */
+.related-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0; }
+
+/* 2件目以降を枠線1本ぶん上に重ねる（隙間ゼロ＋線の二重化を解消） */
+.related-item + .related-item { margin-top: -1.5px; }
 
 /* 関連記事カード（一覧カードと同じ左アクセントラインデザイン、ホバーでゴールドに変化） */
 .related-card {
@@ -464,22 +474,30 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
     background: #fff;
     border: 1.5px solid #7dd3fa;
     border-left: 4px solid #0ea5e9;
-    border-radius: 0 10px 10px 0;
+    border-radius: 0;                 /* 角丸は連結した塊の上下端だけに付ける（下記） */
     padding: 14px 18px 14px 14px;
     text-decoration: none;
     color: inherit;
-    transition: box-shadow 0.18s, border-color 0.18s, background 0.18s, transform 0.15s;
+    transition: box-shadow 0.18s, border-color 0.18s, background 0.18s;
     overflow: hidden;
+    position: relative;               /* ホバー時に枠線を隣のカードより前面へ出すため */
 }
 
+/* 連結した一塊の上下端だけ角を丸める（1件だけのときは上下とも丸める） */
+.related-item:first-child .related-card { border-radius: 0 10px 0 0; }
+.related-item:last-child  .related-card { border-radius: 0 0 10px 0; }
+.related-item:only-child  .related-card { border-radius: 0 10px 10px 0; }
+
+/* ホバー: カードを連結したので translateY で浮かせると隙間が生じる。
+   浮き上がりはやめ、z-index でゴールドの枠線を隣のカードより前面に出す。 */
 .related-card:hover {
     border-left-color: #f59e0b;
     border-color: #fbbf24;
     background: #fffbeb;
     box-shadow: 0 6px 20px rgba(245, 158, 11, 0.15);
-    transform: translateY(-1px);
     text-decoration: none;
     color: inherit;
+    z-index: 1;
 }
 
 .related-thumb {
@@ -553,8 +571,12 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
     .post-figcaption { font-size: 13px; }
     .related-section { margin-top: 28px; padding: 0 0 8px; }
     .related-heading { font-size: 16px; margin: 24px 0 12px; padding-bottom: 8px; }
-    .related-list { gap: 8px; }
-    .related-card { gap: 14px; padding: 12px 14px 12px 12px; border-radius: 0 8px 8px 0; }
+    /* スマホでも関連記事カードを隙間なく連結する */
+    .related-list { gap: 0; }
+    .related-card { gap: 14px; padding: 12px 14px 12px 12px; border-radius: 0; }
+    .related-item:first-child .related-card { border-radius: 0 8px 0 0; }
+    .related-item:last-child  .related-card { border-radius: 0 0 8px 0; }
+    .related-item:only-child  .related-card { border-radius: 0 8px 8px 0; }
     .related-thumb { flex: 0 0 100px; width: 100px; height: 70px; }
     .related-title { font-size: 14px; }
     .related-date { font-size: 12px; }

@@ -345,9 +345,16 @@ def detail(id):
 def genre_list():
     """ジャンル一覧ページを表示する。
 
-    グループ構造は constants.GENRE_GROUPS に一元化してそのまま渡す。DB に実在するが
-    プリセットに無いジャンル（ユーザー独自作成分）は extra_genres として集約し、
-    テンプレートの「その他」グループに表示する。
+    グループ構造は constants.GENRE_GROUPS に一元化し、各ジャンルの投稿件数を
+    付けてテンプレートへ渡す。DB に実在するがプリセットに無いジャンル（ユーザー
+    独自作成分）は extra_genres として集約し、「その他」グループに表示する。
+
+    テンプレートへ渡す形:
+        genre_groups = [(大ジャンル名, 大ジャンル合計件数,
+                         [(小ジャンル名, 件数), ...]), ...]
+        extra_genres = [(ジャンル名, 件数), ...]        # 「その他」グループ用
+        extra_total  = int                              # 「その他」の合計件数
+    件数 0 のジャンルも一覧には残す（テンプレート側で件数バッジだけ出さない）。
     """
     # 記事で使われているジャンルを公開状態を考慮して取得。
     # ログイン中は「公開記事 OR 自分の記事」になるため index() と違い「常に真」は登場しない。
@@ -356,22 +363,40 @@ def genre_list():
     else:
         pub_condition = (Post.is_published == True)
 
-    used_genres_raw = (
-        db.session.query(Post.genre)
+    # ジャンルごとの投稿件数を 1 クエリ（GROUP BY）でまとめて取得する。
+    # ジャンル数ぶん COUNT を投げると N+1 になるため、ここで辞書化して使い回す。
+    # genre は index 付きなので GROUP BY もインデックス走査で済む。
+    genre_count_rows = (
+        db.session.query(Post.genre, func.count(Post.id))
         .filter(pub_condition, Post.genre != None, Post.genre != '')
-        .distinct()
+        .group_by(Post.genre)
         .all()
     )
-    used_genres_set = {g[0] for g in used_genres_raw}
+    genre_counts = {genre: count for genre, count in genre_count_rows}
 
-    # 独自ジャンル（プリセット・未分類を除く）を辞書順に整理
+    # 記事が 1 件以上あるジャンル名の集合（件数辞書のキーがそのまま該当する）
+    used_genres_set = set(genre_counts)
+
+    # プリセットのグループに件数を添える。
+    # 大ジャンルの件数は、その中の小ジャンルの件数の合計。
+    genre_groups_with_counts = []
+    for group_name, group_genres in GENRE_GROUPS:
+        genres_with_counts = [(g, genre_counts.get(g, 0)) for g in group_genres]
+        group_total = sum(count for _g, count in genres_with_counts)
+        genre_groups_with_counts.append((group_name, group_total, genres_with_counts))
+
+    # 独自ジャンル（プリセット・未分類を除く）を辞書順に整理し、同様に件数を添える。
+    # こちらは実在するジャンルだけなので件数は必ず 1 以上になる。
     known = set(DEFAULT_GENRES) | {'未分類'}
-    extra_genres = sorted(used_genres_set - known)
+    extra_genre_names = sorted(used_genres_set - known)
+    extra_genres = [(g, genre_counts.get(g, 0)) for g in extra_genre_names]
+    extra_total  = sum(count for _g, count in extra_genres)
 
     return render_template(
         'genre.html',
-        genre_groups = GENRE_GROUPS,   # プリセットのグループ定義（唯一の情報源）
-        extra_genres = extra_genres,   # ユーザーが独自作成した実在ジャンル
+        genre_groups = genre_groups_with_counts,  # (大ジャンル名, 合計件数, [(小ジャンル名, 件数), ...])
+        extra_genres = extra_genres,              # [(ジャンル名, 件数), ...]
+        extra_total  = extra_total,               # 「その他」グループの合計件数
     )
 
 

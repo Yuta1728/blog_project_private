@@ -91,6 +91,22 @@ h1 {
     display: none;
 }
 
+/* グループ名と件数バッジをひとまとまりにする。
+   .group-title は justify-content: space-between なので、この要素が左、
+   .arrow が右に配置され、件数は大ジャンル名のすぐ横に並ぶ。 */
+.group-title-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.group-title-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 /* 開閉状態を示す矢印アイコン（▶ → 開くと90度回転して▼向きになる） */
 .group-title .arrow {
     font-size: 10px;
@@ -143,6 +159,65 @@ details[open] .group-title {
     text-decoration: none;
 }
 
+/* 小ジャンル名（長い名前は省略記号にして件数バッジを押し出さない） */
+.sub-genre-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/* ============================================================
+   【genre.html】投稿記事数バッジ（.genre-count）
+   ============================================================
+   大ジャンル名・小ジャンル名の横に、そのジャンルの投稿件数を表示する。
+   大ジャンルの数字は配下の小ジャンルの合計件数。
+   件数が 0 のジャンルでは genre.html 側がこの要素自体を出力しないため、
+   「記事が無ければ数字を表示しない」挙動になる。
+   PC・スマホ共通のスタイル（スマホ側はサイズのみ下のメディアクエリで微調整）。
+   ============================================================ */
+.genre-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;             /* 名前が長くてもバッジは潰さない */
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;       /* 丸いピル形状 */
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;  /* 桁が変わっても横幅がブレない */
+    box-sizing: border-box;
+}
+
+/* 小ジャンル側は階層が下なのでひと回り控えめにする */
+.sub-genre-list .genre-count {
+    margin-left: 8px;
+    min-width: 22px;
+    padding: 1px 7px;
+    font-size: 11px;
+    background: #ffffff;
+    border-color: #7dd3fa;
+}
+
+/* ホバー時は行の背景色に合わせてバッジも少し濃くする */
+.group-title:hover .genre-count,
+details[open] .group-title .genre-count {
+    background: #ffffff;
+    border-color: #7dd3fa;
+}
+
+.sub-genre-list li a:hover .genre-count {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+    color: #0c1f35;
+}
+
 /* 【genre.html】ジャンルが1件もないときの空メッセージ */
 .genre-empty-message {
     padding: 24px;
@@ -182,4 +257,8 @@ details[open] .group-title {
     .group-title { padding: 14px 18px; font-size: 14px; min-height: 50px; }
     .sub-genre-list li a {
     font-weight: 500; padding: 12px 18px 12px 30px; font-size: 14px !important; min-height: 48px; }
+
+    /* 記事数バッジ（スマホ）: 横幅が狭いので余白をわずかに詰める */
+    .genre-count { min-width: 22px; padding: 2px 7px; font-size: 11px; }
+    .sub-genre-list .genre-count { margin-left: 6px; min-width: 20px; padding: 1px 6px; font-size: 11px; }
 }

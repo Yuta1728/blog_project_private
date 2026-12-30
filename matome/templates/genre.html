@@ -13,7 +13,15 @@
 {# ジャンル一覧ページ。グループ構造は constants.GENRE_GROUPS に集約し、ここではループで
    描画するだけにする（ジャンルの追加はそのファイル1か所で反映）。ユーザーが独自作成した
    ジャンル（DB に実在するがプリセット外）は blog.py が extra_genres として渡し、末尾の
-   「その他」グループに自動表示する。 #}
+   「その他」グループに自動表示する。
+
+   blog.py genre_list() から渡される変数:
+     genre_groups : [(大ジャンル名, 合計件数, [(小ジャンル名, 件数), ...]), ...]
+     extra_genres : [(ジャンル名, 件数), ...]   独自ジャンル（「その他」グループ）
+     extra_total  : 「その他」グループの合計件数
+
+   記事数は名前の横に .genre-count バッジで表示する。件数が 0 のときは
+   {% if 件数 %} が偽になるためバッジ自体を出力しない（＝無ければ表示しない）。 #}
 
 <h1>ジャンル一覧</h1>
 
@@ -24,17 +32,30 @@
                 <a href="{{ url_for('blog.index') }}">📁 全て表示</a>
             </li>
 
-            {# プリセットのグループ（constants.GENRE_GROUPS 由来） #}
-            {% for group_name, group_genres in genre_groups %}
+            {# プリセットのグループ（constants.GENRE_GROUPS 由来）。
+               group_total はグループ内の小ジャンル件数の合計。 #}
+            {% for group_name, group_total, group_genres in genre_groups %}
                 <li class="genre-group">
                     <details>
                         <summary class="group-title">
-                            <span>{{ group_name }}</span>
+                            <span class="group-title-label">
+                                <span class="group-title-name">{{ group_name }}</span>
+                                {% if group_total %}
+                                    <span class="genre-count" aria-label="記事{{ group_total }}件">{{ group_total }}</span>
+                                {% endif %}
+                            </span>
                             <span class="arrow">▶</span>
                         </summary>
                         <ul class="sub-genre-list">
-                            {% for g in group_genres %}
-                                <li><a href="{{ url_for('blog.index', genre=g) }}">{{ g }}</a></li>
+                            {% for g, g_count in group_genres %}
+                                <li>
+                                    <a href="{{ url_for('blog.index', genre=g) }}">
+                                        <span class="sub-genre-name">{{ g }}</span>
+                                        {% if g_count %}
+                                            <span class="genre-count" aria-label="記事{{ g_count }}件">{{ g_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                </li>
                             {% endfor %}
                         </ul>
                     </details>
@@ -46,12 +67,24 @@
                 <li class="genre-group">
                     <details>
                         <summary class="group-title">
-                            <span>その他</span>
+                            <span class="group-title-label">
+                                <span class="group-title-name">その他</span>
+                                {% if extra_total %}
+                                    <span class="genre-count" aria-label="記事{{ extra_total }}件">{{ extra_total }}</span>
+                                {% endif %}
+                            </span>
                             <span class="arrow">▶</span>
                         </summary>
                         <ul class="sub-genre-list">
-                            {% for g in extra_genres %}
-                                <li><a href="{{ url_for('blog.index', genre=g) }}">{{ g }}</a></li>
+                            {% for g, g_count in extra_genres %}
+                                <li>
+                                    <a href="{{ url_for('blog.index', genre=g) }}">
+                                        <span class="sub-genre-name">{{ g }}</span>
+                                        {% if g_count %}
+                                            <span class="genre-count" aria-label="記事{{ g_count }}件">{{ g_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                </li>
                             {% endfor %}
                         </ul>
                     </details>

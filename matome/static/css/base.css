@@ -405,8 +405,14 @@ a:hover {
     font-size: 18px;
 }
 
-/* 先頭の「新規投稿」だけ強調表示 */
-.mobile-nav-drawer ul li:first-child a {
+/* 「新規投稿」リンクだけ塗りつぶしで強調表示する。
+   ------------------------------------------------------------
+   以前は :first-child（ドロワー先頭の項目）を強調していたが、未ログイン時は
+   先頭が Search になるため、Search に水色の塗りマスが付いてしまっていた。
+   強調したいのは「新規投稿」だけなので、専用クラス .nav-link-primary
+   （base.html のドロワー内リンクに付与）で指定する。これにより Search / Home /
+   About は背景なしの素のテキストリンクで統一される。 */
+.mobile-nav-drawer ul li a.nav-link-primary {
     background-color: #0ea5e9;
     color: #fff;
     margin-bottom: 12px;
@@ -415,8 +421,8 @@ a:hover {
     font-weight: 700;
 }
 
-.mobile-nav-drawer ul li:first-child a:hover,
-.mobile-nav-drawer ul li:first-child a:active {
+.mobile-nav-drawer ul li a.nav-link-primary:hover,
+.mobile-nav-drawer ul li a.nav-link-primary:active {
     background-color: #0369a1;
 }
 

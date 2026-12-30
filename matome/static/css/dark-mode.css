@@ -146,7 +146,9 @@ html[data-theme="dark"] .mobile-nav-drawer ul li a:active {
     background: var(--dk-surface-2);
     border-left-color: var(--dk-accent);
 }
-html[data-theme="dark"] .mobile-nav-drawer ul li:first-child a {
+/* 強調するのは「新規投稿」リンクのみ（:first-child だと未ログイン時に
+   先頭の Search が塗られてしまうため、専用クラスで指定する） */
+html[data-theme="dark"] .mobile-nav-drawer ul li a.nav-link-primary {
     background-color: var(--dk-accent-strong);
     color: #06131e;
 }
@@ -717,6 +719,28 @@ html[data-theme="dark"] .sub-genre-list li a {
 }
 html[data-theme="dark"] .sub-genre-list li a:hover {
     background: var(--dk-surface-3);
+    color: var(--dk-text);
+}
+
+/* ジャンル名の横に出す投稿記事数バッジ */
+html[data-theme="dark"] .genre-count {
+    background: var(--dk-surface-3);
+    border-color: var(--dk-border);
+    color: var(--dk-text);
+}
+html[data-theme="dark"] .sub-genre-list .genre-count {
+    background: var(--dk-surface);
+    border-color: var(--dk-border);
+    color: var(--dk-link);
+}
+html[data-theme="dark"] .group-title:hover .genre-count,
+html[data-theme="dark"] details[open] .group-title .genre-count {
+    background: var(--dk-surface);
+    border-color: var(--dk-border-strong);
+}
+html[data-theme="dark"] .sub-genre-list li a:hover .genre-count {
+    background: var(--dk-surface-2);
+    border-color: var(--dk-accent);
     color: var(--dk-text);
 }
 
