@@ -431,8 +431,8 @@ a[role="button"]:hover {
        画像の収め方（contain）は thumbnail_fit.css が担当。 */
     .post-thumbnail {
         flex: 0 0 auto;
-        width: 97%;              /* 100% → 90%：横幅を少しだけ狭める */
-        align-self: center;      /* 狭めたぶんを左右中央にそろえる */
+        width: 97%;             
+        align-self: center;      
         height: 205px;
         min-height: 0;
     }
@@ -441,7 +441,7 @@ a[role="button"]:hover {
        min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
        きちんと折り返されるようにするための保険。 */
     .post-content {
-        width: 98%;
+        width: 100%;
         min-width: 0;
         display: flex;
         flex-direction: column;

@@ -24,6 +24,7 @@ from extensions import db
 from models import Post, Hashtag, User
 from constants import DEFAULT_GENRES, GENRE_GROUPS  # GENRE_GROUPS: ジャンル一覧のグループ描画に使用
 from rendering import render_post_body, RENDER_VERSION  # 本文変換とそのバージョン
+from services.hashtags import sort_hashtags_by_kana  # ジャンル内タグ一覧のあいうえお順並び替え
 import config
 
 blog_bp = Blueprint('blog', __name__)
@@ -93,17 +94,24 @@ def index():
 
     # ジャンル選択中: そのジャンル内で使われているタグ一覧（絞り込みバー用）。
     # Hashtag → post_hashtags → Post の JOIN で ix_post_hashtags_hashtag_id が効く。
+    #
+    # 並び順は SQL の ORDER BY ではなく Python 側（sort_hashtags_by_kana）で決める。
+    # DB の ORDER BY は Unicode コードポイント順のため、ひらがな・カタカナ・漢字・
+    # 英数字が混在するタグ一覧では「あいうえお順」にならない（カタカナがひらがなの
+    # 後ろにまとまってしまう）。件数はジャンル内のタグ種類数にとどまり、
+    # Python 側で並べ替えても負荷にならない。
     hashtags_in_genre = []
     if selected_genre:
         pub_filter = [] if current_user.is_authenticated else [Post.is_published == True]
-        hashtags_in_genre = (
+        tags = (
             db.session.query(Hashtag)
             .join(Hashtag.posts)
             .filter(Post.genre == selected_genre, *pub_filter)
             .distinct()
-            .order_by(Hashtag.name)
             .all()
         )
+        # かな → 英数字 → 漢字 の順。同じ読みは 清音 → 濁音 → 半濁音 → 小書きの順。
+        hashtags_in_genre = sort_hashtags_by_kana(tags)
 
     # 検索エリアの <select> 用ジャンルリスト。実際に記事があるジャンルだけを残し、
     # DEFAULT_GENRES の並び順を優先、独自追加分は末尾に辞書順で足す。絞り込みや
