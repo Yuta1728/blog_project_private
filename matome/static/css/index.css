@@ -418,9 +418,9 @@ a[role="button"]:hover {
         flex-direction: column;
         align-items: stretch;
         gap: 12px;
-        padding: 14px;
+        padding: 13px;
         margin-top: 0;
-        margin-bottom: 20px;
+        margin-bottom: 15px;
         border-radius: 0 10px 10px 0;
         box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
     }
@@ -431,9 +431,9 @@ a[role="button"]:hover {
        画像の収め方（contain）は thumbnail_fit.css が担当。 */
     .post-thumbnail {
         flex: 0 0 auto;
-        width: 95%;              /* 100% → 90%：横幅を少しだけ狭める */
+        width: 100%;              /* 100% → 90%：横幅を少しだけ狭める */
         align-self: center;      /* 狭めたぶんを左右中央にそろえる */
-        height: 215px;
+        height: 205px;
         min-height: 0;
     }
 
