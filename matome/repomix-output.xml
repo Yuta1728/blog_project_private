@@ -2207,249 +2207,6 @@ def parse_img_captions(file_count: int, prefix: str = 'img_caption_') -> list[st
     return captions
 </file>
 
-<file path="services/hashtags.py">
-# ======================================================================
-# services/hashtags.py — ハッシュタグの解析・同期・掃除・並び替え
-# ======================================================================
-# 公開 API:
-#   parse_hashtag_input      … 入力文字列 → タグ名リスト
-#   sync_hashtags            … post.hashtags を同期
-#   delete_orphaned_hashtags … 孤立タグの削除
-#   sort_hashtags_by_kana    … Hashtag オブジェクト列をあいうえお順に並べる
-#   kana_sort_key            … 文字列1件分のソートキー（sorted(key=...) 用）
-#
-# 【あいうえお順の並び替えについて】
-#   DB の ORDER BY は Unicode コードポイント順なので、ひらがな→カタカナ→漢字
-#   →英数字が混在するタグ一覧では「あいうえお順」にならない（例: カタカナの
-#   「アート」がひらがなの「ん」より後ろに来る）。そのため並び順は SQL ではなく
-#   Python 側で決める。Hashtag.name は unique なので、キーの末尾に name を
-#   置けば並びは一意に定まり、DB 側の ORDER BY は不要になる。
-# ======================================================================
-
-import re
-import unicodedata
-
-from extensions import db
-from models import Post, Hashtag
-
-
-# ======================================================================
-# あいうえお順ソート用のテーブル群（モジュール読み込み時に1度だけ構築）
-# ======================================================================
-
-# ---- カタカナ → ひらがな ----------------------------------------------
-# 'ァ'(U+30A1)〜'ヶ'(U+30F6) は 'ぁ'(U+3041)〜'ゖ'(U+3096) と 0x60 ずれで
-# 1対1に対応する。'ヴ'(U+30F4) も 'ゔ'(U+3094) に正しく変換される。
-_KATAKANA_START, _KATAKANA_END = 0x30A1, 0x30F6
-_KANA_OFFSET = 0x60
-
-# ひらがなに対応がない片仮名と、読みを持たない繰り返し記号。
-# 繰り返し記号は空文字に落として「直前の文字の続き」として扱わない。
-_KANA_EXTRA = {
-    'ヷ': 'わ', 'ヸ': 'ゐ', 'ヹ': 'ゑ', 'ヺ': 'を',
-    'ゝ': '', 'ゞ': '', 'ヽ': '', 'ヾ': '',
-}
-
-# ---- 小書き（拗音・促音）→ 大書き -------------------------------------
-# 第1キーでは「きゃ」も「きや」も同じ『きや』に寄せ、第2キーで区別する
-# （国語辞典の慣習に合わせ、直音を拗音より先に置くため）。
-_SMALL_TO_LARGE = str.maketrans({
-    'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お',
-    'っ': 'つ', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'ゎ': 'わ',
-    'ゕ': 'か', 'ゖ': 'け',
-})
-
-# ---- 濁音・半濁音 → 清音 ----------------------------------------------
-# 第1キーでは「は・ば・ぱ」を同じ『は』に寄せ、第2キーで
-# 清音 → 濁音 → 半濁音 の順に並べる（こちらも国語辞典の慣習）。
-_VOICED_TO_BASE = str.maketrans({
-    'が': 'か', 'ぎ': 'き', 'ぐ': 'く', 'げ': 'け', 'ご': 'こ',
-    'ざ': 'さ', 'じ': 'し', 'ず': 'す', 'ぜ': 'せ', 'ぞ': 'そ',
-    'だ': 'た', 'ぢ': 'ち', 'づ': 'つ', 'で': 'て', 'ど': 'と',
-    'ば': 'は', 'び': 'ひ', 'ぶ': 'ふ', 'べ': 'へ', 'ぼ': 'ほ',
-    'ぱ': 'は', 'ぴ': 'ひ', 'ぷ': 'ふ', 'ぺ': 'へ', 'ぽ': 'ほ',
-    'ゔ': 'う',
-})
-
-# 第2キー（字体の違い）用の分類。清音 0 < 濁音 1 < 半濁音 2 < 小書き 3。
-_SMALL_KANA       = frozenset('ぁぃぅぇぉっゃゅょゎゕゖ')
-_VOICED_KANA      = frozenset('がぎぐげござじずぜぞだぢづでどばびぶべぼゔ')
-_SEMI_VOICED_KANA = frozenset('ぱぴぷぺぽ')
-
-# 長音記号として扱う文字（全角・半角のダッシュ類を含む）。
-# NFKC 正規化で '－'(全角ハイフン) は '-' に、'ｰ'(半角長音) は 'ー' になる。
-_CHOONPU = frozenset('ー—―–‐−-')
-
-# 「直前のかなの母音」を引くための表（長音記号の展開に使う）。
-# 例: 'ケーキ' → 'けえき'、'コーヒー' → 'こおひい'
-_VOWEL_OF = {}
-for _row, _vowel in (
-    ('あかさたなはまやらわ', 'あ'),
-    ('いきしちにひみり',     'い'),
-    ('うくすつぬふむゆる',   'う'),
-    ('えけせてねへめれ',     'え'),
-    ('おこそとのほもよろを', 'お'),
-):
-    for _char in _row:
-        _VOWEL_OF[_char] = _vowel
-
-# 並び順のグループ。かな → 英数字 → 漢字/記号 の順に並べる。
-# （この3つの数値を入れ替えれば、グループの前後関係を変更できる）
-_GROUP_KANA  = 0   # ひらがな・カタカナ始まり
-_GROUP_ALNUM = 1   # 半角英数字始まり（全角は NFKC で半角に寄る）
-_GROUP_OTHER = 2   # 漢字・記号など
-_GROUP_EMPTY = 3   # 読みが空（並びの最後へ）
-
-
-def to_hiragana(text: str) -> str:
-    """文字列中のカタカナをひらがなに変換する（かな以外はそのまま返す）。"""
-    out = []
-    for char in text:
-        if char in _KANA_EXTRA:
-            out.append(_KANA_EXTRA[char])
-            continue
-        code = ord(char)
-        if _KATAKANA_START <= code <= _KATAKANA_END:
-            out.append(chr(code - _KANA_OFFSET))
-        else:
-            out.append(char)
-    return ''.join(out)
-
-
-def _expand_choonpu(reading: str) -> str:
-    """長音記号を直前のかなの母音に置き換える。
-
-    'けーき' → 'けえき'。直前が濁音・小書きでも母音を引けるよう、
-    母音表を引く前に清音・大書きへ寄せる。先頭に来た長音記号など、
-    母音を決められない場合はその文字のまま残す。
-    """
-    out = []
-    for char in reading:
-        if char in _CHOONPU and out:
-            base = out[-1].translate(_SMALL_TO_LARGE).translate(_VOICED_TO_BASE)
-            out.append(_VOWEL_OF.get(base, char))
-        else:
-            out.append(char)
-    return ''.join(out)
-
-
-def _variant_rank(char: str) -> str:
-    """第2キー用に、かなの字体を 清音 0 / 濁音 1 / 半濁音 2 / 小書き 3 で表す。"""
-    if char in _SMALL_KANA:
-        return '3'
-    if char in _SEMI_VOICED_KANA:
-        return '2'
-    if char in _VOICED_KANA:
-        return '1'
-    return '0'
-
-
-def kana_sort_key(name: str, reading: str | None = None):
-    """タグ名1件分の「あいうえお順」ソートキーを返す。
-
-    sorted(names, key=kana_sort_key) のように使う。返すキーはタプルで、
-    前から順に次の優先度で比較される。
-
-      1. グループ      かな → 英数字 → 漢字・記号 → 読みなし
-      2. 読み（清音）  濁点・半濁点・小書きを落としたひらがな。
-                       ひらがなは Unicode 上で五十音順に並んでいるため、
-                       この文字列の比較がそのまま「あいうえお順」になる。
-      3. 字体          同じ読みの中での 清音 → 濁音 → 半濁音 → 小書きの順。
-                       例: はん → ばん → ぱん、しやしん → しゃしん
-      4. 元の文字列    表記違い（ねこ / ネコ）を一意に決めるための最終比較。
-
-    前処理として NFKC 正規化（全角英数 → 半角、半角カナ → 全角カナ）、
-    カタカナ → ひらがな、長音記号の母音展開、英字の小文字化を行う。
-
-    @param reading: 読み仮名。将来 Hashtag に読みカラムを持たせた場合に
-                    渡すと、漢字のタグも正しい位置に並ぶ。省略時は name を使う。
-    """
-    source = (reading or name or '').strip()
-
-    # NFKC: 'ＡＩ' → 'AI'、'ｶﾞｼﾞｪｯﾄ' → 'ガジェット' のように表記ゆれを吸収する
-    normalized = unicodedata.normalize('NFKC', source)
-    yomi = _expand_choonpu(to_hiragana(normalized)).casefold()
-
-    if not yomi:
-        return (_GROUP_EMPTY, '', '', name or '')
-
-    head = yomi[0]
-    if 'ぁ' <= head <= 'ゖ' or head == 'ゔ':
-        group = _GROUP_KANA
-    elif head.isascii() and head.isalnum():
-        group = _GROUP_ALNUM
-    else:
-        group = _GROUP_OTHER
-
-    primary  = yomi.translate(_SMALL_TO_LARGE).translate(_VOICED_TO_BASE)
-    variants = ''.join(_variant_rank(char) for char in yomi)
-
-    return (group, primary, variants, name or '')
-
-
-def sort_hashtags_by_kana(hashtags) -> list:
-    """Hashtag オブジェクトの列を、タグ名のあいうえお順に並べて返す。
-
-    漢字のタグは読みを持たないため（Hashtag に読みカラムがない）、かな・英数字の
-    後ろにまとめ、その中ではコードポイント順に並べる。将来 Hashtag に 'reading'
-    カラムを追加すれば、この関数を変更せずに漢字も正しい位置へ並ぶ。
-    """
-    return sorted(
-        hashtags,
-        key=lambda tag: kana_sort_key(tag.name, getattr(tag, 'reading', None)),
-    )
-
-
-def parse_hashtag_input(raw: str) -> list[str]:
-    """ハッシュタグ入力文字列を「# なしのタグ名リスト」に変換する。
-
-    半角/全角スペース・カンマ・読点で区切り、先頭の '#' を除去する。
-    重複を除き、50文字以下のタグ名のみを返す。
-      "#Flask #Python ブログ" → ['Flask', 'Python', 'ブログ']
-    """
-    raw = raw.strip()
-    if not raw:
-        return []
-
-    tokens = re.split(r'[\s　,、]+', raw)
-
-    names, seen = [], set()
-    for token in tokens:
-        name = token.lstrip('#').strip()
-        if name and name not in seen and len(name) <= 50:
-            names.append(name)
-            seen.add(name)
-
-    return names
-
-
-def sync_hashtags(post: Post, tag_names: list[str]) -> None:
-    """post.hashtags を tag_names と同期する（既存タグは再利用、無ければ新規作成）。
-
-    中間テーブルの更新は SQLAlchemy がリレーション代入から自動処理する。
-    """
-    new_tags = []
-    for name in tag_names:
-        tag = Hashtag.query.filter_by(name=name).first()
-        if not tag:
-            tag = Hashtag(name=name)
-            db.session.add(tag)
-        new_tags.append(tag)
-
-    post.hashtags = new_tags
-
-
-def delete_orphaned_hashtags() -> None:
-    """どの記事にも紐付かない孤立タグを削除対象としてセッションに乗せる。
-
-    記事の削除・編集後、commit の前に呼ぶ。
-    ~Hashtag.posts.any() は ix_post_hashtags_hashtag_id が効く NOT EXISTS。
-    """
-    orphaned = Hashtag.query.filter(~Hashtag.posts.any()).all()
-    for tag in orphaned:
-        db.session.delete(tag)
-</file>
-
 <file path="services/images.py">
 # ======================================================================
 # services/images.py — 画像の検証・最適化・保存・削除
@@ -3602,6 +3359,65 @@ html[data-theme="dark"] .error-message {
 {% endblock %}
 </file>
 
+<file path="templates/about.html">
+{% extends "base.html" %}
+
+{# ページタイトル: 管理者名を反映する。 #}
+{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="info-page-container">
+    <div class="info-page-header">
+        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
+           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
+        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
+             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
+        <h1 class="info-page-title">
+            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
+        </h1>
+    </div>
+
+    <div class="info-page-body">
+        <section class="info-section">
+            <h2 class="info-section-title">👤 自己紹介</h2>
+            <p>
+                はじめまして!「MITO Blog」管理者の MITO です。<br>
+                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
+                最近はAIを活用したWebアプリ開発に挑戦中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">💡 興味・関心</h2>
+            <p>
+                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関連する知識や技術習得のため、
+                AIの活用法をはじめ、フロントエンドデザイン、セキュリティ設計、機械学習について勉強中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">📝 このブログについて</h2>
+            <p>
+                このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
+                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
+            </p>
+        </section>
+    </div>
+
+    <div class="info-page-footer">
+        <a href="/" class="info-back-btn">← トップに戻る</a>
+    </div>
+</div>
+
+{% endblock %}
+</file>
+
 <file path="templates/login.html">
 {% extends "base.html" %}
 
@@ -3882,484 +3698,6 @@ html[data-theme="dark"] .error-message {
         <span class="stats-label">最終更新日</span>
     </div>
 </section>
-</file>
-
-<file path="views/admin.py">
-# ======================================================================
-# views/admin.py — 管理者専用ページ（ログイン必須）
-# ======================================================================
-# 担当機能: /create（新規投稿）/ /<id>/update（編集）/ /<id>/delete（削除）/
-#           /mypage（投稿一覧・ニックネーム変更）。
-#
-# 画像・ハッシュタグ・キャプションのドメインロジックは services/ に分離しており、
-# ビューは「フォームを受け取り → サービスを呼び → 結果を返す」ことに専念する。
-# services.images は重い Pillow / filetype を関数内で遅延 import するため、
-# このビューを import してもアプリ起動時には Pillow を読み込まない。
-#
-# 本文 HTML は投稿・編集時に rendering.render_post_body() で生成して Post.body_html /
-# toc_html に保存し（本文・画像確定後に生成して [imgN] 置換まで含めた最終形をキャッシュ）、
-# 生成に使った RENDER_VERSION を Post.render_version に記録する。
-# commit 失敗や画像処理エラーは except で捕まえ、flash でユーザーに通知しつつ
-# current_app.logger でサーバー側に原因を残す（出力先は app.py の _configure_logging）。
-# ======================================================================
-
-from flask import Blueprint, render_template, request, redirect, flash, current_app
-from flask_login import current_user, login_required
-from datetime import datetime
-from urllib.parse import urlparse  # Open Redirect 対策のための URL パース
-import pytz
-from extensions import db
-from models import Post
-from constants import DEFAULT_GENRES
-from rendering import render_post_body, RENDER_VERSION
-import config
-
-from services.images import save_images, delete_images, save_thumbnail
-from services.hashtags import (parse_hashtag_input, sync_hashtags,
-                               delete_orphaned_hashtags)
-from services.captions import parse_img_captions
-
-admin_bp = Blueprint('admin', __name__)
-
-
-# マイページの1ページあたり表示件数（トップ側 POSTS_PER_PAGE と揃えている）
-POSTS_PER_PAGE = 5
-
-
-def _get_genre_list(user_id: int, current_genre: str | None = None) -> list[str]:
-    """投稿フォームのジャンル選択肢リストを生成する。
-
-    プリセット（DEFAULT_GENRES）とユーザーが過去に使ったジャンルの和集合を、
-    プリセット順 → 独自ジャンル辞書順で並べて返す。'未分類' は select の先頭に
-    固定で置くため除外する。current_genre は編集中の記事のジャンル（update 時のみ）。
-    """
-    # ユーザーが過去に使ったジャンル名を取得（重複なし）
-    existing = (
-        db.session.query(Post.genre)
-        .filter(Post.user_id == user_id,
-                Post.genre != '未分類',
-                Post.genre != None,
-                Post.genre != '')
-        .distinct()
-        .all()
-    )
-    user_genres_list = [g[0] for g in existing]
-
-    all_genres_set = set(DEFAULT_GENRES) | set(user_genres_list)
-
-    # 編集中の記事のジャンルが選択肢になければ追加（整合性維持）
-    if current_genre:
-        all_genres_set.add(current_genre)
-
-    all_genres_set.discard('未分類')
-
-    # プリセット順 → 独自ジャンル辞書順で並べて返す
-    return sorted(
-        list(all_genres_set),
-        key=lambda x: (0, DEFAULT_GENRES.index(x)) if x in DEFAULT_GENRES else (1, x)
-    )
-
-
-@admin_bp.route('/create', methods=['GET', 'POST'])
-@login_required  # 未ログイン時は app.py の unauthorized_handler により 404 を返す
-def create():
-    """新規記事の投稿フォーム表示（GET）と保存処理（POST）を行う。"""
-    # 管理者チェック
-    if current_user.username != config.ADMIN_USERNAME:
-        return redirect('/')
-
-    if request.method == 'POST':
-        # フォーム入力の取得とバリデーション
-        title          = request.form.get('title', '').strip()
-        body           = request.form.get('body', '').strip()
-        selected_genre = request.form.get('genre_select')           # プリセットから選択したジャンル
-        new_genre      = request.form.get('genre_new', '').strip()  # 新規入力したジャンル名
-        hashtag_input  = request.form.get('hashtag_input', '')
-
-        if not title or not body:
-            flash('タイトルと内容はどちらも入力必須です。', 'danger')
-            return redirect('/create')
-
-        # ジャンルの優先順位: 新規入力 > プリセット選択 > 未分類
-        final_genre = new_genre if new_genre else (selected_genre or '未分類')
-
-        # デフォルトサムネイル（'none' が選ばれた場合は NULL）
-        selected_default_thumb = request.form.get('default_thumb_select')
-        if selected_default_thumb == 'none':
-            selected_default_thumb = None
-
-        # 本文画像の保存（検証 + 最適化）。検証エラー詳細は services 側で記録済み。
-        try:
-            filename_list = save_images(request.files.getlist('img[]'))
-        except ValueError as e:
-            flash(str(e), 'danger')
-            return redirect('/create')
-
-        # ファイル名はカンマ区切り、キャプションはタブ区切りで1文字列にまとめて保存
-        img_name_str = ','.join(filename_list) if filename_list else None
-
-        captions         = parse_img_captions(len(filename_list))
-        img_captions_str = '\t'.join(captions) if captions else None
-
-        # サムネイル専用画像の保存（失敗時は保存済みの本文画像を掃除）
-        try:
-            thumbnail_name = save_thumbnail(request.files.get('thumbnail_img'))
-        except ValueError as e:
-            if img_name_str:
-                delete_images(img_name_str)
-            flash(str(e), 'danger')
-            return redirect('/create')
-
-        # 公開設定（hidden フィールドが 'true' なら公開）
-        is_published = request.form.get('is_published') == 'true'
-
-        # 本文・画像が確定した後に本文 HTML・目次 HTML を事前生成する
-        # （[imgN] 置換まで含めた最終形をキャッシュし、detail はそのまま出力するだけになる）
-        body_html, toc_html = render_post_body(body, img_name_str, img_captions_str)
-
-        # Post を作成。updated_at は新規投稿時 NULL（未更新を明示）、render_version には
-        # この HTML を生成したバージョンを記録（RENDER_VERSION を上げると detail で自動再生成）。
-        post = Post(
-            title          = title,
-            body           = body,
-            body_html      = body_html,
-            toc_html       = toc_html,
-            render_version = RENDER_VERSION,
-            user_id        = current_user.id,
-            img_name       = img_name_str,
-            default_thumb  = selected_default_thumb,
-            thumbnail_img  = thumbnail_name,
-            genre          = final_genre,
-            is_published   = is_published,
-            img_captions   = img_captions_str,
-            updated_at     = None,
-        )
-        db.session.add(post)
-
-        # flush で post.id を確定させてからハッシュタグを同期
-        db.session.flush()
-
-        sync_hashtags(post, parse_hashtag_input(hashtag_input))
-
-        # commit（失敗時は rollback + 保存済み画像を掃除）
-        try:
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
-            # 原因は多岐にわたるため記事を特定できる情報を添えて記録する
-            current_app.logger.exception(
-                '記事の保存に失敗しました (user_id=%s, title=%r, images=%s)',
-                current_user.id, title, img_name_str
-            )
-            if img_name_str:
-                delete_images(img_name_str)
-            if thumbnail_name:
-                delete_images(thumbnail_name)
-            flash('投稿の保存中にエラーが発生しました。もう一度お試しください。', 'danger')
-            return redirect('/create')
-
-        current_app.logger.info(
-            '記事を新規投稿しました (post_id=%s, user_id=%s, published=%s)',
-            post.id, current_user.id, is_published
-        )
-        return redirect('/')
-
-    # GET: 投稿フォームを表示
-    genres = _get_genre_list(current_user.id)
-    return render_template('create.html', genres=genres)
-
-
-@admin_bp.route('/<int:id>/update', methods=['GET', 'POST'])
-@login_required
-def update(id):
-    """記事の編集フォーム表示（GET）と更新処理（POST）を行う。"""
-    # 管理者チェック + 記事の取得・権限チェック
-    if current_user.username != config.ADMIN_USERNAME:
-        return redirect('/')
-
-    post = db.session.get(Post, id)
-    if not post or post.user_id != current_user.id:
-        flash("指定された記事が見つからないか、アクセス権限がありません。", 'danger')
-        return redirect('/')
-
-    # GET: 既存データを整えて編集フォームを表示
-    if request.method == 'GET':
-        genres = _get_genre_list(current_user.id, post.genre)
-
-        # 既存ハッシュタグを "#Flask #Python" 形式に、既存キャプションを配列に変換
-        existing_hashtag_str = ' '.join(f'#{t.name}' for t in post.hashtags)
-        existing_captions = post.img_captions.split('\t') if post.img_captions else []
-
-        return render_template('update.html', post=post, genres=genres,
-                               existing_hashtag_str=existing_hashtag_str,
-                               existing_captions=existing_captions)
-
-    # POST: バリデーションと基本項目の更新
-    title = request.form.get('title', '').strip()
-    body  = request.form.get('body', '').strip()
-    if not title or not body:
-        flash('タイトルと内容はどちらも入力必須です。', 'danger')
-        return redirect(f'/{id}/update')
-
-    post.title = title
-    post.body  = body
-
-    # デフォルトサムネイルの更新
-    selected_default_thumb = request.form.get('default_thumb_select')
-    post.default_thumb = None if selected_default_thumb == 'none' else selected_default_thumb
-
-    # 公開設定の更新
-    is_published_form = request.form.get('is_published')
-    if is_published_form is not None:
-        post.is_published = (is_published_form == 'true')
-
-    # ジャンルの更新
-    new_genre      = request.form.get('genre_new', '').strip()
-    selected_genre = request.form.get('genre_select')
-    post.genre = new_genre if new_genre else (selected_genre or '未分類')
-
-    # ハッシュタグの同期 + 孤立タグの削除予約
-    sync_hashtags(post, parse_hashtag_input(request.form.get('hashtag_input', '')))
-    delete_orphaned_hashtags()
-
-    # 本文画像の更新。3パターンを扱う:
-    #   A) 新しい画像あり              → 全画像を差し替え
-    #   B) 新画像なし + 個別削除フラグ  → 指定された既存画像だけ削除
-    #   C) 新画像なし + 削除フラグなし  → キャプションのみ更新
-    files = request.files.getlist('img[]')
-    old_img_name  = None   # commit 成功後に物理削除する画像
-    new_filenames = []     # commit 失敗時に掃除する新規保存ファイル
-
-    if files and files[0].filename != '':
-        # パターン A: 全差し替え（検証 + 最適化保存）
-        try:
-            new_filenames = save_images(files)
-        except ValueError as e:
-            flash(str(e), 'danger')
-            return redirect(f'/{id}/update')
-
-        old_img_name  = post.img_name           # 旧画像名を退避（commit 後に削除）
-        post.img_name = ','.join(new_filenames)
-        captions = parse_img_captions(len(new_filenames), prefix='new_img_caption_')
-        post.img_captions = '\t'.join(captions) if captions else None
-
-    elif post.img_name:
-        # パターン B / C: 既存画像の個別削除 + キャプション更新
-        existing_imgs = post.img_name.split(',')
-        kept_imgs     = []
-        kept_captions = []
-        removed_imgs  = []
-
-        for i, img in enumerate(existing_imgs, start=1):
-            caption = request.form.get(f'img_caption_{i}', '').replace('\t', ' ').strip()
-
-            # keep_img_N が '0' なら削除予定。未送信時は '1'（残す）扱い（安全側・後方互換）。
-            if request.form.get(f'keep_img_{i}', '1') == '0':
-                removed_imgs.append(img)
-            else:
-                kept_imgs.append(img)
-                kept_captions.append(caption)
-
-        if removed_imgs:
-            old_img_name = ','.join(removed_imgs)
-
-        # 残った画像だけで DB 上の参照を再構築する
-        post.img_name     = ','.join(kept_imgs) if kept_imgs else None
-        post.img_captions = '\t'.join(kept_captions) if kept_imgs else None
-
-    # サムネイル専用画像の更新（差し替え / 削除 / 維持）
-    old_thumbnail_name  = None   # commit 成功後に物理削除する旧サムネイル
-    new_thumbnail_saved = None   # commit 失敗時に掃除する新規保存サムネイル
-
-    thumb_file = request.files.get('thumbnail_img')
-    if thumb_file and thumb_file.filename != '':
-        # 差し替え（検証 + WebP 縮小）
-        try:
-            new_thumbnail_saved = save_thumbnail(thumb_file)
-        except ValueError as e:
-            # 今回新規保存した本文画像があれば掃除してから戻る
-            if new_filenames:
-                delete_images(','.join(new_filenames))
-            flash(str(e), 'danger')
-            return redirect(f'/{id}/update')
-
-        old_thumbnail_name = post.thumbnail_img   # 旧サムネイルを退避（commit 後に削除）
-        post.thumbnail_img = new_thumbnail_saved
-
-    elif request.form.get('keep_thumbnail', '1') == '0':
-        # 現在のサムネイルを削除
-        old_thumbnail_name = post.thumbnail_img
-        post.thumbnail_img = None
-
-    # 本文・画像の確定後に本文 HTML・目次 HTML を再生成し、生成バージョンも更新する
-    # （古いバージョンで作られた記事を編集した場合もここで最新版に揃う）
-    post.body_html, post.toc_html = render_post_body(
-        post.body, post.img_name, post.img_captions
-    )
-    post.render_version = RENDER_VERSION
-
-    # 更新日時をセットして commit
-    post.updated_at = datetime.now(pytz.timezone('Asia/Tokyo'))
-
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        current_app.logger.exception(
-            '記事の更新に失敗しました (post_id=%s, user_id=%s, title=%r)',
-            id, current_user.id, title
-        )
-        # commit 失敗 → 今回新規保存したファイルを掃除（DB は旧状態のまま無傷）
-        if new_filenames:
-            delete_images(','.join(new_filenames))
-        if new_thumbnail_saved:
-            delete_images(new_thumbnail_saved)
-        flash('更新の保存中にエラーが発生しました。もう一度お試しください。', 'danger')
-        return redirect(f'/{id}/update')
-
-    # commit 成功後に初めて削除対象の旧ファイルを物理削除する
-    if old_img_name:
-        delete_images(old_img_name)
-    if old_thumbnail_name:
-        delete_images(old_thumbnail_name)
-
-    current_app.logger.info(
-        '記事を更新しました (post_id=%s, user_id=%s)', id, current_user.id
-    )
-
-    return redirect(f'/{id}/detail')
-
-
-@admin_bp.route('/<int:id>/delete', methods=['POST'])
-@login_required
-def delete(id):
-    """記事を削除する（POST のみ。URL を直接叩くだけでは削除できず CSRF トークンも必要）。"""
-    # 管理者チェック + 記事の取得・権限チェック
-    if current_user.username != config.ADMIN_USERNAME:
-        return redirect('/')
-
-    post = db.session.get(Post, id)
-    if not post or post.user_id != current_user.id:
-        flash("指定された記事が見つからないか、アクセス権限がありません。", 'danger')
-        return redirect('/')
-
-    # 削除対象の画像名（本文画像 + サムネイル）を退避。物理削除は commit 成功後に行う。
-    files_to_delete = []
-    if post.img_name:
-        files_to_delete.append(post.img_name)
-    if post.thumbnail_img:
-        files_to_delete.append(post.thumbnail_img)
-    img_name_to_delete = ','.join(files_to_delete) if files_to_delete else None
-
-    # 削除後はログに出せなくなるのでタイトルを控えておく
-    deleted_title = post.title
-
-    # ハッシュタグのリレーションをクリアし、中間テーブルの削除を反映してから孤立タグを判定する
-    post.hashtags = []
-    db.session.flush()
-
-    delete_orphaned_hashtags()
-
-    # 記事を削除予約して commit
-    db.session.delete(post)
-
-    try:
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        # 外部キー制約などで落ちた場合の調査用に記録する
-        current_app.logger.exception(
-            '記事の削除に失敗しました (post_id=%s, user_id=%s, title=%r)',
-            id, current_user.id, deleted_title
-        )
-        flash('削除中にエラーが発生しました。もう一度お試しください。', 'danger')
-        return redirect('/')
-
-    # commit 成功後に初めて関連画像ファイルを物理削除する
-    delete_images(img_name_to_delete)
-
-    current_app.logger.info(
-        '記事を削除しました (post_id=%s, user_id=%s, title=%r)',
-        id, current_user.id, deleted_title
-    )
-
-    # リダイレクト先（Open Redirect 対策: 同一オリジンの referer のみ許可）
-    referrer = request.referrer
-    if referrer:
-        parsed_ref = urlparse(referrer)
-        parsed_req = urlparse(request.url)
-        same_origin = (
-            parsed_ref.scheme == parsed_req.scheme and
-            parsed_ref.netloc == parsed_req.netloc
-        )
-        if same_origin:
-            return redirect(referrer)
-
-    return redirect('/')  # referer がない or 別オリジンならトップへ
-
-
-@admin_bp.route('/mypage', methods=['GET', 'POST'])
-@login_required
-def mypage():
-    """マイページの表示（GET）とニックネーム変更（POST）を行う。
-
-    自分の投稿は index と同じくサーバーサイドページネーション（1ページ POSTS_PER_PAGE 件）
-    で取得し、selectinload(Post.hashtags) で N+1 を防ぐ。総投稿数は pagination.total を使う。
-    """
-    # 管理者チェック
-    if current_user.username != config.ADMIN_USERNAME:
-        return redirect('/')
-
-    # POST: ニックネーム変更（空欄なら None に戻す）
-    if request.method == 'POST':
-        new_nickname = request.form.get('nickname', '').strip()
-        current_user.nickname = new_nickname or None
-
-        try:
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
-            current_app.logger.exception(
-                'ニックネームの更新に失敗しました (user_id=%s, nickname=%r)',
-                current_user.id, new_nickname
-            )
-            flash('ニックネームの更新中にエラーが発生しました。もう一度お試しください。', 'danger')
-            return redirect('/mypage')
-
-        flash('ニックネームを更新しました！' if new_nickname else 'ニックネームを解除しました。', 'info')
-        return redirect('/mypage')
-
-    # GET: 自分の記事をページネーションで取得（カードのタグバッジ用に selectinload で先読み）
-    page = request.args.get('page', 1, type=int)
-    pagination = (
-        Post.query
-        .filter(Post.user_id == current_user.id)
-        .options(db.selectinload(Post.hashtags))
-        .order_by(Post.created_at.desc())
-        .paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
-    )
-    user_posts = pagination.items
-
-    # 使用ジャンル一覧（サイドバー用。'未分類' は末尾へ）
-    user_genres_raw = (
-        db.session.query(Post.genre)
-        .filter(Post.user_id == current_user.id,
-                Post.genre != None,
-                Post.genre != '')
-        .distinct()
-        .all()
-    )
-    user_genres = sorted({g[0] for g in user_genres_raw if g[0] != '未分類'})
-    if any(g[0] == '未分類' for g in user_genres_raw):
-        user_genres.append('未分類')
-
-    return render_template(
-        'mypage.html',
-        posts       = user_posts,       # 現在ページ分の記事
-        pagination  = pagination,       # ページ送りナビ生成用
-        total_count = pagination.total, # 「総投稿数」表示用（全件数）
-        user_genres = user_genres,
-    )
 </file>
 
 <file path="views/auth.py">
@@ -6052,6 +5390,249 @@ from app import create_app
 application = create_app()
 </file>
 
+<file path="services/hashtags.py">
+# ======================================================================
+# services/hashtags.py — ハッシュタグの解析・同期・掃除・並び替え
+# ======================================================================
+# 公開 API:
+#   parse_hashtag_input      … 入力文字列 → タグ名リスト
+#   sync_hashtags            … post.hashtags を同期
+#   delete_orphaned_hashtags … 孤立タグの削除
+#   sort_hashtags_by_kana    … Hashtag オブジェクト列をあいうえお順に並べる
+#   kana_sort_key            … 文字列1件分のソートキー（sorted(key=...) 用）
+#
+# 【あいうえお順の並び替えについて】
+#   DB の ORDER BY は Unicode コードポイント順なので、ひらがな→カタカナ→漢字
+#   →英数字が混在するタグ一覧では「あいうえお順」にならない（例: カタカナの
+#   「アート」がひらがなの「ん」より後ろに来る）。そのため並び順は SQL ではなく
+#   Python 側で決める。Hashtag.name は unique なので、キーの末尾に name を
+#   置けば並びは一意に定まり、DB 側の ORDER BY は不要になる。
+# ======================================================================
+
+import re
+import unicodedata
+
+from extensions import db
+from models import Post, Hashtag
+
+
+# ======================================================================
+# あいうえお順ソート用のテーブル群（モジュール読み込み時に1度だけ構築）
+# ======================================================================
+
+# ---- カタカナ → ひらがな ----------------------------------------------
+# 'ァ'(U+30A1)〜'ヶ'(U+30F6) は 'ぁ'(U+3041)〜'ゖ'(U+3096) と 0x60 ずれで
+# 1対1に対応する。'ヴ'(U+30F4) も 'ゔ'(U+3094) に正しく変換される。
+_KATAKANA_START, _KATAKANA_END = 0x30A1, 0x30F6
+_KANA_OFFSET = 0x60
+
+# ひらがなに対応がない片仮名と、読みを持たない繰り返し記号。
+# 繰り返し記号は空文字に落として「直前の文字の続き」として扱わない。
+_KANA_EXTRA = {
+    'ヷ': 'わ', 'ヸ': 'ゐ', 'ヹ': 'ゑ', 'ヺ': 'を',
+    'ゝ': '', 'ゞ': '', 'ヽ': '', 'ヾ': '',
+}
+
+# ---- 小書き（拗音・促音）→ 大書き -------------------------------------
+# 第1キーでは「きゃ」も「きや」も同じ『きや』に寄せ、第2キーで区別する
+# （国語辞典の慣習に合わせ、直音を拗音より先に置くため）。
+_SMALL_TO_LARGE = str.maketrans({
+    'ぁ': 'あ', 'ぃ': 'い', 'ぅ': 'う', 'ぇ': 'え', 'ぉ': 'お',
+    'っ': 'つ', 'ゃ': 'や', 'ゅ': 'ゆ', 'ょ': 'よ', 'ゎ': 'わ',
+    'ゕ': 'か', 'ゖ': 'け',
+})
+
+# ---- 濁音・半濁音 → 清音 ----------------------------------------------
+# 第1キーでは「は・ば・ぱ」を同じ『は』に寄せ、第2キーで
+# 清音 → 濁音 → 半濁音 の順に並べる（こちらも国語辞典の慣習）。
+_VOICED_TO_BASE = str.maketrans({
+    'が': 'か', 'ぎ': 'き', 'ぐ': 'く', 'げ': 'け', 'ご': 'こ',
+    'ざ': 'さ', 'じ': 'し', 'ず': 'す', 'ぜ': 'せ', 'ぞ': 'そ',
+    'だ': 'た', 'ぢ': 'ち', 'づ': 'つ', 'で': 'て', 'ど': 'と',
+    'ば': 'は', 'び': 'ひ', 'ぶ': 'ふ', 'べ': 'へ', 'ぼ': 'ほ',
+    'ぱ': 'は', 'ぴ': 'ひ', 'ぷ': 'ふ', 'ぺ': 'へ', 'ぽ': 'ほ',
+    'ゔ': 'う',
+})
+
+# 第2キー（字体の違い）用の分類。清音 0 < 濁音 1 < 半濁音 2 < 小書き 3。
+_SMALL_KANA       = frozenset('ぁぃぅぇぉっゃゅょゎゕゖ')
+_VOICED_KANA      = frozenset('がぎぐげござじずぜぞだぢづでどばびぶべぼゔ')
+_SEMI_VOICED_KANA = frozenset('ぱぴぷぺぽ')
+
+# 長音記号として扱う文字（全角・半角のダッシュ類を含む）。
+# NFKC 正規化で '－'(全角ハイフン) は '-' に、'ｰ'(半角長音) は 'ー' になる。
+_CHOONPU = frozenset('ー—―–‐−-')
+
+# 「直前のかなの母音」を引くための表（長音記号の展開に使う）。
+# 例: 'ケーキ' → 'けえき'、'コーヒー' → 'こおひい'
+_VOWEL_OF = {}
+for _row, _vowel in (
+    ('あかさたなはまやらわ', 'あ'),
+    ('いきしちにひみり',     'い'),
+    ('うくすつぬふむゆる',   'う'),
+    ('えけせてねへめれ',     'え'),
+    ('おこそとのほもよろを', 'お'),
+):
+    for _char in _row:
+        _VOWEL_OF[_char] = _vowel
+
+# 並び順のグループ。かな → 英数字 → 漢字/記号 の順に並べる。
+# （この3つの数値を入れ替えれば、グループの前後関係を変更できる）
+_GROUP_KANA  = 0   # ひらがな・カタカナ始まり
+_GROUP_ALNUM = 1   # 半角英数字始まり（全角は NFKC で半角に寄る）
+_GROUP_OTHER = 2   # 漢字・記号など
+_GROUP_EMPTY = 3   # 読みが空（並びの最後へ）
+
+
+def to_hiragana(text: str) -> str:
+    """文字列中のカタカナをひらがなに変換する（かな以外はそのまま返す）。"""
+    out = []
+    for char in text:
+        if char in _KANA_EXTRA:
+            out.append(_KANA_EXTRA[char])
+            continue
+        code = ord(char)
+        if _KATAKANA_START <= code <= _KATAKANA_END:
+            out.append(chr(code - _KANA_OFFSET))
+        else:
+            out.append(char)
+    return ''.join(out)
+
+
+def _expand_choonpu(reading: str) -> str:
+    """長音記号を直前のかなの母音に置き換える。
+
+    'けーき' → 'けえき'。直前が濁音・小書きでも母音を引けるよう、
+    母音表を引く前に清音・大書きへ寄せる。先頭に来た長音記号など、
+    母音を決められない場合はその文字のまま残す。
+    """
+    out = []
+    for char in reading:
+        if char in _CHOONPU and out:
+            base = out[-1].translate(_SMALL_TO_LARGE).translate(_VOICED_TO_BASE)
+            out.append(_VOWEL_OF.get(base, char))
+        else:
+            out.append(char)
+    return ''.join(out)
+
+
+def _variant_rank(char: str) -> str:
+    """第2キー用に、かなの字体を 清音 0 / 濁音 1 / 半濁音 2 / 小書き 3 で表す。"""
+    if char in _SMALL_KANA:
+        return '3'
+    if char in _SEMI_VOICED_KANA:
+        return '2'
+    if char in _VOICED_KANA:
+        return '1'
+    return '0'
+
+
+def kana_sort_key(name: str, reading: str | None = None):
+    """タグ名1件分の「あいうえお順」ソートキーを返す。
+
+    sorted(names, key=kana_sort_key) のように使う。返すキーはタプルで、
+    前から順に次の優先度で比較される。
+
+      1. グループ      かな → 英数字 → 漢字・記号 → 読みなし
+      2. 読み（清音）  濁点・半濁点・小書きを落としたひらがな。
+                       ひらがなは Unicode 上で五十音順に並んでいるため、
+                       この文字列の比較がそのまま「あいうえお順」になる。
+      3. 字体          同じ読みの中での 清音 → 濁音 → 半濁音 → 小書きの順。
+                       例: はん → ばん → ぱん、しやしん → しゃしん
+      4. 元の文字列    表記違い（ねこ / ネコ）を一意に決めるための最終比較。
+
+    前処理として NFKC 正規化（全角英数 → 半角、半角カナ → 全角カナ）、
+    カタカナ → ひらがな、長音記号の母音展開、英字の小文字化を行う。
+
+    @param reading: 読み仮名。将来 Hashtag に読みカラムを持たせた場合に
+                    渡すと、漢字のタグも正しい位置に並ぶ。省略時は name を使う。
+    """
+    source = (reading or name or '').strip()
+
+    # NFKC: 'ＡＩ' → 'AI'、'ｶﾞｼﾞｪｯﾄ' → 'ガジェット' のように表記ゆれを吸収する
+    normalized = unicodedata.normalize('NFKC', source)
+    yomi = _expand_choonpu(to_hiragana(normalized)).casefold()
+
+    if not yomi:
+        return (_GROUP_EMPTY, '', '', name or '')
+
+    head = yomi[0]
+    if 'ぁ' <= head <= 'ゖ' or head == 'ゔ':
+        group = _GROUP_KANA
+    elif head.isascii() and head.isalnum():
+        group = _GROUP_ALNUM
+    else:
+        group = _GROUP_OTHER
+
+    primary  = yomi.translate(_SMALL_TO_LARGE).translate(_VOICED_TO_BASE)
+    variants = ''.join(_variant_rank(char) for char in yomi)
+
+    return (group, primary, variants, name or '')
+
+
+def sort_hashtags_by_kana(hashtags) -> list:
+    """Hashtag オブジェクトの列を、タグ名のあいうえお順に並べて返す。
+
+    漢字のタグは読みを持たないため（Hashtag に読みカラムがない）、かな・英数字の
+    後ろにまとめ、その中ではコードポイント順に並べる。将来 Hashtag に 'reading'
+    カラムを追加すれば、この関数を変更せずに漢字も正しい位置へ並ぶ。
+    """
+    return sorted(
+        hashtags,
+        key=lambda tag: kana_sort_key(tag.name, getattr(tag, 'reading', None)),
+    )
+
+
+def parse_hashtag_input(raw: str) -> list[str]:
+    """ハッシュタグ入力文字列を「# なしのタグ名リスト」に変換する。
+
+    半角/全角スペース・カンマ・読点で区切り、先頭の '#' を除去する。
+    重複を除き、50文字以下のタグ名のみを返す。
+      "#Flask #Python ブログ" → ['Flask', 'Python', 'ブログ']
+    """
+    raw = raw.strip()
+    if not raw:
+        return []
+
+    tokens = re.split(r'[\s　,、]+', raw)
+
+    names, seen = [], set()
+    for token in tokens:
+        name = token.lstrip('#').strip()
+        if name and name not in seen and len(name) <= 50:
+            names.append(name)
+            seen.add(name)
+
+    return names
+
+
+def sync_hashtags(post: Post, tag_names: list[str]) -> None:
+    """post.hashtags を tag_names と同期する（既存タグは再利用、無ければ新規作成）。
+
+    中間テーブルの更新は SQLAlchemy がリレーション代入から自動処理する。
+    """
+    new_tags = []
+    for name in tag_names:
+        tag = Hashtag.query.filter_by(name=name).first()
+        if not tag:
+            tag = Hashtag(name=name)
+            db.session.add(tag)
+        new_tags.append(tag)
+
+    post.hashtags = new_tags
+
+
+def delete_orphaned_hashtags() -> None:
+    """どの記事にも紐付かない孤立タグを削除対象としてセッションに乗せる。
+
+    記事の削除・編集後、commit の前に呼ぶ。
+    ~Hashtag.posts.any() は ix_post_hashtags_hashtag_id が効く NOT EXISTS。
+    """
+    orphaned = Hashtag.query.filter(~Hashtag.posts.any()).all()
+    for tag in orphaned:
+        db.session.delete(tag)
+</file>
+
 <file path="static/css/genre.css">
 /* ============================================================
    genre.css — genre.html（ジャンル一覧）専用
@@ -6613,61 +6194,209 @@ document.addEventListener('keydown', function (e) {
 </div>
 </file>
 
-<file path="templates/about.html">
+<file path="templates/create.html">
 {% extends "base.html" %}
 
-{# ページタイトル: 管理者名を反映する。 #}
-{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{# ページ固有 CSS は extra_css で static_url(...) を使って読み込む（キャッシュバスティング）。
+   mobile-editor.css は対象要素（#md-toolbar / #bodyTextarea）がある create/update の
+   extra_css でのみ読み込む（base.html の共通 CSS より後なのでダークモードの上書き関係は不変）。 #}
 {% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/create_update.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/mobile-editor.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
 {% endblock %}
 
 {% block content %}
 
-<div class="info-page-container">
-    <div class="info-page-header">
-        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
-           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
-        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
-        <h1 class="info-page-title">
-            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
-        </h1>
-    </div>
+<h1>新規投稿作成</h1>
+<div>
+    <form action="{{ url_for('admin.create') }}" method="post" enctype="multipart/form-data" class="post-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-    <div class="info-page-body">
-        <section class="info-section">
-            <h2 class="info-section-title">👤 自己紹介</h2>
-            <p>
-                はじめまして!「MITO Blog」管理者の MITO です。<br>
-                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
-                最近はAIを活用したWebアプリ開発に挑戦中です。
+        <label for="title">タイトル</label>
+        <input type="text" name="title" required>
+
+        <p>
+            <label for="genre_select">ジャンル</label>
+            <select name="genre_select" id="genre_select" onchange="toggleNewGenreInput()">
+                <option value="未分類" selected>-- ジャンルを選択（選択なしは未分類） --</option>
+
+                {% for genre in genres %}
+                    <option value="{{ genre }}">{{ genre }}</option>
+                {% endfor %}
+                <option value="__NEW__">+ 新しいジャンルを作成する</option>
+            </select>
+        </p>
+
+        <p id="new_genre_wrapper">
+            <label for="genre_new">新しいジャンル名</label>
+            <input type="text" name="genre_new" id="genre_new" placeholder="新しいジャンル名を入力">
+        </p>
+
+        <p>
+            <label>公開設定</label>
+            <input type="hidden" name="is_published" id="is_published" value="false">
+
+            <button type="button" id="toggle_status_btn" class="toggle-status-btn private" onclick="handleStatusToggle()">
+                <span class="status-icon">🔒</span>
+                <span class="status-text">非公開</span>
+            </button>
+        </p>
+
+        <label for="bodyTextarea">内容</label>
+
+        <div class="md-toolbar-wrapper">
+
+        <!-- マークダウンツールバー -->
+        <div class="md-toolbar" id="md-toolbar">
+            <button type="button" class="md-btn" onclick="mdInsertHeading2()">H2 見出し</button>
+            <button type="button" class="md-btn" onclick="mdInsertHeading3()">H3 見出し</button>
+            <button type="button" class="md-btn" onclick="mdWrapBold()"><b>太字</b></button>
+            <button type="button" class="md-btn" onclick="mdInsertToc()">[toc] 目次</button>
+            <button type="button" class="md-btn md-btn-list" onclick="mdInsertList('bullet')" title="箇条書きリストを挿入">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="1.5" cy="3.5"  r="1.5" fill="currentColor"/>
+                    <rect   x="5"   y="2.5" width="10" height="2" rx="1" fill="currentColor"/>
+                    <circle cx="1.5" cy="7.5"  r="1.5" fill="currentColor"/>
+                    <rect   x="5"   y="6.5" width="10" height="2" rx="1" fill="currentColor"/>
+                    <circle cx="1.5" cy="11.5" r="1.5" fill="currentColor"/>
+                    <rect   x="5"   y="10.5" width="10" height="2" rx="1" fill="currentColor"/>
+                </svg>
+                リスト
+            </button>
+            <span class="md-btn-separator"></span>
+            <button type="button" class="md-btn md-btn-map" onclick="openMapModal()">🗺️ 地図</button>
+            <button type="button" class="md-btn md-btn-youtube" onclick="openYoutubeModal()">▶ YouTube</button>
+            <button type="button" class="md-btn md-btn-link" onclick="openLinkModal()">🔗 リンク</button>
+            <span class="md-btn-separator"></span>
+            <span id="img-btn-group"></span>
+        </div>
+
+        {# 地図・YouTube・リンク 挿入モーダル（create/update 共通部分テンプレート） #}
+        {% include '_map_modal.html' %}
+        {% include '_youtube_modal.html' %}
+        {% include '_link_modal.html' %}
+
+        <textarea name="body" id="bodyTextarea" rows="17" required
+                  placeholder="ここに文章を書く&#10;[img1]&#10;ここに続きの文章を書く..."></textarea>
+
+        </div>
+
+        <!-- ハッシュタグ入力 -->
+        <p>
+            <label for="hashtag_input">ハッシュタグ</label>
+            ※スペース区切りで複数入力できます。「#」は省略しても OK
+        </p>
+        <div class="hashtag-input-wrapper">
+            <span class="hashtag-prefix">#</span>
+            <input type="text"
+                   name="hashtag_input"
+                   id="hashtag_input"
+                   class="hashtag-text-input"
+                   placeholder="Flask Python ブログ開発 …"
+                   autocomplete="off"
+                   oninput="renderHashtagPreview(this.value)">
+        </div>
+
+        <div id="hashtag-preview" class="hashtag-preview-area"></div>
+        <!-- 画像アップロード（本文中に載せる画像） -->
+        <p>
+            <label>画像（本文中に [imgN] で挿入されます）</label>
+        </p>
+
+        <!-- 既存：複数一括選択 input（img-input-hidden で非表示にして JS から参照） -->
+        <input type="file" name="img[]" id="imgUpload" multiple accept="image/*"
+               onchange="onBulkSelect(this)" class="img-input-hidden">
+
+        <!-- 追加：1枚ずつ選択用 input（img-input-hidden で非表示） -->
+        <input type="file" name="" id="imgUploadOne" accept="image/*"
+               onchange="onOneSelect(this)" class="img-input-hidden">
+
+        <!-- ボタン群 -->
+        <div class="img-upload-btn-row">
+            <button type="button" class="img-upload-btn img-upload-btn--bulk"
+                    onclick="document.getElementById('imgUpload').click()">
+                📂 複数まとめて選択
+            </button>
+            <button type="button" class="img-upload-btn img-upload-btn--one"
+                    onclick="document.getElementById('imgUploadOne').click()">
+                ＋ 1枚追加
+            </button>
+        </div>
+
+        <!-- 画像プレビュー＆キャプション入力エリア（初期非表示。JSが表示を切り替える） -->
+        <div id="preview-area">
+            <p class="preview-area-title">
+                📸 アップロード画像プレビュー
             </p>
-        </section>
+            <div id="preview-list"></div>
+        </div>
 
-        <section class="info-section">
-            <h2 class="info-section-title">💡 興味・関心</h2>
-            <p>
-                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関連する知識や技術習得のため、
-                AIの活用法をはじめ、フロントエンドデザイン、セキュリティ設計、機械学習について勉強中です。
-            </p>
-        </section>
+        {# サムネイル専用画像のアップロード（未指定なら下のデフォルトサムネイルを使う） #}
+        <p>
+            <label>サムネイル画像（任意）</label>
+            ※アップロードしない場合、下で選択したデフォルトサムネイルが使用されます。
+        </p>
 
-        <section class="info-section">
-            <h2 class="info-section-title">📝 このブログについて</h2>
-            <p>
-                このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
-                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
-            </p>
-        </section>
-    </div>
+        <!-- サムネイル選択用の隠し input（ボタンから .click() で起動） -->
+        <input type="file" name="thumbnail_img" id="thumbnailUpload" accept="image/*"
+               onchange="onThumbnailSelect(this)" class="img-input-hidden">
 
-    <div class="info-page-footer">
-        <a href="/" class="info-back-btn">← トップに戻る</a>
-    </div>
+        <div class="img-upload-btn-row">
+            <button type="button" class="img-upload-btn img-upload-btn--one"
+                    onclick="document.getElementById('thumbnailUpload').click()">
+                🖼️ サムネイル画像を選択
+            </button>
+        </div>
+
+        <!-- サムネイルプレビュー（初期非表示。JS が style.display を切り替える） -->
+        <div id="thumbnail-preview-area" style="display: none; margin-bottom: 20px;">
+            <div class="preview-item preview-item--thumb">
+                <img id="thumbnail-preview-img" src="" alt="サムネイルプレビュー">
+                <div class="preview-label">アップロードするサムネイル</div>
+                <button type="button" class="preview-delete-btn" onclick="clearThumbnail()">✕ 選択を解除</button>
+            </div>
+        </div>
+
+        <p>
+            <label for="default_thumb_select">デフォルトサムネイル画像の選択</label>
+            <select name="default_thumb_select" id="default_thumb_select" onchange="previewDefaultThumb(this)">
+                <option value="none" selected>-- 選択なし（システム共通のデフォルトになります） --</option>
+                <option value="thumb_option1.jpg">選択肢1：趣味（thumb_option1.jpg）</option>
+                <option value="thumb_option2.jpg">選択肢2：旅行（thumb_option2.jpg）</option>
+                <option value="thumb_option3.jpg">選択肢3：スポーツ（thumb_option3.jpg）</option>
+                <option value="thumb_option4.jpg">選択肢4：アニメ（thumb_option4.jpg）</option>
+                <option value="thumb_option5.jpg">選択肢5：本（thumb_option5.jpg）</option>
+                <option value="thumb_option6.jpg">選択肢6：ゲーム（thumb_option6.jpg）</option>
+                <option value="thumb_option7.jpg">選択肢7：音楽（thumb_option7.jpg）</option>
+                <option value="thumb_option8.jpg">選択肢8：映画（thumb_option8.jpg）</option>
+                <option value="thumb_option9.jpg">選択肢9：ドラマ（thumb_option9.jpg）</option>
+                <option value="thumb_option10.jpg">選択肢10：開発（thumb_option10.jpg）</option>
+                <option value="thumb_option11.jpg">選択肢11：勉強（thumb_option11.jpg）</option>
+            </select>
+        </p>
+
+        <div id="default-thumb-preview-area">
+            <div class="preview-item preview-item--thumb">
+                <img id="default-thumb-preview-img" src="" alt="デフォルトサムネイルプレビュー">
+                <div class="preview-label">選択中のサムネイル</div>
+            </div>
+        </div>
+
+        <input type="submit" value="投稿する">
+    </form>
 </div>
+
+{# 共通エディタスクリプト（create/update 共有）。ページ固有の差異のみ EDITOR_CONFIG で渡す
+   （新規投稿の画像キャプション接頭辞は 'img_caption_'）。mobile-editor.js は対象要素がある
+   create/update でのみ読み込む（editor.js とは独立した IIFE で順序非依存）。
+   editor-link.js（🔗 リンク挿入モーダル）は editor.js の後に読み込む。 #}
+<script>
+    window.EDITOR_CONFIG = { newImageCaptionPrefix: 'img_caption_' };
+</script>
+<script src="{{ static_url('js/editor.js') }}"></script>
+<script src="{{ static_url('js/editor-link.js') }}"></script>
+<script src="{{ static_url('js/mobile-editor.js') }}"></script>
 
 {% endblock %}
 </file>
@@ -6776,6 +6505,766 @@ document.addEventListener('keydown', function (e) {
 </div>
 
 {% endblock %}
+</file>
+
+<file path="templates/update.html">
+{% extends "base.html" %}
+
+{# ページ固有 CSS は extra_css で static_url(...) を使って読み込む（キャッシュバスティング）。
+   mobile-editor.css は create/update の extra_css でのみ読み込む（詳細は create.html 側）。
+   ※ 記事画像・サムネイルの参照は url_for のまま（ファイル名が UUID で内容不変のためバスティング不要）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/create_update.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/mobile-editor.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<h1>編集</h1>
+
+<div>
+    <form action="{{ url_for('admin.update', id=post.id) }}" method="post" enctype="multipart/form-data" class="post-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label for="title">タイトル</label>
+        <input type="text" name="title" value="{{post.title}}">
+
+        <p>
+            <label for="genre_select">ジャンル</label>
+            <select name="genre_select" id="genre_select" onchange="toggleNewGenreInput()">
+                <option value="未分類" {% if post.genre == '未分類' or not post.genre %}selected{% endif %}>-- ジャンルを選択（選択なしは未分類） --</option>
+                {% for genre in genres %}
+                    <option value="{{ genre }}" {% if post.genre == genre %}selected{% endif %}>{{ genre }}</option>
+                {% endfor %}
+                <option value="__NEW__">+ 新しいジャンルを作成する</option>
+            </select>
+        </p>
+
+        {# 初期非表示（create_update.css の #new_genre_wrapper）。JSが表示を切り替える #}
+        <p id="new_genre_wrapper">
+            <label for="genre_new">新しいジャンル名</label>
+            <input type="text" name="genre_new" id="genre_new" placeholder="新しいジャンル名を入力">
+        </p>
+
+        <p>
+            <label>公開設定</label>
+            <input type="hidden" name="is_published" id="is_published" value="{{ 'true' if post.is_published else 'false' }}">
+            <button type="button" id="toggle_status_btn"
+                    class="toggle-status-btn {{ 'published' if post.is_published else 'private' }}"
+                    onclick="handleStatusToggle()">
+                <span class="status-icon">{{ '🔓' if post.is_published else '🔒' }}</span>
+                <span class="status-text">{{ '全体公開' if post.is_published else '非公開' }}</span>
+            </button>
+        </p>
+
+        <label for="bodyTextarea">内容</label>
+
+        <div class="md-toolbar-wrapper">
+
+        <!-- マークダウンツールバー -->
+        <div class="md-toolbar" id="md-toolbar">
+            <button type="button" class="md-btn" onclick="mdInsertHeading2()">H2 見出し</button>
+            <button type="button" class="md-btn" onclick="mdInsertHeading3()">H3 見出し</button>
+            <button type="button" class="md-btn" onclick="mdWrapBold()"><b>太字</b></button>
+            <button type="button" class="md-btn" onclick="mdInsertToc()">[toc] 目次</button>
+            <button type="button" class="md-btn md-btn-list" onclick="mdInsertList('bullet')" title="箇条書きリストを挿入">
+                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="1.5" cy="3.5"  r="1.5" fill="currentColor"/>
+                    <rect   x="5"   y="2.5" width="10" height="2" rx="1" fill="currentColor"/>
+                    <circle cx="1.5" cy="7.5"  r="1.5" fill="currentColor"/>
+                    <rect   x="5"   y="6.5" width="10" height="2" rx="1" fill="currentColor"/>
+                    <circle cx="1.5" cy="11.5" r="1.5" fill="currentColor"/>
+                    <rect   x="5"   y="10.5" width="10" height="2" rx="1" fill="currentColor"/>
+                </svg>
+                リスト
+            </button>
+            <span class="md-btn-separator"></span>
+            <button type="button" class="md-btn md-btn-map" onclick="openMapModal()">🗺️ 地図</button>
+            <button type="button" class="md-btn md-btn-youtube" onclick="openYoutubeModal()">▶ YouTube</button>
+            <button type="button" class="md-btn md-btn-link" onclick="openLinkModal()">🔗 リンク</button>
+            <span class="md-btn-separator"></span>
+            <span id="img-btn-group">
+                {% if post.img_name %}
+                    {% for img in post.img_name.split(',') %}
+                        <button type="button" class="md-btn md-btn-img"
+                                data-img-index="{{ loop.index }}">[img{{ loop.index }}]</button>
+                    {% endfor %}
+                {% endif %}
+            </span>
+        </div>
+
+        {# 地図・YouTube・リンク 挿入モーダル（create/update 共通部分テンプレート） #}
+        {% include '_map_modal.html' %}
+        {% include '_youtube_modal.html' %}
+        {% include '_link_modal.html' %}
+
+        <textarea name="body" id="bodyTextarea" rows="17">{{post.body}}</textarea>
+
+        </div>
+
+        <!-- ハッシュタグ入力 -->
+        <p>
+            <label for="hashtag_input">ハッシュタグ</label>
+            ※スペース区切りで複数入力できます。「#」は省略しても OK
+        </p>
+        <div class="hashtag-input-wrapper">
+            <span class="hashtag-prefix">#</span>
+            <input type="text"
+                   name="hashtag_input"
+                   id="hashtag_input"
+                   class="hashtag-text-input"
+                   value="{{ existing_hashtag_str }}"
+                   placeholder="Flask Python ブログ開発 …"
+                   autocomplete="off"
+                   oninput="renderHashtagPreview(this.value)">
+        </div>
+        <div id="hashtag-preview" class="hashtag-preview-area">
+            {% for tag in post.hashtags %}
+                <span class="hashtag-badge-preview">#{{ tag.name }}</span>
+            {% endfor %}
+        </div>
+
+
+        <!-- 現在の画像（既存）キャプション編集・削除エリア -->
+        {% if post.img_name %}
+            <label>現在の画像・キャプション</label>
+            <p class="img-edit-note">
+                ※画像キャプションの編集。空欄のままは非表示になります。<br>
+                ※<strong>画像を削除すると残りの画像番号（[imgN]）が繰り上がります</strong>。
+            </p>
+            <div id="existing-img-list">
+                {% for img in post.img_name.split(',') %}
+                    <div class="preview-item existing-img-item">
+                        {# 削除フラグ: '1'=残す（デフォルト） / '0'=削除予定。
+                        サーバー側（update() のパターンB）はこの値で残す画像を判定する #}
+                        <input type="hidden" name="keep_img_{{ loop.index }}" value="1" class="keep-img-flag">
+
+                        <img src="{{ url_for('static', filename='img/posts/' + img) }}" alt="{{ img }}">
+                        <div class="preview-label">[img{{ loop.index }}]（現在）</div>
+                        <div class="preview-filename" title="{{ img }}">{{ img }}</div>
+                        <div class="preview-caption-wrapper">
+                            <input type="text"
+                                name="img_caption_{{ loop.index }}"
+                                class="preview-caption-input"
+                                placeholder="画像の説明（省略可）"
+                                maxlength="100"
+                                value="{{ existing_captions[loop.index0] if loop.index0 < existing_captions|length else '' }}">
+                        </div>
+                        <button type="button"
+                                class="preview-delete-btn existing-delete-btn"
+                                onclick="toggleExistingDelete(this)">✕ この画像を削除</button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+
+        <!-- 新しい画像の追加エリア -->
+        <div>
+            <label>画像の変更（本文中に載せる画像）</label>
+            <p class="img-change-note">
+                ※新しい画像を選択した場合、現在の画像はすべて置き換えられます。
+            </p>
+
+            <!-- 既存：複数一括選択 input（img-input-hidden で非表示にして JS から参照） -->
+            <input type="file" name="img[]" id="imgUpload" multiple accept="image/*"
+                   onchange="onBulkSelect(this)" class="img-input-hidden">
+
+            <!-- 追加：1枚ずつ選択用 input（img-input-hidden で非表示） -->
+            <input type="file" name="" id="imgUploadOne" accept="image/*"
+                   onchange="onOneSelect(this)" class="img-input-hidden">
+
+            <!-- ボタン群 -->
+            <div class="img-upload-btn-row">
+                <button type="button" class="img-upload-btn img-upload-btn--bulk"
+                        onclick="document.getElementById('imgUpload').click()">
+                    📂 複数まとめて選択
+                </button>
+                <button type="button" class="img-upload-btn img-upload-btn--one"
+                        onclick="document.getElementById('imgUploadOne').click()">
+                    ＋ 1枚追加
+                </button>
+            </div>
+
+            <!-- 新規選択画像プレビュー（初期非表示。JSが表示を切り替える） -->
+            <div id="preview-area" class="preview-area--spaced">
+                <p class="preview-area-title">
+                    📸 新規画像のプレビュー（更新後はこちらに差し替え）
+                </p>
+                <div id="preview-list"></div>
+            </div>
+
+            {# サムネイル専用画像のアップロード・変更・削除。現在のサムネイルは表示して個別削除でき、
+               新しく選べば更新後に差し替わる。どちらも無ければ下のデフォルトサムネイルを使う。 #}
+            <p>
+                <label>サムネイル画像（任意）</label>
+                ※新しく選択すると現在のサムネイルは置き換えられます。<br>
+            </p>
+
+            {# 現在のサムネイル（既存）— 存在するときのみ表示 #}
+            {% if post.thumbnail_img %}
+                {# keep_thumbnail: '1'=残す（デフォルト） / '0'=削除予定。
+                   サーバー側 update() の STEP 5.5 がこの値を見て削除判定する #}
+                <input type="hidden" name="keep_thumbnail" id="keep_thumbnail" value="1">
+                <div id="current-thumbnail-area">
+                    <div class="preview-item preview-item--thumb" id="current-thumbnail-item">
+                        <img src="{{ url_for('static', filename='img/posts/' + post.thumbnail_img) }}"
+                             alt="現在のサムネイル">
+                        <div class="preview-label">現在のサムネイル</div>
+                        <button type="button"
+                                class="preview-delete-btn"
+                                id="thumbnail-delete-btn"
+                                onclick="toggleThumbnailDelete()">✕ このサムネイルを削除</button>
+                    </div>
+                </div>
+            {% endif %}
+
+            <!-- サムネイル選択用の隠し input（ボタンから .click() で起動） -->
+            <input type="file" name="thumbnail_img" id="thumbnailUpload" accept="image/*"
+                   onchange="onThumbnailSelect(this)" class="img-input-hidden">
+
+            <div class="img-upload-btn-row">
+                <button type="button" class="img-upload-btn img-upload-btn--one"
+                        onclick="document.getElementById('thumbnailUpload').click()">
+                    🖼️ サムネイル画像を選択
+                </button>
+            </div>
+
+            <!-- 新規サムネイルのプレビュー（初期非表示。JS が style.display を切り替える） -->
+            <div id="thumbnail-preview-area" style="display: none; margin-bottom: 20px;">
+                <div class="preview-item preview-item--thumb">
+                    <img id="thumbnail-preview-img" src="" alt="サムネイルプレビュー">
+                    <div class="preview-label">新しいサムネイル（更新後に差し替え）</div>
+                    <button type="button" class="preview-delete-btn" onclick="clearThumbnail()">✕ 選択を解除</button>
+                </div>
+            </div>
+
+            <p>
+                <label for="default_thumb_select">デフォルトサムネイル画像の選択</label>
+                <select name="default_thumb_select" id="default_thumb_select" onchange="previewDefaultThumb(this)">
+                    <option value="none" {% if not post.default_thumb %}selected{% endif %}>-- 選択なし（システム共通のデフォルトになります） --</option>
+                    <option value="thumb_option1.jpg"  {% if post.default_thumb == 'thumb_option1.jpg'  %}selected{% endif %}>選択肢1：趣味</option>
+                    <option value="thumb_option2.jpg"  {% if post.default_thumb == 'thumb_option2.jpg'  %}selected{% endif %}>選択肢2：旅行</option>
+                    <option value="thumb_option3.jpg"  {% if post.default_thumb == 'thumb_option3.jpg'  %}selected{% endif %}>選択肢3：スポーツ</option>
+                    <option value="thumb_option4.jpg"  {% if post.default_thumb == 'thumb_option4.jpg'  %}selected{% endif %}>選択肢4：アニメ</option>
+                    <option value="thumb_option5.jpg"  {% if post.default_thumb == 'thumb_option5.jpg'  %}selected{% endif %}>選択肢5：本</option>
+                    <option value="thumb_option6.jpg"  {% if post.default_thumb == 'thumb_option6.jpg'  %}selected{% endif %}>選択肢6：ゲーム</option>
+                    <option value="thumb_option7.jpg"  {% if post.default_thumb == 'thumb_option7.jpg'  %}selected{% endif %}>選択肢7：音楽</option>
+                    <option value="thumb_option8.jpg"  {% if post.default_thumb == 'thumb_option8.jpg'  %}selected{% endif %}>選択肢8：映画</option>
+                    <option value="thumb_option9.jpg"  {% if post.default_thumb == 'thumb_option9.jpg'  %}selected{% endif %}>選択肢9：ドラマ</option>
+                    <option value="thumb_option10.jpg" {% if post.default_thumb == 'thumb_option10.jpg' %}selected{% endif %}>選択肢10：開発</option>
+                    <option value="thumb_option11.jpg" {% if post.default_thumb == 'thumb_option11.jpg' %}selected{% endif %}>選択肢11：勉強</option>
+                </select>
+            </p>
+
+            {# 保存済みのデフォルトサムネイルがある場合のみ .is-visible を付与して初期表示。
+               未設定時は create_update.css の #default-thumb-preview-area により初期非表示 #}
+            <div id="default-thumb-preview-area" {% if post.default_thumb %}class="is-visible"{% endif %}>
+                <div class="preview-item preview-item--thumb">
+                    <img id="default-thumb-preview-img"
+                         src="{{ url_for('static', filename='img/thbnails/' + post.default_thumb) if post.default_thumb else '' }}"
+                         alt="デフォルトサムネイルプレビュー">
+                    <div class="preview-label">選択中のサムネイル</div>
+                </div>
+            </div>
+
+            <input type="submit" value="更新">
+        </div>
+
+    </form>
+</div>
+
+{# 共通エディタスクリプト（create/update 共有）。編集時の新規画像キャプション接頭辞は
+   既存欄（img_caption_N）と衝突しないよう 'new_img_caption_' にする（サーバー側も対応済み）。
+   mobile-editor.js は create/update でのみ読み込む（editor.js とは独立した IIFE で順序非依存）。
+   editor-link.js（🔗 リンク挿入モーダル）は editor.js の後に読み込む。 #}
+<script>
+    window.EDITOR_CONFIG = { newImageCaptionPrefix: 'new_img_caption_' };
+</script>
+<script src="{{ static_url('js/editor.js') }}"></script>
+<script src="{{ static_url('js/editor-link.js') }}"></script>
+<script src="{{ static_url('js/mobile-editor.js') }}"></script>
+
+{% endblock %}
+</file>
+
+<file path="views/admin.py">
+# ======================================================================
+# views/admin.py — 管理者専用ページ（ログイン必須）
+# ======================================================================
+# 担当機能: /create（新規投稿）/ /<id>/update（編集）/ /<id>/delete（削除）/
+#           /mypage（投稿一覧・ニックネーム変更）。
+#
+# 画像・ハッシュタグ・キャプションのドメインロジックは services/ に分離しており、
+# ビューは「フォームを受け取り → サービスを呼び → 結果を返す」ことに専念する。
+# services.images は重い Pillow / filetype を関数内で遅延 import するため、
+# このビューを import してもアプリ起動時には Pillow を読み込まない。
+#
+# 本文 HTML は投稿・編集時に rendering.render_post_body() で生成して Post.body_html /
+# toc_html に保存し（本文・画像確定後に生成して [imgN] 置換まで含めた最終形をキャッシュ）、
+# 生成に使った RENDER_VERSION を Post.render_version に記録する。
+# commit 失敗や画像処理エラーは except で捕まえ、flash でユーザーに通知しつつ
+# current_app.logger でサーバー側に原因を残す（出力先は app.py の _configure_logging）。
+# ======================================================================
+
+from flask import Blueprint, render_template, request, redirect, flash, current_app
+from flask_login import current_user, login_required
+from datetime import datetime
+from urllib.parse import urlparse  # Open Redirect 対策のための URL パース
+import pytz
+from extensions import db
+from models import Post
+from constants import DEFAULT_GENRES
+from rendering import render_post_body, RENDER_VERSION
+import config
+
+from services.images import save_images, delete_images, save_thumbnail
+from services.hashtags import (parse_hashtag_input, sync_hashtags,
+                               delete_orphaned_hashtags)
+from services.captions import parse_img_captions
+
+admin_bp = Blueprint('admin', __name__)
+
+
+# マイページの1ページあたり表示件数（トップ側 POSTS_PER_PAGE と揃えている）
+POSTS_PER_PAGE = 7
+
+
+def _get_genre_list(user_id: int, current_genre: str | None = None) -> list[str]:
+    """投稿フォームのジャンル選択肢リストを生成する。
+
+    プリセット（DEFAULT_GENRES）とユーザーが過去に使ったジャンルの和集合を、
+    プリセット順 → 独自ジャンル辞書順で並べて返す。'未分類' は select の先頭に
+    固定で置くため除外する。current_genre は編集中の記事のジャンル（update 時のみ）。
+    """
+    # ユーザーが過去に使ったジャンル名を取得（重複なし）
+    existing = (
+        db.session.query(Post.genre)
+        .filter(Post.user_id == user_id,
+                Post.genre != '未分類',
+                Post.genre != None,
+                Post.genre != '')
+        .distinct()
+        .all()
+    )
+    user_genres_list = [g[0] for g in existing]
+
+    all_genres_set = set(DEFAULT_GENRES) | set(user_genres_list)
+
+    # 編集中の記事のジャンルが選択肢になければ追加（整合性維持）
+    if current_genre:
+        all_genres_set.add(current_genre)
+
+    all_genres_set.discard('未分類')
+
+    # プリセット順 → 独自ジャンル辞書順で並べて返す
+    return sorted(
+        list(all_genres_set),
+        key=lambda x: (0, DEFAULT_GENRES.index(x)) if x in DEFAULT_GENRES else (1, x)
+    )
+
+
+@admin_bp.route('/create', methods=['GET', 'POST'])
+@login_required  # 未ログイン時は app.py の unauthorized_handler により 404 を返す
+def create():
+    """新規記事の投稿フォーム表示（GET）と保存処理（POST）を行う。"""
+    # 管理者チェック
+    if current_user.username != config.ADMIN_USERNAME:
+        return redirect('/')
+
+    if request.method == 'POST':
+        # フォーム入力の取得とバリデーション
+        title          = request.form.get('title', '').strip()
+        body           = request.form.get('body', '').strip()
+        selected_genre = request.form.get('genre_select')           # プリセットから選択したジャンル
+        new_genre      = request.form.get('genre_new', '').strip()  # 新規入力したジャンル名
+        hashtag_input  = request.form.get('hashtag_input', '')
+
+        if not title or not body:
+            flash('タイトルと内容はどちらも入力必須です。', 'danger')
+            return redirect('/create')
+
+        # ジャンルの優先順位: 新規入力 > プリセット選択 > 未分類
+        final_genre = new_genre if new_genre else (selected_genre or '未分類')
+
+        # デフォルトサムネイル（'none' が選ばれた場合は NULL）
+        selected_default_thumb = request.form.get('default_thumb_select')
+        if selected_default_thumb == 'none':
+            selected_default_thumb = None
+
+        # 本文画像の保存（検証 + 最適化）。検証エラー詳細は services 側で記録済み。
+        try:
+            filename_list = save_images(request.files.getlist('img[]'))
+        except ValueError as e:
+            flash(str(e), 'danger')
+            return redirect('/create')
+
+        # ファイル名はカンマ区切り、キャプションはタブ区切りで1文字列にまとめて保存
+        img_name_str = ','.join(filename_list) if filename_list else None
+
+        captions         = parse_img_captions(len(filename_list))
+        img_captions_str = '\t'.join(captions) if captions else None
+
+        # サムネイル専用画像の保存（失敗時は保存済みの本文画像を掃除）
+        try:
+            thumbnail_name = save_thumbnail(request.files.get('thumbnail_img'))
+        except ValueError as e:
+            if img_name_str:
+                delete_images(img_name_str)
+            flash(str(e), 'danger')
+            return redirect('/create')
+
+        # 公開設定（hidden フィールドが 'true' なら公開）
+        is_published = request.form.get('is_published') == 'true'
+
+        # 本文・画像が確定した後に本文 HTML・目次 HTML を事前生成する
+        # （[imgN] 置換まで含めた最終形をキャッシュし、detail はそのまま出力するだけになる）
+        body_html, toc_html = render_post_body(body, img_name_str, img_captions_str)
+
+        # Post を作成。updated_at は新規投稿時 NULL（未更新を明示）、render_version には
+        # この HTML を生成したバージョンを記録（RENDER_VERSION を上げると detail で自動再生成）。
+        post = Post(
+            title          = title,
+            body           = body,
+            body_html      = body_html,
+            toc_html       = toc_html,
+            render_version = RENDER_VERSION,
+            user_id        = current_user.id,
+            img_name       = img_name_str,
+            default_thumb  = selected_default_thumb,
+            thumbnail_img  = thumbnail_name,
+            genre          = final_genre,
+            is_published   = is_published,
+            img_captions   = img_captions_str,
+            updated_at     = None,
+        )
+        db.session.add(post)
+
+        # flush で post.id を確定させてからハッシュタグを同期
+        db.session.flush()
+
+        sync_hashtags(post, parse_hashtag_input(hashtag_input))
+
+        # commit（失敗時は rollback + 保存済み画像を掃除）
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            # 原因は多岐にわたるため記事を特定できる情報を添えて記録する
+            current_app.logger.exception(
+                '記事の保存に失敗しました (user_id=%s, title=%r, images=%s)',
+                current_user.id, title, img_name_str
+            )
+            if img_name_str:
+                delete_images(img_name_str)
+            if thumbnail_name:
+                delete_images(thumbnail_name)
+            flash('投稿の保存中にエラーが発生しました。もう一度お試しください。', 'danger')
+            return redirect('/create')
+
+        current_app.logger.info(
+            '記事を新規投稿しました (post_id=%s, user_id=%s, published=%s)',
+            post.id, current_user.id, is_published
+        )
+        return redirect('/')
+
+    # GET: 投稿フォームを表示
+    genres = _get_genre_list(current_user.id)
+    return render_template('create.html', genres=genres)
+
+
+@admin_bp.route('/<int:id>/update', methods=['GET', 'POST'])
+@login_required
+def update(id):
+    """記事の編集フォーム表示（GET）と更新処理（POST）を行う。"""
+    # 管理者チェック + 記事の取得・権限チェック
+    if current_user.username != config.ADMIN_USERNAME:
+        return redirect('/')
+
+    post = db.session.get(Post, id)
+    if not post or post.user_id != current_user.id:
+        flash("指定された記事が見つからないか、アクセス権限がありません。", 'danger')
+        return redirect('/')
+
+    # GET: 既存データを整えて編集フォームを表示
+    if request.method == 'GET':
+        genres = _get_genre_list(current_user.id, post.genre)
+
+        # 既存ハッシュタグを "#Flask #Python" 形式に、既存キャプションを配列に変換
+        existing_hashtag_str = ' '.join(f'#{t.name}' for t in post.hashtags)
+        existing_captions = post.img_captions.split('\t') if post.img_captions else []
+
+        return render_template('update.html', post=post, genres=genres,
+                               existing_hashtag_str=existing_hashtag_str,
+                               existing_captions=existing_captions)
+
+    # POST: バリデーションと基本項目の更新
+    title = request.form.get('title', '').strip()
+    body  = request.form.get('body', '').strip()
+    if not title or not body:
+        flash('タイトルと内容はどちらも入力必須です。', 'danger')
+        return redirect(f'/{id}/update')
+
+    post.title = title
+    post.body  = body
+
+    # デフォルトサムネイルの更新
+    selected_default_thumb = request.form.get('default_thumb_select')
+    post.default_thumb = None if selected_default_thumb == 'none' else selected_default_thumb
+
+    # 公開設定の更新
+    is_published_form = request.form.get('is_published')
+    if is_published_form is not None:
+        post.is_published = (is_published_form == 'true')
+
+    # ジャンルの更新
+    new_genre      = request.form.get('genre_new', '').strip()
+    selected_genre = request.form.get('genre_select')
+    post.genre = new_genre if new_genre else (selected_genre or '未分類')
+
+    # ハッシュタグの同期 + 孤立タグの削除予約
+    sync_hashtags(post, parse_hashtag_input(request.form.get('hashtag_input', '')))
+    delete_orphaned_hashtags()
+
+    # 本文画像の更新。3パターンを扱う:
+    #   A) 新しい画像あり              → 全画像を差し替え
+    #   B) 新画像なし + 個別削除フラグ  → 指定された既存画像だけ削除
+    #   C) 新画像なし + 削除フラグなし  → キャプションのみ更新
+    files = request.files.getlist('img[]')
+    old_img_name  = None   # commit 成功後に物理削除する画像
+    new_filenames = []     # commit 失敗時に掃除する新規保存ファイル
+
+    if files and files[0].filename != '':
+        # パターン A: 全差し替え（検証 + 最適化保存）
+        try:
+            new_filenames = save_images(files)
+        except ValueError as e:
+            flash(str(e), 'danger')
+            return redirect(f'/{id}/update')
+
+        old_img_name  = post.img_name           # 旧画像名を退避（commit 後に削除）
+        post.img_name = ','.join(new_filenames)
+        captions = parse_img_captions(len(new_filenames), prefix='new_img_caption_')
+        post.img_captions = '\t'.join(captions) if captions else None
+
+    elif post.img_name:
+        # パターン B / C: 既存画像の個別削除 + キャプション更新
+        existing_imgs = post.img_name.split(',')
+        kept_imgs     = []
+        kept_captions = []
+        removed_imgs  = []
+
+        for i, img in enumerate(existing_imgs, start=1):
+            caption = request.form.get(f'img_caption_{i}', '').replace('\t', ' ').strip()
+
+            # keep_img_N が '0' なら削除予定。未送信時は '1'（残す）扱い（安全側・後方互換）。
+            if request.form.get(f'keep_img_{i}', '1') == '0':
+                removed_imgs.append(img)
+            else:
+                kept_imgs.append(img)
+                kept_captions.append(caption)
+
+        if removed_imgs:
+            old_img_name = ','.join(removed_imgs)
+
+        # 残った画像だけで DB 上の参照を再構築する
+        post.img_name     = ','.join(kept_imgs) if kept_imgs else None
+        post.img_captions = '\t'.join(kept_captions) if kept_imgs else None
+
+    # サムネイル専用画像の更新（差し替え / 削除 / 維持）
+    old_thumbnail_name  = None   # commit 成功後に物理削除する旧サムネイル
+    new_thumbnail_saved = None   # commit 失敗時に掃除する新規保存サムネイル
+
+    thumb_file = request.files.get('thumbnail_img')
+    if thumb_file and thumb_file.filename != '':
+        # 差し替え（検証 + WebP 縮小）
+        try:
+            new_thumbnail_saved = save_thumbnail(thumb_file)
+        except ValueError as e:
+            # 今回新規保存した本文画像があれば掃除してから戻る
+            if new_filenames:
+                delete_images(','.join(new_filenames))
+            flash(str(e), 'danger')
+            return redirect(f'/{id}/update')
+
+        old_thumbnail_name = post.thumbnail_img   # 旧サムネイルを退避（commit 後に削除）
+        post.thumbnail_img = new_thumbnail_saved
+
+    elif request.form.get('keep_thumbnail', '1') == '0':
+        # 現在のサムネイルを削除
+        old_thumbnail_name = post.thumbnail_img
+        post.thumbnail_img = None
+
+    # 本文・画像の確定後に本文 HTML・目次 HTML を再生成し、生成バージョンも更新する
+    # （古いバージョンで作られた記事を編集した場合もここで最新版に揃う）
+    post.body_html, post.toc_html = render_post_body(
+        post.body, post.img_name, post.img_captions
+    )
+    post.render_version = RENDER_VERSION
+
+    # 更新日時をセットして commit
+    post.updated_at = datetime.now(pytz.timezone('Asia/Tokyo'))
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception(
+            '記事の更新に失敗しました (post_id=%s, user_id=%s, title=%r)',
+            id, current_user.id, title
+        )
+        # commit 失敗 → 今回新規保存したファイルを掃除（DB は旧状態のまま無傷）
+        if new_filenames:
+            delete_images(','.join(new_filenames))
+        if new_thumbnail_saved:
+            delete_images(new_thumbnail_saved)
+        flash('更新の保存中にエラーが発生しました。もう一度お試しください。', 'danger')
+        return redirect(f'/{id}/update')
+
+    # commit 成功後に初めて削除対象の旧ファイルを物理削除する
+    if old_img_name:
+        delete_images(old_img_name)
+    if old_thumbnail_name:
+        delete_images(old_thumbnail_name)
+
+    current_app.logger.info(
+        '記事を更新しました (post_id=%s, user_id=%s)', id, current_user.id
+    )
+
+    return redirect(f'/{id}/detail')
+
+
+@admin_bp.route('/<int:id>/delete', methods=['POST'])
+@login_required
+def delete(id):
+    """記事を削除する（POST のみ。URL を直接叩くだけでは削除できず CSRF トークンも必要）。"""
+    # 管理者チェック + 記事の取得・権限チェック
+    if current_user.username != config.ADMIN_USERNAME:
+        return redirect('/')
+
+    post = db.session.get(Post, id)
+    if not post or post.user_id != current_user.id:
+        flash("指定された記事が見つからないか、アクセス権限がありません。", 'danger')
+        return redirect('/')
+
+    # 削除対象の画像名（本文画像 + サムネイル）を退避。物理削除は commit 成功後に行う。
+    files_to_delete = []
+    if post.img_name:
+        files_to_delete.append(post.img_name)
+    if post.thumbnail_img:
+        files_to_delete.append(post.thumbnail_img)
+    img_name_to_delete = ','.join(files_to_delete) if files_to_delete else None
+
+    # 削除後はログに出せなくなるのでタイトルを控えておく
+    deleted_title = post.title
+
+    # ハッシュタグのリレーションをクリアし、中間テーブルの削除を反映してから孤立タグを判定する
+    post.hashtags = []
+    db.session.flush()
+
+    delete_orphaned_hashtags()
+
+    # 記事を削除予約して commit
+    db.session.delete(post)
+
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        # 外部キー制約などで落ちた場合の調査用に記録する
+        current_app.logger.exception(
+            '記事の削除に失敗しました (post_id=%s, user_id=%s, title=%r)',
+            id, current_user.id, deleted_title
+        )
+        flash('削除中にエラーが発生しました。もう一度お試しください。', 'danger')
+        return redirect('/')
+
+    # commit 成功後に初めて関連画像ファイルを物理削除する
+    delete_images(img_name_to_delete)
+
+    current_app.logger.info(
+        '記事を削除しました (post_id=%s, user_id=%s, title=%r)',
+        id, current_user.id, deleted_title
+    )
+
+    # リダイレクト先（Open Redirect 対策: 同一オリジンの referer のみ許可）
+    referrer = request.referrer
+    if referrer:
+        parsed_ref = urlparse(referrer)
+        parsed_req = urlparse(request.url)
+        same_origin = (
+            parsed_ref.scheme == parsed_req.scheme and
+            parsed_ref.netloc == parsed_req.netloc
+        )
+        if same_origin:
+            return redirect(referrer)
+
+    return redirect('/')  # referer がない or 別オリジンならトップへ
+
+
+@admin_bp.route('/mypage', methods=['GET', 'POST'])
+@login_required
+def mypage():
+    """マイページの表示（GET）とニックネーム変更（POST）を行う。
+
+    自分の投稿は index と同じくサーバーサイドページネーション（1ページ POSTS_PER_PAGE 件）
+    で取得し、selectinload(Post.hashtags) で N+1 を防ぐ。総投稿数は pagination.total を使う。
+    """
+    # 管理者チェック
+    if current_user.username != config.ADMIN_USERNAME:
+        return redirect('/')
+
+    # POST: ニックネーム変更（空欄なら None に戻す）
+    if request.method == 'POST':
+        new_nickname = request.form.get('nickname', '').strip()
+        current_user.nickname = new_nickname or None
+
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception(
+                'ニックネームの更新に失敗しました (user_id=%s, nickname=%r)',
+                current_user.id, new_nickname
+            )
+            flash('ニックネームの更新中にエラーが発生しました。もう一度お試しください。', 'danger')
+            return redirect('/mypage')
+
+        flash('ニックネームを更新しました！' if new_nickname else 'ニックネームを解除しました。', 'info')
+        return redirect('/mypage')
+
+    # GET: 自分の記事をページネーションで取得（カードのタグバッジ用に selectinload で先読み）
+    page = request.args.get('page', 1, type=int)
+    pagination = (
+        Post.query
+        .filter(Post.user_id == current_user.id)
+        .options(db.selectinload(Post.hashtags))
+        .order_by(Post.created_at.desc())
+        .paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
+    )
+    user_posts = pagination.items
+
+    # 使用ジャンル一覧（サイドバー用。'未分類' は末尾へ）
+    user_genres_raw = (
+        db.session.query(Post.genre)
+        .filter(Post.user_id == current_user.id,
+                Post.genre != None,
+                Post.genre != '')
+        .distinct()
+        .all()
+    )
+    user_genres = sorted({g[0] for g in user_genres_raw if g[0] != '未分類'})
+    if any(g[0] == '未分類' for g in user_genres_raw):
+        user_genres.append('未分類')
+
+    return render_template(
+        'mypage.html',
+        posts       = user_posts,       # 現在ページ分の記事
+        pagination  = pagination,       # ページ送りナビ生成用
+        total_count = pagination.total, # 「総投稿数」表示用（全件数）
+        user_genres = user_genres,
+    )
 </file>
 
 <file path="app.py">
@@ -9899,495 +10388,6 @@ html[data-theme="dark"] .auth-container h2 {
 }
 </file>
 
-<file path="templates/create.html">
-{% extends "base.html" %}
-
-{# ページ固有 CSS は extra_css で static_url(...) を使って読み込む（キャッシュバスティング）。
-   mobile-editor.css は対象要素（#md-toolbar / #bodyTextarea）がある create/update の
-   extra_css でのみ読み込む（base.html の共通 CSS より後なのでダークモードの上書き関係は不変）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/create_update.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/mobile-editor.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<h1>新規投稿作成</h1>
-<div>
-    <form action="{{ url_for('admin.create') }}" method="post" enctype="multipart/form-data" class="post-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <label for="title">タイトル</label>
-        <input type="text" name="title" required>
-
-        <p>
-            <label for="genre_select">ジャンル</label>
-            <select name="genre_select" id="genre_select" onchange="toggleNewGenreInput()">
-                <option value="未分類" selected>-- ジャンルを選択（選択なしは未分類） --</option>
-
-                {% for genre in genres %}
-                    <option value="{{ genre }}">{{ genre }}</option>
-                {% endfor %}
-                <option value="__NEW__">+ 新しいジャンルを作成する</option>
-            </select>
-        </p>
-
-        <p id="new_genre_wrapper">
-            <label for="genre_new">新しいジャンル名</label>
-            <input type="text" name="genre_new" id="genre_new" placeholder="新しいジャンル名を入力">
-        </p>
-
-        <p>
-            <label>公開設定</label>
-            <input type="hidden" name="is_published" id="is_published" value="false">
-
-            <button type="button" id="toggle_status_btn" class="toggle-status-btn private" onclick="handleStatusToggle()">
-                <span class="status-icon">🔒</span>
-                <span class="status-text">非公開</span>
-            </button>
-        </p>
-
-        <label for="bodyTextarea">内容</label>
-
-        <div class="md-toolbar-wrapper">
-
-        <!-- マークダウンツールバー -->
-        <div class="md-toolbar" id="md-toolbar">
-            <button type="button" class="md-btn" onclick="mdInsertHeading2()">H2 見出し</button>
-            <button type="button" class="md-btn" onclick="mdInsertHeading3()">H3 見出し</button>
-            <button type="button" class="md-btn" onclick="mdWrapBold()"><b>太字</b></button>
-            <button type="button" class="md-btn" onclick="mdInsertToc()">[toc] 目次</button>
-            <button type="button" class="md-btn md-btn-list" onclick="mdInsertList('bullet')" title="箇条書きリストを挿入">
-                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <circle cx="1.5" cy="3.5"  r="1.5" fill="currentColor"/>
-                    <rect   x="5"   y="2.5" width="10" height="2" rx="1" fill="currentColor"/>
-                    <circle cx="1.5" cy="7.5"  r="1.5" fill="currentColor"/>
-                    <rect   x="5"   y="6.5" width="10" height="2" rx="1" fill="currentColor"/>
-                    <circle cx="1.5" cy="11.5" r="1.5" fill="currentColor"/>
-                    <rect   x="5"   y="10.5" width="10" height="2" rx="1" fill="currentColor"/>
-                </svg>
-                リスト
-            </button>
-            <span class="md-btn-separator"></span>
-            <button type="button" class="md-btn md-btn-map" onclick="openMapModal()">🗺️ 地図</button>
-            <button type="button" class="md-btn md-btn-youtube" onclick="openYoutubeModal()">▶ YouTube</button>
-            <button type="button" class="md-btn md-btn-link" onclick="openLinkModal()">🔗 リンク</button>
-            <span class="md-btn-separator"></span>
-            <span id="img-btn-group"></span>
-        </div>
-
-        {# 地図・YouTube・リンク 挿入モーダル（create/update 共通部分テンプレート） #}
-        {% include '_map_modal.html' %}
-        {% include '_youtube_modal.html' %}
-        {% include '_link_modal.html' %}
-
-        <textarea name="body" id="bodyTextarea" rows="17" required
-                  placeholder="ここに文章を書く&#10;[img1]&#10;ここに続きの文章を書く..."></textarea>
-
-        </div>
-
-        <!-- ハッシュタグ入力 -->
-        <p>
-            <label for="hashtag_input">ハッシュタグ</label>
-            ※スペース区切りで複数入力できます。「#」は省略しても OK
-        </p>
-        <div class="hashtag-input-wrapper">
-            <span class="hashtag-prefix">#</span>
-            <input type="text"
-                   name="hashtag_input"
-                   id="hashtag_input"
-                   class="hashtag-text-input"
-                   placeholder="Flask Python ブログ開発 …"
-                   autocomplete="off"
-                   oninput="renderHashtagPreview(this.value)">
-        </div>
-
-        <div id="hashtag-preview" class="hashtag-preview-area"></div>
-        <!-- 画像アップロード（本文中に載せる画像） -->
-        <p>
-            <label>画像（本文中に [imgN] で挿入されます）</label>
-        </p>
-
-        <!-- 既存：複数一括選択 input（img-input-hidden で非表示にして JS から参照） -->
-        <input type="file" name="img[]" id="imgUpload" multiple accept="image/*"
-               onchange="onBulkSelect(this)" class="img-input-hidden">
-
-        <!-- 追加：1枚ずつ選択用 input（img-input-hidden で非表示） -->
-        <input type="file" name="" id="imgUploadOne" accept="image/*"
-               onchange="onOneSelect(this)" class="img-input-hidden">
-
-        <!-- ボタン群 -->
-        <div class="img-upload-btn-row">
-            <button type="button" class="img-upload-btn img-upload-btn--bulk"
-                    onclick="document.getElementById('imgUpload').click()">
-                📂 複数まとめて選択
-            </button>
-            <button type="button" class="img-upload-btn img-upload-btn--one"
-                    onclick="document.getElementById('imgUploadOne').click()">
-                ＋ 1枚追加
-            </button>
-        </div>
-
-        <!-- 画像プレビュー＆キャプション入力エリア（初期非表示。JSが表示を切り替える） -->
-        <div id="preview-area">
-            <p class="preview-area-title">
-                📸 アップロード画像プレビュー
-            </p>
-            <div id="preview-list"></div>
-        </div>
-
-        {# サムネイル専用画像のアップロード（未指定なら下のデフォルトサムネイルを使う） #}
-        <p>
-            <label>サムネイル画像（任意）</label>
-            ※アップロードしない場合、下で選択したデフォルトサムネイルが使用されます。
-        </p>
-
-        <!-- サムネイル選択用の隠し input（ボタンから .click() で起動） -->
-        <input type="file" name="thumbnail_img" id="thumbnailUpload" accept="image/*"
-               onchange="onThumbnailSelect(this)" class="img-input-hidden">
-
-        <div class="img-upload-btn-row">
-            <button type="button" class="img-upload-btn img-upload-btn--one"
-                    onclick="document.getElementById('thumbnailUpload').click()">
-                🖼️ サムネイル画像を選択
-            </button>
-        </div>
-
-        <!-- サムネイルプレビュー（初期非表示。JS が style.display を切り替える） -->
-        <div id="thumbnail-preview-area" style="display: none; margin-bottom: 20px;">
-            <div class="preview-item preview-item--thumb">
-                <img id="thumbnail-preview-img" src="" alt="サムネイルプレビュー">
-                <div class="preview-label">アップロードするサムネイル</div>
-                <button type="button" class="preview-delete-btn" onclick="clearThumbnail()">✕ 選択を解除</button>
-            </div>
-        </div>
-
-        <p>
-            <label for="default_thumb_select">デフォルトサムネイル画像の選択</label>
-            <select name="default_thumb_select" id="default_thumb_select" onchange="previewDefaultThumb(this)">
-                <option value="none" selected>-- 選択なし（システム共通のデフォルトになります） --</option>
-                <option value="thumb_option1.jpg">選択肢1：趣味（thumb_option1.jpg）</option>
-                <option value="thumb_option2.jpg">選択肢2：旅行（thumb_option2.jpg）</option>
-                <option value="thumb_option3.jpg">選択肢3：スポーツ（thumb_option3.jpg）</option>
-                <option value="thumb_option4.jpg">選択肢4：アニメ（thumb_option4.jpg）</option>
-                <option value="thumb_option5.jpg">選択肢5：本（thumb_option5.jpg）</option>
-                <option value="thumb_option6.jpg">選択肢6：ゲーム（thumb_option6.jpg）</option>
-                <option value="thumb_option7.jpg">選択肢7：音楽（thumb_option7.jpg）</option>
-                <option value="thumb_option8.jpg">選択肢8：映画（thumb_option8.jpg）</option>
-                <option value="thumb_option9.jpg">選択肢9：ドラマ（thumb_option9.jpg）</option>
-                <option value="thumb_option10.jpg">選択肢10：開発（thumb_option10.jpg）</option>
-                <option value="thumb_option11.jpg">選択肢11：勉強（thumb_option11.jpg）</option>
-            </select>
-        </p>
-
-        <div id="default-thumb-preview-area">
-            <div class="preview-item preview-item--thumb">
-                <img id="default-thumb-preview-img" src="" alt="デフォルトサムネイルプレビュー">
-                <div class="preview-label">選択中のサムネイル</div>
-            </div>
-        </div>
-
-        <input type="submit" value="投稿する">
-    </form>
-</div>
-
-{# 共通エディタスクリプト（create/update 共有）。ページ固有の差異のみ EDITOR_CONFIG で渡す
-   （新規投稿の画像キャプション接頭辞は 'img_caption_'）。mobile-editor.js は対象要素がある
-   create/update でのみ読み込む（editor.js とは独立した IIFE で順序非依存）。
-   editor-link.js（🔗 リンク挿入モーダル）は editor.js の後に読み込む。 #}
-<script>
-    window.EDITOR_CONFIG = { newImageCaptionPrefix: 'img_caption_' };
-</script>
-<script src="{{ static_url('js/editor.js') }}"></script>
-<script src="{{ static_url('js/editor-link.js') }}"></script>
-<script src="{{ static_url('js/mobile-editor.js') }}"></script>
-
-{% endblock %}
-</file>
-
-<file path="templates/update.html">
-{% extends "base.html" %}
-
-{# ページ固有 CSS は extra_css で static_url(...) を使って読み込む（キャッシュバスティング）。
-   mobile-editor.css は create/update の extra_css でのみ読み込む（詳細は create.html 側）。
-   ※ 記事画像・サムネイルの参照は url_for のまま（ファイル名が UUID で内容不変のためバスティング不要）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/create_update.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/mobile-editor.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<h1>編集</h1>
-
-<div>
-    <form action="{{ url_for('admin.update', id=post.id) }}" method="post" enctype="multipart/form-data" class="post-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <label for="title">タイトル</label>
-        <input type="text" name="title" value="{{post.title}}">
-
-        <p>
-            <label for="genre_select">ジャンル</label>
-            <select name="genre_select" id="genre_select" onchange="toggleNewGenreInput()">
-                <option value="未分類" {% if post.genre == '未分類' or not post.genre %}selected{% endif %}>-- ジャンルを選択（選択なしは未分類） --</option>
-                {% for genre in genres %}
-                    <option value="{{ genre }}" {% if post.genre == genre %}selected{% endif %}>{{ genre }}</option>
-                {% endfor %}
-                <option value="__NEW__">+ 新しいジャンルを作成する</option>
-            </select>
-        </p>
-
-        {# 初期非表示（create_update.css の #new_genre_wrapper）。JSが表示を切り替える #}
-        <p id="new_genre_wrapper">
-            <label for="genre_new">新しいジャンル名</label>
-            <input type="text" name="genre_new" id="genre_new" placeholder="新しいジャンル名を入力">
-        </p>
-
-        <p>
-            <label>公開設定</label>
-            <input type="hidden" name="is_published" id="is_published" value="{{ 'true' if post.is_published else 'false' }}">
-            <button type="button" id="toggle_status_btn"
-                    class="toggle-status-btn {{ 'published' if post.is_published else 'private' }}"
-                    onclick="handleStatusToggle()">
-                <span class="status-icon">{{ '🔓' if post.is_published else '🔒' }}</span>
-                <span class="status-text">{{ '全体公開' if post.is_published else '非公開' }}</span>
-            </button>
-        </p>
-
-        <label for="bodyTextarea">内容</label>
-
-        <div class="md-toolbar-wrapper">
-
-        <!-- マークダウンツールバー -->
-        <div class="md-toolbar" id="md-toolbar">
-            <button type="button" class="md-btn" onclick="mdInsertHeading2()">H2 見出し</button>
-            <button type="button" class="md-btn" onclick="mdInsertHeading3()">H3 見出し</button>
-            <button type="button" class="md-btn" onclick="mdWrapBold()"><b>太字</b></button>
-            <button type="button" class="md-btn" onclick="mdInsertToc()">[toc] 目次</button>
-            <button type="button" class="md-btn md-btn-list" onclick="mdInsertList('bullet')" title="箇条書きリストを挿入">
-                <svg width="15" height="15" viewBox="0 0 15 15" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <circle cx="1.5" cy="3.5"  r="1.5" fill="currentColor"/>
-                    <rect   x="5"   y="2.5" width="10" height="2" rx="1" fill="currentColor"/>
-                    <circle cx="1.5" cy="7.5"  r="1.5" fill="currentColor"/>
-                    <rect   x="5"   y="6.5" width="10" height="2" rx="1" fill="currentColor"/>
-                    <circle cx="1.5" cy="11.5" r="1.5" fill="currentColor"/>
-                    <rect   x="5"   y="10.5" width="10" height="2" rx="1" fill="currentColor"/>
-                </svg>
-                リスト
-            </button>
-            <span class="md-btn-separator"></span>
-            <button type="button" class="md-btn md-btn-map" onclick="openMapModal()">🗺️ 地図</button>
-            <button type="button" class="md-btn md-btn-youtube" onclick="openYoutubeModal()">▶ YouTube</button>
-            <button type="button" class="md-btn md-btn-link" onclick="openLinkModal()">🔗 リンク</button>
-            <span class="md-btn-separator"></span>
-            <span id="img-btn-group">
-                {% if post.img_name %}
-                    {% for img in post.img_name.split(',') %}
-                        <button type="button" class="md-btn md-btn-img"
-                                data-img-index="{{ loop.index }}">[img{{ loop.index }}]</button>
-                    {% endfor %}
-                {% endif %}
-            </span>
-        </div>
-
-        {# 地図・YouTube・リンク 挿入モーダル（create/update 共通部分テンプレート） #}
-        {% include '_map_modal.html' %}
-        {% include '_youtube_modal.html' %}
-        {% include '_link_modal.html' %}
-
-        <textarea name="body" id="bodyTextarea" rows="17">{{post.body}}</textarea>
-
-        </div>
-
-        <!-- ハッシュタグ入力 -->
-        <p>
-            <label for="hashtag_input">ハッシュタグ</label>
-            ※スペース区切りで複数入力できます。「#」は省略しても OK
-        </p>
-        <div class="hashtag-input-wrapper">
-            <span class="hashtag-prefix">#</span>
-            <input type="text"
-                   name="hashtag_input"
-                   id="hashtag_input"
-                   class="hashtag-text-input"
-                   value="{{ existing_hashtag_str }}"
-                   placeholder="Flask Python ブログ開発 …"
-                   autocomplete="off"
-                   oninput="renderHashtagPreview(this.value)">
-        </div>
-        <div id="hashtag-preview" class="hashtag-preview-area">
-            {% for tag in post.hashtags %}
-                <span class="hashtag-badge-preview">#{{ tag.name }}</span>
-            {% endfor %}
-        </div>
-
-
-        <!-- 現在の画像（既存）キャプション編集・削除エリア -->
-        {% if post.img_name %}
-            <label>現在の画像・キャプション</label>
-            <p class="img-edit-note">
-                ※画像キャプションの編集。空欄のままは非表示になります。<br>
-                ※<strong>画像を削除すると残りの画像番号（[imgN]）が繰り上がります</strong>。
-            </p>
-            <div id="existing-img-list">
-                {% for img in post.img_name.split(',') %}
-                    <div class="preview-item existing-img-item">
-                        {# 削除フラグ: '1'=残す（デフォルト） / '0'=削除予定。
-                        サーバー側（update() のパターンB）はこの値で残す画像を判定する #}
-                        <input type="hidden" name="keep_img_{{ loop.index }}" value="1" class="keep-img-flag">
-
-                        <img src="{{ url_for('static', filename='img/posts/' + img) }}" alt="{{ img }}">
-                        <div class="preview-label">[img{{ loop.index }}]（現在）</div>
-                        <div class="preview-filename" title="{{ img }}">{{ img }}</div>
-                        <div class="preview-caption-wrapper">
-                            <input type="text"
-                                name="img_caption_{{ loop.index }}"
-                                class="preview-caption-input"
-                                placeholder="画像の説明（省略可）"
-                                maxlength="100"
-                                value="{{ existing_captions[loop.index0] if loop.index0 < existing_captions|length else '' }}">
-                        </div>
-                        <button type="button"
-                                class="preview-delete-btn existing-delete-btn"
-                                onclick="toggleExistingDelete(this)">✕ この画像を削除</button>
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-
-
-        <!-- 新しい画像の追加エリア -->
-        <div>
-            <label>画像の変更（本文中に載せる画像）</label>
-            <p class="img-change-note">
-                ※新しい画像を選択した場合、現在の画像はすべて置き換えられます。
-            </p>
-
-            <!-- 既存：複数一括選択 input（img-input-hidden で非表示にして JS から参照） -->
-            <input type="file" name="img[]" id="imgUpload" multiple accept="image/*"
-                   onchange="onBulkSelect(this)" class="img-input-hidden">
-
-            <!-- 追加：1枚ずつ選択用 input（img-input-hidden で非表示） -->
-            <input type="file" name="" id="imgUploadOne" accept="image/*"
-                   onchange="onOneSelect(this)" class="img-input-hidden">
-
-            <!-- ボタン群 -->
-            <div class="img-upload-btn-row">
-                <button type="button" class="img-upload-btn img-upload-btn--bulk"
-                        onclick="document.getElementById('imgUpload').click()">
-                    📂 複数まとめて選択
-                </button>
-                <button type="button" class="img-upload-btn img-upload-btn--one"
-                        onclick="document.getElementById('imgUploadOne').click()">
-                    ＋ 1枚追加
-                </button>
-            </div>
-
-            <!-- 新規選択画像プレビュー（初期非表示。JSが表示を切り替える） -->
-            <div id="preview-area" class="preview-area--spaced">
-                <p class="preview-area-title">
-                    📸 新規画像のプレビュー（更新後はこちらに差し替え）
-                </p>
-                <div id="preview-list"></div>
-            </div>
-
-            {# サムネイル専用画像のアップロード・変更・削除。現在のサムネイルは表示して個別削除でき、
-               新しく選べば更新後に差し替わる。どちらも無ければ下のデフォルトサムネイルを使う。 #}
-            <p>
-                <label>サムネイル画像（任意）</label>
-                ※新しく選択すると現在のサムネイルは置き換えられます。<br>
-            </p>
-
-            {# 現在のサムネイル（既存）— 存在するときのみ表示 #}
-            {% if post.thumbnail_img %}
-                {# keep_thumbnail: '1'=残す（デフォルト） / '0'=削除予定。
-                   サーバー側 update() の STEP 5.5 がこの値を見て削除判定する #}
-                <input type="hidden" name="keep_thumbnail" id="keep_thumbnail" value="1">
-                <div id="current-thumbnail-area">
-                    <div class="preview-item preview-item--thumb" id="current-thumbnail-item">
-                        <img src="{{ url_for('static', filename='img/posts/' + post.thumbnail_img) }}"
-                             alt="現在のサムネイル">
-                        <div class="preview-label">現在のサムネイル</div>
-                        <button type="button"
-                                class="preview-delete-btn"
-                                id="thumbnail-delete-btn"
-                                onclick="toggleThumbnailDelete()">✕ このサムネイルを削除</button>
-                    </div>
-                </div>
-            {% endif %}
-
-            <!-- サムネイル選択用の隠し input（ボタンから .click() で起動） -->
-            <input type="file" name="thumbnail_img" id="thumbnailUpload" accept="image/*"
-                   onchange="onThumbnailSelect(this)" class="img-input-hidden">
-
-            <div class="img-upload-btn-row">
-                <button type="button" class="img-upload-btn img-upload-btn--one"
-                        onclick="document.getElementById('thumbnailUpload').click()">
-                    🖼️ サムネイル画像を選択
-                </button>
-            </div>
-
-            <!-- 新規サムネイルのプレビュー（初期非表示。JS が style.display を切り替える） -->
-            <div id="thumbnail-preview-area" style="display: none; margin-bottom: 20px;">
-                <div class="preview-item preview-item--thumb">
-                    <img id="thumbnail-preview-img" src="" alt="サムネイルプレビュー">
-                    <div class="preview-label">新しいサムネイル（更新後に差し替え）</div>
-                    <button type="button" class="preview-delete-btn" onclick="clearThumbnail()">✕ 選択を解除</button>
-                </div>
-            </div>
-
-            <p>
-                <label for="default_thumb_select">デフォルトサムネイル画像の選択</label>
-                <select name="default_thumb_select" id="default_thumb_select" onchange="previewDefaultThumb(this)">
-                    <option value="none" {% if not post.default_thumb %}selected{% endif %}>-- 選択なし（システム共通のデフォルトになります） --</option>
-                    <option value="thumb_option1.jpg"  {% if post.default_thumb == 'thumb_option1.jpg'  %}selected{% endif %}>選択肢1：趣味</option>
-                    <option value="thumb_option2.jpg"  {% if post.default_thumb == 'thumb_option2.jpg'  %}selected{% endif %}>選択肢2：旅行</option>
-                    <option value="thumb_option3.jpg"  {% if post.default_thumb == 'thumb_option3.jpg'  %}selected{% endif %}>選択肢3：スポーツ</option>
-                    <option value="thumb_option4.jpg"  {% if post.default_thumb == 'thumb_option4.jpg'  %}selected{% endif %}>選択肢4：アニメ</option>
-                    <option value="thumb_option5.jpg"  {% if post.default_thumb == 'thumb_option5.jpg'  %}selected{% endif %}>選択肢5：本</option>
-                    <option value="thumb_option6.jpg"  {% if post.default_thumb == 'thumb_option6.jpg'  %}selected{% endif %}>選択肢6：ゲーム</option>
-                    <option value="thumb_option7.jpg"  {% if post.default_thumb == 'thumb_option7.jpg'  %}selected{% endif %}>選択肢7：音楽</option>
-                    <option value="thumb_option8.jpg"  {% if post.default_thumb == 'thumb_option8.jpg'  %}selected{% endif %}>選択肢8：映画</option>
-                    <option value="thumb_option9.jpg"  {% if post.default_thumb == 'thumb_option9.jpg'  %}selected{% endif %}>選択肢9：ドラマ</option>
-                    <option value="thumb_option10.jpg" {% if post.default_thumb == 'thumb_option10.jpg' %}selected{% endif %}>選択肢10：開発</option>
-                    <option value="thumb_option11.jpg" {% if post.default_thumb == 'thumb_option11.jpg' %}selected{% endif %}>選択肢11：勉強</option>
-                </select>
-            </p>
-
-            {# 保存済みのデフォルトサムネイルがある場合のみ .is-visible を付与して初期表示。
-               未設定時は create_update.css の #default-thumb-preview-area により初期非表示 #}
-            <div id="default-thumb-preview-area" {% if post.default_thumb %}class="is-visible"{% endif %}>
-                <div class="preview-item preview-item--thumb">
-                    <img id="default-thumb-preview-img"
-                         src="{{ url_for('static', filename='img/thbnails/' + post.default_thumb) if post.default_thumb else '' }}"
-                         alt="デフォルトサムネイルプレビュー">
-                    <div class="preview-label">選択中のサムネイル</div>
-                </div>
-            </div>
-
-            <input type="submit" value="更新">
-        </div>
-
-    </form>
-</div>
-
-{# 共通エディタスクリプト（create/update 共有）。編集時の新規画像キャプション接頭辞は
-   既存欄（img_caption_N）と衝突しないよう 'new_img_caption_' にする（サーバー側も対応済み）。
-   mobile-editor.js は create/update でのみ読み込む（editor.js とは独立した IIFE で順序非依存）。
-   editor-link.js（🔗 リンク挿入モーダル）は editor.js の後に読み込む。 #}
-<script>
-    window.EDITOR_CONFIG = { newImageCaptionPrefix: 'new_img_caption_' };
-</script>
-<script src="{{ static_url('js/editor.js') }}"></script>
-<script src="{{ static_url('js/editor-link.js') }}"></script>
-<script src="{{ static_url('js/mobile-editor.js') }}"></script>
-
-{% endblock %}
-</file>
-
 <file path="static/css/pagetop.css">
 /* ============================================================
    pagetop.css — detail.html（記事詳細）
@@ -11365,478 +11365,6 @@ html[data-theme="dark"] .link-modal-hint {
 {% endblock %}
 </file>
 
-<file path="views/blog.py">
-# ======================================================================
-# views/blog.py — 一般公開ページ（誰でも閲覧できるページ）
-# ======================================================================
-# 担当ページ: / (トップ一覧) / /about / /<id>/detail / /genre /
-#             /robots.txt / /sitemap.xml
-#
-# 設計上のポイント:
-#   ・本文 HTML は投稿・編集時に rendering.render_post_body() で生成して
-#     Post.body_html / toc_html にキャッシュし、detail() はそのまま出力する
-#     （閲覧ごとの再変換が発生しない）。render_version が古い記事は detail() が
-#     その場で再生成・保存する（rendering.RENDER_VERSION を +1 すれば既存記事も自動更新）。
-#   ・N+1 回避のため joinedload(Post.user) / selectinload(Post.hashtags) を使う。
-#   ・統計（stats）は絞り込みなしのトップ1ページ目のときだけ取得する。
-#     hero（自己紹介）は全ページ常に表示するため admin_user は毎回取得する。
-#   ・SQL で「常に真」を表すときは Python の True ではなく sqlalchemy.true() を使う。
-# ======================================================================
-
-from flask import (Blueprint, render_template, request, redirect, flash,
-                   current_app, url_for, Response)
-from flask_login import current_user
-from sqlalchemy import func, true          # true(): SQL 式としての「常に真」
-from xml.sax.saxutils import escape as xml_escape  # sitemap.xml の URL を XML エスケープ
-from extensions import db
-from models import Post, Hashtag, User
-from constants import DEFAULT_GENRES, GENRE_GROUPS  # GENRE_GROUPS: ジャンル一覧のグループ描画に使用
-from rendering import render_post_body, RENDER_VERSION  # 本文変換とそのバージョン
-from services.hashtags import sort_hashtags_by_kana  # ジャンル内タグ一覧のあいうえお順並び替え
-import config
-
-blog_bp = Blueprint('blog', __name__)
-
-
-# 1 ページあたりの表示件数（マイページ側 POSTS_PER_PAGE と揃えている）
-POSTS_PER_PAGE = 5
-
-
-@blog_bp.route('/', methods=['GET'])
-def index():
-    """記事一覧を表示する。
-
-    URL クエリパラメータによるキーワード検索・ジャンル絞り込み・ハッシュタグ
-    絞り込み・ページネーションに対応する。
-    """
-    # クエリパラメータ取得。page は統計クエリを打つか（1ページ目か）の判定にも使う。
-    selected_genre   = request.args.get('genre')
-    search_word      = request.args.get('search')
-    selected_hashtag = request.args.get('hashtag')
-    page = request.args.get('page', 1, type=int)
-
-    # 絞り込み条件が1つでも指定されているか
-    has_filter = bool(selected_genre or search_word or selected_hashtag)
-
-    # ベースクエリ: ログイン中は「公開記事 + 自分の記事（非公開含む）」、未ログインは公開記事のみ
-    if current_user.is_authenticated:
-        query = Post.query.filter(
-            (Post.is_published == True) | (Post.user_id == current_user.id)
-        )
-    else:
-        query = Post.query.filter(Post.is_published == True)
-
-    # キーワード検索: タイトル or タグ名の部分一致（大文字小文字無視）。
-    # 先頭 % 付き ILIKE のため PostgreSQL では pg_trgm の GIN 索引
-    # （ix_post_title_trgm / ix_hashtag_name_trgm）が効き全表スキャンを避ける。
-    # Post.hashtags.any(...) の中間テーブル経由は ix_post_hashtags_hashtag_id が効く。
-    if search_word:
-        keyword = f'%{search_word.strip()}%'
-        query = query.filter(
-            Post.title.ilike(keyword) |
-            Post.hashtags.any(Hashtag.name.ilike(keyword))
-        )
-
-    # ジャンル絞り込み（完全一致）
-    if selected_genre:
-        query = query.filter(Post.genre == selected_genre)
-
-    # ハッシュタグ絞り込み（中間テーブルを JOIN してタグ名で完全一致）
-    if selected_hashtag:
-        query = query.join(Post.hashtags).filter(Hashtag.name == selected_hashtag)
-
-    # 作成日時の降順でページネーション取得。カードはタグバッジを表示するため
-    # selectinload でタグを一括先読みし N+1 を防ぐ（先読み指定はクエリ側に集約）。
-    pagination = (
-        query.options(db.selectinload(Post.hashtags))
-        .order_by(Post.created_at.desc())
-        .paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
-    )
-    posts = pagination.items
-
-    # トップセクション（統計・「最新の記事」見出し）の表示判定。
-    # 「絞り込みなし かつ 1ページ目」で、index.html の描画条件と同一にすることで、
-    # 表示しないデータのためのクエリを打たず、ビューとテンプレートの条件もずらさない。
-    # page は error_out=False が不正値を 1 に丸めた後の pagination.page を使う。
-    show_top_sections = (not has_filter) and pagination.page == 1
-
-    # ジャンル選択中: そのジャンル内で使われているタグ一覧（絞り込みバー用）。
-    # Hashtag → post_hashtags → Post の JOIN で ix_post_hashtags_hashtag_id が効く。
-    #
-    # 並び順は SQL の ORDER BY ではなく Python 側（sort_hashtags_by_kana）で決める。
-    # DB の ORDER BY は Unicode コードポイント順のため、ひらがな・カタカナ・漢字・
-    # 英数字が混在するタグ一覧では「あいうえお順」にならない（カタカナがひらがなの
-    # 後ろにまとまってしまう）。件数はジャンル内のタグ種類数にとどまり、
-    # Python 側で並べ替えても負荷にならない。
-    hashtags_in_genre = []
-    if selected_genre:
-        pub_filter = [] if current_user.is_authenticated else [Post.is_published == True]
-        tags = (
-            db.session.query(Hashtag)
-            .join(Hashtag.posts)
-            .filter(Post.genre == selected_genre, *pub_filter)
-            .distinct()
-            .all()
-        )
-        # かな → 英数字 → 漢字 の順。同じ読みは 清音 → 濁音 → 半濁音 → 小書きの順。
-        hashtags_in_genre = sort_hashtags_by_kana(tags)
-
-    # 検索エリアの <select> 用ジャンルリスト。実際に記事があるジャンルだけを残し、
-    # DEFAULT_GENRES の並び順を優先、独自追加分は末尾に辞書順で足す。絞り込みや
-    # ページ番号に関わらず常に表示されるため毎回実行する。
-    # ログイン中は公開状態で絞らないので、SQL 式の「常に真」に sqlalchemy.true() を使う。
-    pub_condition = (Post.is_published == True) if not current_user.is_authenticated else true()
-    used_genres_raw = (
-        db.session.query(Post.genre)
-        .filter(pub_condition, Post.genre != None, Post.genre != '', Post.genre != '未分類')
-        .distinct()
-        .all()
-    )
-    used_genres_set = {g[0] for g in used_genres_raw}
-
-    genre_list_all = [g for g in DEFAULT_GENRES if g in used_genres_set]
-    extra_genres = sorted(used_genres_set - set(DEFAULT_GENRES))
-    genre_list_all.extend(extra_genres)
-    has_miscellaneous = any(g[0] == '未分類' for g in used_genres_raw)
-    if has_miscellaneous:
-        genre_list_all.append('未分類')
-
-    # hero 用の管理者情報は全ページで表示するため毎回取得する（取得しないと
-    # 2ページ目以降や絞り込み中に hero.html のフォールバックと表示が食い違う）。
-    # username 完全一致の1行取得で軽量。
-    admin_user = User.query.filter_by(username=config.ADMIN_USERNAME).first()
-
-    # 統計は show_top_sections（絞り込みなし かつ 1ページ目）のときだけ取得する
-    stats = None
-    if show_top_sections:
-        # (1) 公開記事の総数
-        post_count = Post.query.filter(Post.is_published == True).count()
-
-        # (2) 公開記事のタグ種類数（この中で最も重い JOIN + COUNT DISTINCT。
-        #     中間テーブル走査に ix_post_hashtags_hashtag_id が効く）
-        hashtag_count = (
-            db.session.query(func.count(func.distinct(Hashtag.id)))
-            .join(Hashtag.posts)
-            .filter(Post.is_published == True)
-            .scalar()
-        )
-
-        # (3) 最終更新日。max(coalesce(updated_at, created_at)) で「更新日時があれば
-        #     それ、なければ投稿日時」の最大値を1クエリで取る（NULL の影響を受けない）。
-        last_activity = (
-            db.session.query(
-                func.max(func.coalesce(Post.updated_at, Post.created_at))
-            )
-            .filter(Post.is_published == True)
-            .scalar()
-        )
-        last_updated = last_activity.strftime('%Y/%m/%d') if last_activity else '---'
-
-        stats = {
-            'post_count':    post_count,
-            'hashtag_count': hashtag_count,
-            'last_updated':  last_updated,
-        }
-
-    return render_template(
-        'index.html',
-        posts             = posts,
-        pagination        = pagination,
-        selected_genre    = selected_genre,
-        search_word       = search_word,
-        selected_hashtag  = selected_hashtag,
-        hashtags_in_genre = hashtags_in_genre,
-        genre_list_all    = genre_list_all,   # インページ検索エリア用
-        stats             = stats,
-        admin_user        = admin_user,
-        # 統計・見出しの表示可否（ビューがクエリを打った条件そのものを渡し、
-        # テンプレートの描画条件と一致させる）。hero は非依存で常に表示。
-        show_top_sections = show_top_sections,
-    )
-
-
-@blog_bp.route('/about')
-def about():
-    """管理者の自己紹介ページを表示する（アバター・ニックネーム用に admin_user を取得）。"""
-    admin_user = User.query.filter_by(username=config.ADMIN_USERNAME).first()
-    return render_template('about.html', admin_user=admin_user)
-
-
-def _get_related_posts(post: Post, pub_filter, max_count: int = 4) -> list:
-    """指定記事の関連記事を最大 max_count 件、関連スコアの高い順に返す。
-
-    関連スコア = (ジャンル一致で +1) + (共通ハッシュタグ数)。同スコアは新しい順。
-    まず「同ジャンル or 共通タグを1つ以上持つ」候補を created_at DESC で集め、
-    スコアで安定ソートする。関連記事だけで max_count に満たない分は、関連のない
-    最新記事（スコア0相当）で末尾を穴埋めする。
-    Post.hashtags.any(...) は中間テーブル経由の EXISTS で ix_post_hashtags_hashtag_id が効く。
-
-    @param pub_filter: 公開状態の絞り込み条件（SQLAlchemy フィルター式）
-    """
-    # 閲覧中記事のタグ名（照合を O(1) にするため集合も用意）
-    tag_names = [t.name for t in post.hashtags]
-    tag_set   = set(tag_names)
-
-    # 候補収集: 「同ジャンル or 共通タグあり」の記事。スコア計算で各候補の hashtags を
-    # 参照するため selectinload で先読みする（モデル lazy='select' のため未指定だと N+1）。
-    # created_at DESC で取得しておくと、後の安定ソートで同スコア内が新しい順に保たれる。
-    match_conditions = [Post.genre == post.genre]
-    if tag_names:
-        match_conditions.append(Post.hashtags.any(Hashtag.name.in_(tag_names)))
-
-    candidates = (
-        Post.query
-        .options(db.selectinload(Post.hashtags))
-        .filter(
-            pub_filter,
-            Post.id != post.id,
-            db.or_(*match_conditions),
-        )
-        .order_by(Post.created_at.desc())
-        .all()
-    )
-
-    # スコア降順に並べ替え（安定ソートなので同スコア内は created_at DESC が保たれる）
-    def _relation_score(cand: Post) -> int:
-        score = 1 if cand.genre == post.genre else 0
-        score += sum(1 for t in cand.hashtags if t.name in tag_set)
-        return score
-
-    candidates.sort(key=_relation_score, reverse=True)
-
-    results  = candidates[:max_count]
-    seen_ids = {post.id} | {p.id for p in results}
-
-    # 穴埋め: 関連候補だけで足りない分を、関連条件なしの最新記事で補う（末尾に付く）
-    remaining = max_count - len(results)
-    if remaining > 0:
-        fillers = (
-            Post.query
-            .filter(
-                pub_filter,
-                Post.id.notin_(seen_ids),
-            )
-            .order_by(Post.created_at.desc())
-            .limit(remaining)
-            .all()
-        )
-        results += fillers
-
-    return results
-
-
-@blog_bp.route('/<int:id>/detail', methods=['GET'])
-def detail(id):
-    """記事とキャッシュ済み本文 HTML（body_html / toc_html）を表示する。
-
-    非公開記事は投稿者のみ閲覧可。body_html が NULL、または render_version が
-    現在の RENDER_VERSION と不一致のときはその場で生成し直し、ベストエフォートで
-    保存（遅延バックフィル）してから表示する。
-    """
-    # 記事取得。detail.html は post.user.nickname を参照するため joinedload(Post.user) で
-    # 同一クエリ（LEFT JOIN）にまとめ、タグも selectinload で先読みして N+1 を避ける。
-    post = (
-        Post.query
-        .options(
-            db.joinedload(Post.user),
-            db.selectinload(Post.hashtags),
-        )
-        .filter(Post.id == id)
-        .first()
-    )
-
-    if not post:
-        flash("指定された記事が見つかりません。")
-        return redirect('/')
-
-    # 非公開記事のアクセス制御
-    if not post.is_published:
-        if not current_user.is_authenticated or post.user_id != current_user.id:
-            flash("この記事は非公開に設定されているため閲覧できません。")
-            return redirect('/')
-
-    # キャッシュが使えるのは body_html が保存済み かつ render_version が現行値と一致する場合。
-    # RENDER_VERSION を上げた後や、仕組み導入前の記事（render_version が NULL）は再生成する。
-    is_cache_valid = (
-        post.body_html is not None
-        and post.render_version == RENDER_VERSION
-    )
-
-    if is_cache_valid:
-        display_body = post.body_html
-        toc_html     = post.toc_html
-    else:
-        display_body, toc_html = render_post_body(
-            post.body, post.img_name, post.img_captions
-        )
-        # 遅延バックフィル: 生成結果を保存して次回以降の再変換を無くす（GET 中の書き込みだが
-        # ウォームアップとして許容）。失敗しても本文は手元にあるため表示は続け、
-        # 「詳細ページだけ毎回遅い」状態に気づけるようログに残す。
-        try:
-            post.body_html      = display_body
-            post.toc_html       = toc_html
-            post.render_version = RENDER_VERSION   # 生成に使ったバージョンを記録
-            db.session.commit()
-            current_app.logger.info(
-                '本文 HTML を再生成して保存しました (post_id=%s, render_version=%s)',
-                post.id, RENDER_VERSION
-            )
-        except Exception:
-            db.session.rollback()
-            current_app.logger.exception(
-                '本文 HTML の遅延バックフィルに失敗しました (post_id=%s)。'
-                '表示は継続しますが、次回以降も毎回変換が発生します。', post.id
-            )
-
-    # 関連記事の取得（ログイン中は自分の非公開記事も対象）
-    if current_user.is_authenticated:
-        pub_filter = (Post.is_published == True) | (Post.user_id == current_user.id)
-    else:
-        pub_filter = Post.is_published == True
-
-    related_posts = _get_related_posts(post, pub_filter, max_count=4)
-
-    # 関連記事セクションのサブラベル（何を基準に関連付けたかの表示用テキスト）
-    tag_names = [t.name for t in post.hashtags]
-    if post.genre and post.genre != '未分類' and tag_names:
-        related_sub_label = f'📂 {post.genre} / {"、".join(f"#{n}" for n in tag_names[:2])} を表示中'
-    elif post.genre and post.genre != '未分類':
-        related_sub_label = f'{post.genre} を表示中'
-    elif tag_names:
-        related_sub_label = f'{"、".join(f"#{n}" for n in tag_names[:2])} を表示中'
-    else:
-        related_sub_label = '最新記事を表示中'
-
-    return render_template(
-        'detail.html',
-        post              = post,
-        display_body      = display_body,
-        toc_html          = toc_html,
-        related_posts     = related_posts,
-        related_sub_label = related_sub_label,
-    )
-
-
-@blog_bp.route('/genre', methods=['GET'])
-def genre_list():
-    """ジャンル一覧ページを表示する。
-
-    グループ構造は constants.GENRE_GROUPS に一元化し、各ジャンルの投稿件数を
-    付けてテンプレートへ渡す。DB に実在するがプリセットに無いジャンル（ユーザー
-    独自作成分）は extra_genres として集約し、「その他」グループに表示する。
-
-    テンプレートへ渡す形:
-        genre_groups = [(大ジャンル名, 大ジャンル合計件数,
-                         [(小ジャンル名, 件数), ...]), ...]
-        extra_genres = [(ジャンル名, 件数), ...]        # 「その他」グループ用
-        extra_total  = int                              # 「その他」の合計件数
-    件数 0 のジャンルも一覧には残す（テンプレート側で件数バッジだけ出さない）。
-    """
-    # 記事で使われているジャンルを公開状態を考慮して取得。
-    # ログイン中は「公開記事 OR 自分の記事」になるため index() と違い「常に真」は登場しない。
-    if current_user.is_authenticated:
-        pub_condition = (Post.is_published == True) | (Post.user_id == current_user.id)
-    else:
-        pub_condition = (Post.is_published == True)
-
-    # ジャンルごとの投稿件数を 1 クエリ（GROUP BY）でまとめて取得する。
-    # ジャンル数ぶん COUNT を投げると N+1 になるため、ここで辞書化して使い回す。
-    # genre は index 付きなので GROUP BY もインデックス走査で済む。
-    genre_count_rows = (
-        db.session.query(Post.genre, func.count(Post.id))
-        .filter(pub_condition, Post.genre != None, Post.genre != '')
-        .group_by(Post.genre)
-        .all()
-    )
-    genre_counts = {genre: count for genre, count in genre_count_rows}
-
-    # 記事が 1 件以上あるジャンル名の集合（件数辞書のキーがそのまま該当する）
-    used_genres_set = set(genre_counts)
-
-    # プリセットのグループに件数を添える。
-    # 大ジャンルの件数は、その中の小ジャンルの件数の合計。
-    genre_groups_with_counts = []
-    for group_name, group_genres in GENRE_GROUPS:
-        genres_with_counts = [(g, genre_counts.get(g, 0)) for g in group_genres]
-        group_total = sum(count for _g, count in genres_with_counts)
-        genre_groups_with_counts.append((group_name, group_total, genres_with_counts))
-
-    # 独自ジャンル（プリセット・未分類を除く）を辞書順に整理し、同様に件数を添える。
-    # こちらは実在するジャンルだけなので件数は必ず 1 以上になる。
-    known = set(DEFAULT_GENRES) | {'未分類'}
-    extra_genre_names = sorted(used_genres_set - known)
-    extra_genres = [(g, genre_counts.get(g, 0)) for g in extra_genre_names]
-    extra_total  = sum(count for _g, count in extra_genres)
-
-    return render_template(
-        'genre.html',
-        genre_groups = genre_groups_with_counts,  # (大ジャンル名, 合計件数, [(小ジャンル名, 件数), ...])
-        extra_genres = extra_genres,              # [(ジャンル名, 件数), ...]
-        extra_total  = extra_total,               # 「その他」グループの合計件数
-    )
-
-
-# ======================================================================
-# SEO: robots.txt / sitemap.xml
-# ======================================================================
-# robots.txt には秘密のログイン URL（ADMIN_LOGIN_PATH）を絶対に書かない
-# （Disallow に書くこと自体が存在を晒す。管理系ページは未ログインだと 404 で
-#  sitemap にも載せないため拾われない）。sitemap には公開記事のみを載せる。
-
-@blog_bp.route('/robots.txt')
-def robots_txt():
-    """全クローラにクロールを許可し、sitemap.xml の絶対 URL を伝える robots.txt を返す。"""
-    lines = [
-        'User-agent: *',
-        'Allow: /',
-        f'Sitemap: {url_for("blog.sitemap_xml", _external=True)}',
-    ]
-    body = '\n'.join(lines) + '\n'
-    return Response(body, mimetype='text/plain')
-
-
-@blog_bp.route('/sitemap.xml')
-def sitemap_xml():
-    """公開記事と主要な静的ページを列挙したサイトマップ（XML）を返す。
-
-    lastmod は W3C 形式（YYYY-MM-DD）で、更新日時があればそれ、なければ投稿日時。
-    URL は _external=True で絶対 URL にし、XML 特殊文字は xml_escape でエスケープする。
-    """
-    # 静的ページ（lastmod なし）。entries は (loc, lastmod|None) のタプルを積む。
-    entries = []
-    for endpoint in ('blog.index', 'blog.about', 'blog.genre_list'):
-        entries.append((url_for(endpoint, _external=True), None))
-
-    # 公開記事（新着順）
-    posts = (
-        Post.query
-        .filter(Post.is_published == True)
-        .order_by(Post.created_at.desc())
-        .all()
-    )
-    for post in posts:
-        loc = url_for('blog.detail', id=post.id, _external=True)
-        last_dt = post.updated_at or post.created_at
-        lastmod = last_dt.strftime('%Y-%m-%d') if last_dt else None
-        entries.append((loc, lastmod))
-
-    # XML の組み立て
-    parts = [
-        '<?xml version="1.0" encoding="UTF-8"?>',
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ]
-    for loc, lastmod in entries:
-        parts.append('  <url>')
-        parts.append(f'    <loc>{xml_escape(loc)}</loc>')
-        if lastmod:
-            parts.append(f'    <lastmod>{lastmod}</lastmod>')
-        parts.append('  </url>')
-    parts.append('</urlset>')
-
-    xml = '\n'.join(parts) + '\n'
-    return Response(xml, mimetype='application/xml')
-</file>
-
 <file path="templates/detail.html">
 {% extends "base.html" %}
 {% from '_macros.html' import post_thumbnail, thumbnail_url %}
@@ -12272,6 +11800,478 @@ function ytThumbFallback(img, isLoad) {
 </script>
 
 {% endblock %}
+</file>
+
+<file path="views/blog.py">
+# ======================================================================
+# views/blog.py — 一般公開ページ（誰でも閲覧できるページ）
+# ======================================================================
+# 担当ページ: / (トップ一覧) / /about / /<id>/detail / /genre /
+#             /robots.txt / /sitemap.xml
+#
+# 設計上のポイント:
+#   ・本文 HTML は投稿・編集時に rendering.render_post_body() で生成して
+#     Post.body_html / toc_html にキャッシュし、detail() はそのまま出力する
+#     （閲覧ごとの再変換が発生しない）。render_version が古い記事は detail() が
+#     その場で再生成・保存する（rendering.RENDER_VERSION を +1 すれば既存記事も自動更新）。
+#   ・N+1 回避のため joinedload(Post.user) / selectinload(Post.hashtags) を使う。
+#   ・統計（stats）は絞り込みなしのトップ1ページ目のときだけ取得する。
+#     hero（自己紹介）は全ページ常に表示するため admin_user は毎回取得する。
+#   ・SQL で「常に真」を表すときは Python の True ではなく sqlalchemy.true() を使う。
+# ======================================================================
+
+from flask import (Blueprint, render_template, request, redirect, flash,
+                   current_app, url_for, Response)
+from flask_login import current_user
+from sqlalchemy import func, true          # true(): SQL 式としての「常に真」
+from xml.sax.saxutils import escape as xml_escape  # sitemap.xml の URL を XML エスケープ
+from extensions import db
+from models import Post, Hashtag, User
+from constants import DEFAULT_GENRES, GENRE_GROUPS  # GENRE_GROUPS: ジャンル一覧のグループ描画に使用
+from rendering import render_post_body, RENDER_VERSION  # 本文変換とそのバージョン
+from services.hashtags import sort_hashtags_by_kana  # ジャンル内タグ一覧のあいうえお順並び替え
+import config
+
+blog_bp = Blueprint('blog', __name__)
+
+
+# 1 ページあたりの表示件数（マイページ側 POSTS_PER_PAGE と揃えている）
+POSTS_PER_PAGE = 7
+
+
+@blog_bp.route('/', methods=['GET'])
+def index():
+    """記事一覧を表示する。
+
+    URL クエリパラメータによるキーワード検索・ジャンル絞り込み・ハッシュタグ
+    絞り込み・ページネーションに対応する。
+    """
+    # クエリパラメータ取得。page は統計クエリを打つか（1ページ目か）の判定にも使う。
+    selected_genre   = request.args.get('genre')
+    search_word      = request.args.get('search')
+    selected_hashtag = request.args.get('hashtag')
+    page = request.args.get('page', 1, type=int)
+
+    # 絞り込み条件が1つでも指定されているか
+    has_filter = bool(selected_genre or search_word or selected_hashtag)
+
+    # ベースクエリ: ログイン中は「公開記事 + 自分の記事（非公開含む）」、未ログインは公開記事のみ
+    if current_user.is_authenticated:
+        query = Post.query.filter(
+            (Post.is_published == True) | (Post.user_id == current_user.id)
+        )
+    else:
+        query = Post.query.filter(Post.is_published == True)
+
+    # キーワード検索: タイトル or タグ名の部分一致（大文字小文字無視）。
+    # 先頭 % 付き ILIKE のため PostgreSQL では pg_trgm の GIN 索引
+    # （ix_post_title_trgm / ix_hashtag_name_trgm）が効き全表スキャンを避ける。
+    # Post.hashtags.any(...) の中間テーブル経由は ix_post_hashtags_hashtag_id が効く。
+    if search_word:
+        keyword = f'%{search_word.strip()}%'
+        query = query.filter(
+            Post.title.ilike(keyword) |
+            Post.hashtags.any(Hashtag.name.ilike(keyword))
+        )
+
+    # ジャンル絞り込み（完全一致）
+    if selected_genre:
+        query = query.filter(Post.genre == selected_genre)
+
+    # ハッシュタグ絞り込み（中間テーブルを JOIN してタグ名で完全一致）
+    if selected_hashtag:
+        query = query.join(Post.hashtags).filter(Hashtag.name == selected_hashtag)
+
+    # 作成日時の降順でページネーション取得。カードはタグバッジを表示するため
+    # selectinload でタグを一括先読みし N+1 を防ぐ（先読み指定はクエリ側に集約）。
+    pagination = (
+        query.options(db.selectinload(Post.hashtags))
+        .order_by(Post.created_at.desc())
+        .paginate(page=page, per_page=POSTS_PER_PAGE, error_out=False)
+    )
+    posts = pagination.items
+
+    # トップセクション（統計・「最新の記事」見出し）の表示判定。
+    # 「絞り込みなし かつ 1ページ目」で、index.html の描画条件と同一にすることで、
+    # 表示しないデータのためのクエリを打たず、ビューとテンプレートの条件もずらさない。
+    # page は error_out=False が不正値を 1 に丸めた後の pagination.page を使う。
+    show_top_sections = (not has_filter) and pagination.page == 1
+
+    # ジャンル選択中: そのジャンル内で使われているタグ一覧（絞り込みバー用）。
+    # Hashtag → post_hashtags → Post の JOIN で ix_post_hashtags_hashtag_id が効く。
+    #
+    # 並び順は SQL の ORDER BY ではなく Python 側（sort_hashtags_by_kana）で決める。
+    # DB の ORDER BY は Unicode コードポイント順のため、ひらがな・カタカナ・漢字・
+    # 英数字が混在するタグ一覧では「あいうえお順」にならない（カタカナがひらがなの
+    # 後ろにまとまってしまう）。件数はジャンル内のタグ種類数にとどまり、
+    # Python 側で並べ替えても負荷にならない。
+    hashtags_in_genre = []
+    if selected_genre:
+        pub_filter = [] if current_user.is_authenticated else [Post.is_published == True]
+        tags = (
+            db.session.query(Hashtag)
+            .join(Hashtag.posts)
+            .filter(Post.genre == selected_genre, *pub_filter)
+            .distinct()
+            .all()
+        )
+        # かな → 英数字 → 漢字 の順。同じ読みは 清音 → 濁音 → 半濁音 → 小書きの順。
+        hashtags_in_genre = sort_hashtags_by_kana(tags)
+
+    # 検索エリアの <select> 用ジャンルリスト。実際に記事があるジャンルだけを残し、
+    # DEFAULT_GENRES の並び順を優先、独自追加分は末尾に辞書順で足す。絞り込みや
+    # ページ番号に関わらず常に表示されるため毎回実行する。
+    # ログイン中は公開状態で絞らないので、SQL 式の「常に真」に sqlalchemy.true() を使う。
+    pub_condition = (Post.is_published == True) if not current_user.is_authenticated else true()
+    used_genres_raw = (
+        db.session.query(Post.genre)
+        .filter(pub_condition, Post.genre != None, Post.genre != '', Post.genre != '未分類')
+        .distinct()
+        .all()
+    )
+    used_genres_set = {g[0] for g in used_genres_raw}
+
+    genre_list_all = [g for g in DEFAULT_GENRES if g in used_genres_set]
+    extra_genres = sorted(used_genres_set - set(DEFAULT_GENRES))
+    genre_list_all.extend(extra_genres)
+    has_miscellaneous = any(g[0] == '未分類' for g in used_genres_raw)
+    if has_miscellaneous:
+        genre_list_all.append('未分類')
+
+    # hero 用の管理者情報は全ページで表示するため毎回取得する（取得しないと
+    # 2ページ目以降や絞り込み中に hero.html のフォールバックと表示が食い違う）。
+    # username 完全一致の1行取得で軽量。
+    admin_user = User.query.filter_by(username=config.ADMIN_USERNAME).first()
+
+    # 統計は show_top_sections（絞り込みなし かつ 1ページ目）のときだけ取得する
+    stats = None
+    if show_top_sections:
+        # (1) 公開記事の総数
+        post_count = Post.query.filter(Post.is_published == True).count()
+
+        # (2) 公開記事のタグ種類数（この中で最も重い JOIN + COUNT DISTINCT。
+        #     中間テーブル走査に ix_post_hashtags_hashtag_id が効く）
+        hashtag_count = (
+            db.session.query(func.count(func.distinct(Hashtag.id)))
+            .join(Hashtag.posts)
+            .filter(Post.is_published == True)
+            .scalar()
+        )
+
+        # (3) 最終更新日。max(coalesce(updated_at, created_at)) で「更新日時があれば
+        #     それ、なければ投稿日時」の最大値を1クエリで取る（NULL の影響を受けない）。
+        last_activity = (
+            db.session.query(
+                func.max(func.coalesce(Post.updated_at, Post.created_at))
+            )
+            .filter(Post.is_published == True)
+            .scalar()
+        )
+        last_updated = last_activity.strftime('%Y/%m/%d') if last_activity else '---'
+
+        stats = {
+            'post_count':    post_count,
+            'hashtag_count': hashtag_count,
+            'last_updated':  last_updated,
+        }
+
+    return render_template(
+        'index.html',
+        posts             = posts,
+        pagination        = pagination,
+        selected_genre    = selected_genre,
+        search_word       = search_word,
+        selected_hashtag  = selected_hashtag,
+        hashtags_in_genre = hashtags_in_genre,
+        genre_list_all    = genre_list_all,   # インページ検索エリア用
+        stats             = stats,
+        admin_user        = admin_user,
+        # 統計・見出しの表示可否（ビューがクエリを打った条件そのものを渡し、
+        # テンプレートの描画条件と一致させる）。hero は非依存で常に表示。
+        show_top_sections = show_top_sections,
+    )
+
+
+@blog_bp.route('/about')
+def about():
+    """管理者の自己紹介ページを表示する（アバター・ニックネーム用に admin_user を取得）。"""
+    admin_user = User.query.filter_by(username=config.ADMIN_USERNAME).first()
+    return render_template('about.html', admin_user=admin_user)
+
+
+def _get_related_posts(post: Post, pub_filter, max_count: int = 4) -> list:
+    """指定記事の関連記事を最大 max_count 件、関連スコアの高い順に返す。
+
+    関連スコア = (ジャンル一致で +1) + (共通ハッシュタグ数)。同スコアは新しい順。
+    まず「同ジャンル or 共通タグを1つ以上持つ」候補を created_at DESC で集め、
+    スコアで安定ソートする。関連記事だけで max_count に満たない分は、関連のない
+    最新記事（スコア0相当）で末尾を穴埋めする。
+    Post.hashtags.any(...) は中間テーブル経由の EXISTS で ix_post_hashtags_hashtag_id が効く。
+
+    @param pub_filter: 公開状態の絞り込み条件（SQLAlchemy フィルター式）
+    """
+    # 閲覧中記事のタグ名（照合を O(1) にするため集合も用意）
+    tag_names = [t.name for t in post.hashtags]
+    tag_set   = set(tag_names)
+
+    # 候補収集: 「同ジャンル or 共通タグあり」の記事。スコア計算で各候補の hashtags を
+    # 参照するため selectinload で先読みする（モデル lazy='select' のため未指定だと N+1）。
+    # created_at DESC で取得しておくと、後の安定ソートで同スコア内が新しい順に保たれる。
+    match_conditions = [Post.genre == post.genre]
+    if tag_names:
+        match_conditions.append(Post.hashtags.any(Hashtag.name.in_(tag_names)))
+
+    candidates = (
+        Post.query
+        .options(db.selectinload(Post.hashtags))
+        .filter(
+            pub_filter,
+            Post.id != post.id,
+            db.or_(*match_conditions),
+        )
+        .order_by(Post.created_at.desc())
+        .all()
+    )
+
+    # スコア降順に並べ替え（安定ソートなので同スコア内は created_at DESC が保たれる）
+    def _relation_score(cand: Post) -> int:
+        score = 1 if cand.genre == post.genre else 0
+        score += sum(1 for t in cand.hashtags if t.name in tag_set)
+        return score
+
+    candidates.sort(key=_relation_score, reverse=True)
+
+    results  = candidates[:max_count]
+    seen_ids = {post.id} | {p.id for p in results}
+
+    # 穴埋め: 関連候補だけで足りない分を、関連条件なしの最新記事で補う（末尾に付く）
+    remaining = max_count - len(results)
+    if remaining > 0:
+        fillers = (
+            Post.query
+            .filter(
+                pub_filter,
+                Post.id.notin_(seen_ids),
+            )
+            .order_by(Post.created_at.desc())
+            .limit(remaining)
+            .all()
+        )
+        results += fillers
+
+    return results
+
+
+@blog_bp.route('/<int:id>/detail', methods=['GET'])
+def detail(id):
+    """記事とキャッシュ済み本文 HTML（body_html / toc_html）を表示する。
+
+    非公開記事は投稿者のみ閲覧可。body_html が NULL、または render_version が
+    現在の RENDER_VERSION と不一致のときはその場で生成し直し、ベストエフォートで
+    保存（遅延バックフィル）してから表示する。
+    """
+    # 記事取得。detail.html は post.user.nickname を参照するため joinedload(Post.user) で
+    # 同一クエリ（LEFT JOIN）にまとめ、タグも selectinload で先読みして N+1 を避ける。
+    post = (
+        Post.query
+        .options(
+            db.joinedload(Post.user),
+            db.selectinload(Post.hashtags),
+        )
+        .filter(Post.id == id)
+        .first()
+    )
+
+    if not post:
+        flash("指定された記事が見つかりません。")
+        return redirect('/')
+
+    # 非公開記事のアクセス制御
+    if not post.is_published:
+        if not current_user.is_authenticated or post.user_id != current_user.id:
+            flash("この記事は非公開に設定されているため閲覧できません。")
+            return redirect('/')
+
+    # キャッシュが使えるのは body_html が保存済み かつ render_version が現行値と一致する場合。
+    # RENDER_VERSION を上げた後や、仕組み導入前の記事（render_version が NULL）は再生成する。
+    is_cache_valid = (
+        post.body_html is not None
+        and post.render_version == RENDER_VERSION
+    )
+
+    if is_cache_valid:
+        display_body = post.body_html
+        toc_html     = post.toc_html
+    else:
+        display_body, toc_html = render_post_body(
+            post.body, post.img_name, post.img_captions
+        )
+        # 遅延バックフィル: 生成結果を保存して次回以降の再変換を無くす（GET 中の書き込みだが
+        # ウォームアップとして許容）。失敗しても本文は手元にあるため表示は続け、
+        # 「詳細ページだけ毎回遅い」状態に気づけるようログに残す。
+        try:
+            post.body_html      = display_body
+            post.toc_html       = toc_html
+            post.render_version = RENDER_VERSION   # 生成に使ったバージョンを記録
+            db.session.commit()
+            current_app.logger.info(
+                '本文 HTML を再生成して保存しました (post_id=%s, render_version=%s)',
+                post.id, RENDER_VERSION
+            )
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception(
+                '本文 HTML の遅延バックフィルに失敗しました (post_id=%s)。'
+                '表示は継続しますが、次回以降も毎回変換が発生します。', post.id
+            )
+
+    # 関連記事の取得（ログイン中は自分の非公開記事も対象）
+    if current_user.is_authenticated:
+        pub_filter = (Post.is_published == True) | (Post.user_id == current_user.id)
+    else:
+        pub_filter = Post.is_published == True
+
+    related_posts = _get_related_posts(post, pub_filter, max_count=4)
+
+    # 関連記事セクションのサブラベル（何を基準に関連付けたかの表示用テキスト）
+    tag_names = [t.name for t in post.hashtags]
+    if post.genre and post.genre != '未分類' and tag_names:
+        related_sub_label = f'📂 {post.genre} / {"、".join(f"#{n}" for n in tag_names[:2])} を表示中'
+    elif post.genre and post.genre != '未分類':
+        related_sub_label = f'{post.genre} を表示中'
+    elif tag_names:
+        related_sub_label = f'{"、".join(f"#{n}" for n in tag_names[:2])} を表示中'
+    else:
+        related_sub_label = '最新記事を表示中'
+
+    return render_template(
+        'detail.html',
+        post              = post,
+        display_body      = display_body,
+        toc_html          = toc_html,
+        related_posts     = related_posts,
+        related_sub_label = related_sub_label,
+    )
+
+
+@blog_bp.route('/genre', methods=['GET'])
+def genre_list():
+    """ジャンル一覧ページを表示する。
+
+    グループ構造は constants.GENRE_GROUPS に一元化し、各ジャンルの投稿件数を
+    付けてテンプレートへ渡す。DB に実在するがプリセットに無いジャンル（ユーザー
+    独自作成分）は extra_genres として集約し、「その他」グループに表示する。
+
+    テンプレートへ渡す形:
+        genre_groups = [(大ジャンル名, 大ジャンル合計件数,
+                         [(小ジャンル名, 件数), ...]), ...]
+        extra_genres = [(ジャンル名, 件数), ...]        # 「その他」グループ用
+        extra_total  = int                              # 「その他」の合計件数
+    件数 0 のジャンルも一覧には残す（テンプレート側で件数バッジだけ出さない）。
+    """
+    # 記事で使われているジャンルを公開状態を考慮して取得。
+    # ログイン中は「公開記事 OR 自分の記事」になるため index() と違い「常に真」は登場しない。
+    if current_user.is_authenticated:
+        pub_condition = (Post.is_published == True) | (Post.user_id == current_user.id)
+    else:
+        pub_condition = (Post.is_published == True)
+
+    # ジャンルごとの投稿件数を 1 クエリ（GROUP BY）でまとめて取得する。
+    # ジャンル数ぶん COUNT を投げると N+1 になるため、ここで辞書化して使い回す。
+    # genre は index 付きなので GROUP BY もインデックス走査で済む。
+    genre_count_rows = (
+        db.session.query(Post.genre, func.count(Post.id))
+        .filter(pub_condition, Post.genre != None, Post.genre != '')
+        .group_by(Post.genre)
+        .all()
+    )
+    genre_counts = {genre: count for genre, count in genre_count_rows}
+
+    # 記事が 1 件以上あるジャンル名の集合（件数辞書のキーがそのまま該当する）
+    used_genres_set = set(genre_counts)
+
+    # プリセットのグループに件数を添える。
+    # 大ジャンルの件数は、その中の小ジャンルの件数の合計。
+    genre_groups_with_counts = []
+    for group_name, group_genres in GENRE_GROUPS:
+        genres_with_counts = [(g, genre_counts.get(g, 0)) for g in group_genres]
+        group_total = sum(count for _g, count in genres_with_counts)
+        genre_groups_with_counts.append((group_name, group_total, genres_with_counts))
+
+    # 独自ジャンル（プリセット・未分類を除く）を辞書順に整理し、同様に件数を添える。
+    # こちらは実在するジャンルだけなので件数は必ず 1 以上になる。
+    known = set(DEFAULT_GENRES) | {'未分類'}
+    extra_genre_names = sorted(used_genres_set - known)
+    extra_genres = [(g, genre_counts.get(g, 0)) for g in extra_genre_names]
+    extra_total  = sum(count for _g, count in extra_genres)
+
+    return render_template(
+        'genre.html',
+        genre_groups = genre_groups_with_counts,  # (大ジャンル名, 合計件数, [(小ジャンル名, 件数), ...])
+        extra_genres = extra_genres,              # [(ジャンル名, 件数), ...]
+        extra_total  = extra_total,               # 「その他」グループの合計件数
+    )
+
+
+# ======================================================================
+# SEO: robots.txt / sitemap.xml
+# ======================================================================
+# robots.txt には秘密のログイン URL（ADMIN_LOGIN_PATH）を絶対に書かない
+# （Disallow に書くこと自体が存在を晒す。管理系ページは未ログインだと 404 で
+#  sitemap にも載せないため拾われない）。sitemap には公開記事のみを載せる。
+
+@blog_bp.route('/robots.txt')
+def robots_txt():
+    """全クローラにクロールを許可し、sitemap.xml の絶対 URL を伝える robots.txt を返す。"""
+    lines = [
+        'User-agent: *',
+        'Allow: /',
+        f'Sitemap: {url_for("blog.sitemap_xml", _external=True)}',
+    ]
+    body = '\n'.join(lines) + '\n'
+    return Response(body, mimetype='text/plain')
+
+
+@blog_bp.route('/sitemap.xml')
+def sitemap_xml():
+    """公開記事と主要な静的ページを列挙したサイトマップ（XML）を返す。
+
+    lastmod は W3C 形式（YYYY-MM-DD）で、更新日時があればそれ、なければ投稿日時。
+    URL は _external=True で絶対 URL にし、XML 特殊文字は xml_escape でエスケープする。
+    """
+    # 静的ページ（lastmod なし）。entries は (loc, lastmod|None) のタプルを積む。
+    entries = []
+    for endpoint in ('blog.index', 'blog.about', 'blog.genre_list'):
+        entries.append((url_for(endpoint, _external=True), None))
+
+    # 公開記事（新着順）
+    posts = (
+        Post.query
+        .filter(Post.is_published == True)
+        .order_by(Post.created_at.desc())
+        .all()
+    )
+    for post in posts:
+        loc = url_for('blog.detail', id=post.id, _external=True)
+        last_dt = post.updated_at or post.created_at
+        lastmod = last_dt.strftime('%Y-%m-%d') if last_dt else None
+        entries.append((loc, lastmod))
+
+    # XML の組み立て
+    parts = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ]
+    for loc, lastmod in entries:
+        parts.append('  <url>')
+        parts.append(f'    <loc>{xml_escape(loc)}</loc>')
+        if lastmod:
+            parts.append(f'    <lastmod>{lastmod}</lastmod>')
+        parts.append('  </url>')
+    parts.append('</urlset>')
+
+    xml = '\n'.join(parts) + '\n'
+    return Response(xml, mimetype='application/xml')
 </file>
 
 <file path="templates/base.html">
