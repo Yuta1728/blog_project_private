@@ -1,104 +1,137 @@
-/* static/css/auth.css — login.html（管理者ログインページ）専用スタイル */
+/* ============================================================
+   auth.css — login.html（管理者ログイン）
+   ============================================================
+   画面中央に白いカードを1枚だけ置く。枠は細線、主要操作（ログイン）
+   だけを塗りボタンにする。
+   ============================================================ */
 
-
-/* カード全体（フォームを囲む枠） */
 .auth-container {
-    max-width: 400px;
-    margin: 72px auto 60px;
-    padding: 40px 40px 36px;
-    background-color: #ffffff;
-    border-radius: 0 12px 12px 0;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-    box-sizing: border-box;
-    font-family: inherit;
+    width: 100%;
+    max-width: 460px;
+    margin: var(--s7) auto;
+    padding: var(--s6) var(--s6) var(--s5);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
 }
 
-/* 見出し「管理者画面」 */
-h2 {
+.auth-container h2 .ic {
+    color: var(--accent);
+}
+
+.auth-container h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--ink);
     text-align: center;
-    color: #0c1f35;
-    margin: 0 0 20px;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
 }
 
-/* フォームグループ（ユーザー名／パスワード欄の間隔） */
-.form-group {
-    margin-bottom: 20px;
-}
-
-/* 各入力欄のラベル（「ユーザー名」「パスワード」） */
-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 700;
+/* 見出し下の補足（テンプレートに .auth-note がある場合） */
+.auth-note {
+    margin: 0 0 var(--s6);
     font-size: 13px;
-    color: #0369a1;
-    letter-spacing: 0.03em;
+    color: var(--muted);
+    text-align: center;
 }
 
-/* ユーザー名・パスワードの入力欄 */
-input[type="text"],
-input[type="password"] {
+.form-group {
+    margin-bottom: var(--s4);
+}
+
+.auth-container label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+}
+
+.auth-container input[type="text"],
+.auth-container input[type="password"] {
     width: 100%;
-    padding: 11px 14px;
-    border: 1px solid #7dd3fa;
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-size: 16px;
-    outline: none;
-    background: #f0f9ff;
-    color: #0c1f35;
-    transition: border-color 0.18s, background 0.18s;
+    height: 46px;
+    padding: 0 var(--s4);
+    font-size: 15px;
     font-family: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    outline: none;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
 
-input[type="text"]:focus,
-input[type="password"]:focus {
-    border-color: #0ea5e9;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+.auth-container input[type="text"]:focus,
+.auth-container input[type="password"]:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-/* 「ログイン」送信ボタン */
+.form-button {
+    margin-top: var(--s5);
+}
+
 .submit-btn {
+    display: block;
     width: 100%;
-    padding: 12px;
-    background-color: #0ea5e9;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
+    height: 48px;
+    padding: 0;
     font-size: 15px;
     font-weight: 700;
-    cursor: pointer;
-    margin-top: 15px;
-    transition: background-color 0.18s;
     font-family: inherit;
+    color: var(--on-accent);
+    background: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    transition: background-color var(--t-fast), border-color var(--t-fast);
 }
 
 .submit-btn:hover {
-    background-color: #0369a1;
+    background: var(--accent-strong);
+    border-color: var(--accent-strong);
 }
 
-/* カード下部の補足リンク用の予備クラス（現在テンプレート未使用） */
+.submit-btn:active {
+    background: #276a7c;
+}
+
 .footer-link {
+    margin: var(--s4) 0 0;
     text-align: center;
-    margin-top: 18px;
     font-size: 13px;
-    color: #0369a1;
+    color: var(--muted);
 }
 
-/* レスポンシブ（スマホ） */
+
+/* ============================================================
+   レスポンシブ（スマホ）
+   ============================================================ */
 @media (max-width: 767px) {
+
     .auth-container {
-        margin: 24px 16px;
-        padding: 28px 22px;
-        border-radius: 0 10px 10px 0;
+        margin: var(--s5) var(--page-pad);
+        width: auto;
+        padding: var(--s5) var(--s4) var(--s4);
+        border-radius: var(--r-md);
     }
-    h2 { font-size: 18px; margin-bottom: 20px; }
-    .form-group { margin-bottom: 16px; }
-    .submit-btn { padding: 14px; font-size: 15px; }
+
+    .auth-container h2 .ic {
+    color: var(--accent);
+}
+
+.auth-container h2 {
+        font-size: 19px;
+    }
+
+    .auth-container input[type="text"],
+    .auth-container input[type="password"] {
+        font-size: 16px;   /* iOS の自動ズーム防止 */
+    }
 }

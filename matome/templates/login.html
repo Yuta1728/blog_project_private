@@ -8,7 +8,8 @@
 {% block content %}
 
 <div class="auth-container">
-    <h2>管理者画面</h2>
+    <h2><svg class="ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg> 管理者ログイン</h2>
+    <p class="auth-note">管理者だけがアクセスできます</p>
 
     <form action="{{ url_for('auth.secret_login') }}" method="post" class="login-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -24,7 +25,7 @@
         </div>
 
         <div class="form-button">
-            <input type="submit" value="ログイン" class="submit-btn">
+            <button type="submit" class="submit-btn"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg> ログイン</button>
         </div>
 
     </form>

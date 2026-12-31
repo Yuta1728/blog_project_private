@@ -19,7 +19,7 @@
 
     <div class="profile-header">
         <h2 class="profile-title">
-            👤 {% if current_user.nickname %}{{ current_user.nickname }}{% endif %} さんのマイページ
+            <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg> {% if current_user.nickname %}{{ current_user.nickname }}{% endif %} さんのマイページ
         </h2>
 
         {# 総投稿数はページ分ではなく全件数（total_count）を表示する #}
@@ -41,7 +41,7 @@
         </div>
     </div>
 
-    <h3 class="section-title-genre">📂 あなたの作成・使用したジャンル</h3>
+    <h3 class="section-title-genre"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> 作成・使用したジャンル</h3>
     <div class="user-genre-list">
         {% if user_genres %}
             <ul class="genre-tags">
@@ -56,7 +56,7 @@
         {% endif %}
     </div>
 
-    <h3 class="section-title-posts">📝 投稿一覧</h3>
+    <h3 class="section-title-posts"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg> 投稿一覧</h3>
 
     {# ページ送りのジャンプ先の目印（ヘッダーに隠れないよう scroll-margin-top を mypage.css で確保） #}
     <div id="mypage-articles-anchor"></div>

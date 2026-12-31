@@ -1,244 +1,183 @@
 /* ============================================================
-   link_card.css — 記事本文の [link:...] タグが変換されるリンクカードの見た目
-   detail.html（実表示）/ create.html・update.html（挿入モーダルのプレビュー）で読み込む。
-   配色は地図/YouTube 埋め込み（detail.css）と同じアクセントブルー系にそろえる。
-   ダークモードは html[data-theme="dark"] を前置して上書き（読み込み順に非依存）。
+   link_card.css — 本文中のリンクカード（[link:URL] から生成）と
+                   リンク挿入モーダル（create / update）
+   ============================================================
+   カードは「白い面＋細線1本」。影や色帯は使わず、ホバーで面だけ変える。
    ============================================================ */
 
-
-/* ============================================================
-   [1] リンクカード本体（詳細ページで表示される実カード）
-   ============================================================ */
 .post-link-card {
     display: flex;
     align-items: stretch;
-    margin: 24px 0;
-    border: 1px solid #7dd3fa;
-    border-left: 4px solid #0ea5e9;
-    border-radius: 0 10px 10px 0;
-    background: #ffffff;
-    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
-    text-decoration: none;
+    gap: 0;
+    margin: 0 0 var(--s5);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
     overflow: hidden;
-    transition: box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
+    text-decoration: none;
+    transition: background-color var(--t-fast), border-color var(--t-fast);
 }
 
 .post-link-card:hover {
-    background: #f0f9ff;
-    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.20);
-    transform: translateY(-1px);
+    background: var(--accent-sheer);
+    border-color: var(--line-strong);
+    text-decoration: none;
 }
 
 .post-link-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: var(--s3) var(--s4);
     display: flex;
     flex-direction: column;
-    justify-content: center;  /* 右画像より背が低いとき縦中央にそろえる */
-    gap: 6px;
-    padding: 14px 16px;
-    min-width: 0;             /* 子要素の省略（…）を効かせるため */
-    flex: 1 1 auto;           /* 残りの幅（右のファビコンパネル以外）を占有 */
+    justify-content: center;
+    gap: 3px;
 }
 
 .post-link-card-title {
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 700;
-    line-height: 1.4;
-    color: #0369a1;
-    /* タイトルは最大 2 行で省略 */
+    color: var(--ink);
+    line-height: 1.55;
     display: -webkit-box;
     -webkit-line-clamp: 2;
-    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
     -webkit-box-orient: vertical;
     overflow: hidden;
-    word-break: break-word;
 }
 
 .post-link-card-desc {
-    font-size: 13px;
-    line-height: 1.5;
-    color: #555555;
-    /* 説明文は最大 2 行で省略 */
+    font-size: 12.5px;
+    color: var(--sub);
+    line-height: 1.7;
     display: -webkit-box;
     -webkit-line-clamp: 2;
-    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
     -webkit-box-orient: vertical;
     overflow: hidden;
-    word-break: break-word;
 }
 
-/* ドメイン名（.com）は左カラムの最下段にテキストだけで表示する */
 .post-link-card-domain {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin-top: 2px;
-    font-size: 12px;
-    color: #0ea5e9;
-    word-break: break-all;
+    font-size: 11.5px;
+    color: var(--muted);
 }
+
+/* サムネイルは枠を先に確保しておき、読み込みでズレないようにする */
+.post-link-card-thumb {
+    flex: 0 0 140px;
+    width: 140px;
+    align-self: stretch;
+    min-height: 96px;
+    object-fit: cover;
+    display: block;
+    background: var(--surface-sunk);
+    border-left: 1px solid var(--line);
+}
+
+.post-link-card-favicon {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    display: block;
+    background: var(--surface-sunk);
+}
+
+/* モーダル内のプレビュー表示用（クリックさせない） */
+.post-link-card--preview {
+    margin: 0;
+    pointer-events: none;
+}
+
+.post-link-card--preview:hover {
+    background: var(--surface);
+    border-color: var(--line);
+}
+
 
 /* ------------------------------------------------------------
-   右側のファビコン表示パネル（大きく表示）
+   リンク挿入モーダル（create / update）
    ------------------------------------------------------------
-   左の body（テキスト）の隣に固定幅で置く。親 .post-link-card の
-   align-items: stretch により、このパネルはカードの高さいっぱいに伸びる。
-   薄いアクセント背景の上に、ファビコンを中央で大きく表示する。 */
-.post-link-card-thumb {
-    flex: 0 0 120px;          /* 幅 120px 固定（伸び縮みしない） */
+   枠や余白は map/YouTube モーダルと共通（create_update.css）。
+   ここでは差分だけを指定する。
+   ------------------------------------------------------------ */
+#link-modal .map-modal-body {
+    padding-bottom: var(--s3);
+}
+
+.link-preview-area {
+    min-height: 96px;
+    padding: var(--s3);
+    background: var(--surface-soft);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px;
-    background: #f0f9ff;      /* 薄いアクセント背景 */
-    border-left: 1px solid #e0f2fe;
 }
 
-/* ファビコン本体。右パネル内で大きく（最大 72px 角）中央表示する。
-   favicon は正方形のロゴ画像なので、引き伸ばさず contain で全体を見せる。 */
-.post-link-card-favicon {
-    width: 72px;
-    height: 72px;
-    max-width: 100%;
-    object-fit: contain;
-    border-radius: 8px;
-    background: #ffffff;      /* 透過ファビコンでも見えるよう白地を敷く */
-    padding: 6px;
-    box-sizing: border-box;
-    box-shadow: 0 1px 3px rgba(12, 31, 53, 0.12);
-}
-
-
-/* ============================================================
-   [2] モーダル内プレビュー用の微調整
-   ============================================================
-   プレビューはクリックできないダミーカードのため、
-   ホバーの浮き上がりを無効化する。 */
-.post-link-card--preview {
-    margin: 0;
-    width: 100%;
-    cursor: default;
-}
-.post-link-card--preview:hover {
-    background: #ffffff;
-    transform: none;
-    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
-}
-
-/* ------------------------------------------------------------
-   モーダル全体のサイズ調整（画面外へのはみ出し防止）
-   ------------------------------------------------------------
-   流用元の .map-modal は「入力1つ＋プレビュー」前提で、デスクトップでは
-   高さ上限も内部スクロールも持たない（モバイルのみ max-height + スクロール）。
-   リンクモーダルは入力欄が3つ＋説明＋注記＋プレビューと要素が多く、
-   そのままだと縦に伸びて画面外へはみ出す。そこでリンクモーダルだけ
-   高さに上限を設け、ヘッダー／フッターは固定のまま本文部分だけを
-   内部スクロールさせる。 */
-#link-modal {
-    max-height: 90vh;          /* ビューポートを超えない */
-}
-#link-modal .map-modal-body {
-    overflow-y: auto;          /* 本文が長いときは本文だけスクロール */
-    flex: 1 1 auto;
-    min-height: 0;             /* flex 子要素がスクロールできるように */
-}
-
-/* プレビュー表示エリア（_link_modal.html の #link-preview-area）。
-   地図/YouTube のプレビュー枠（.map-preview-area）は中央寄せ＆高さ固定だが、
-   リンクカードは高さが可変なので、左寄せ・パディング付きに上書きする。
-   縦の高さは内容ぶんだけに抑え、固定の 260px を使わない。 */
-.link-preview-area {
-    display: block;
-    height: auto;
-    min-height: 0;
-    padding: 12px;
-    text-align: left;
-}
-
-/* モーダルの各入力欄の間隔（2 つ目以降のラベル上に余白を足す） */
 .link-modal-label-gap {
-    margin-top: 10px;
+    margin-top: var(--s3);
 }
 
-/* 入力欄の下余白を少し詰めて、全体の縦幅を圧縮する */
 #link-modal .map-modal-input {
-    margin-bottom: 10px;
+    margin-bottom: var(--s2);
 }
 
-/* 説明文は textarea。他の入力欄（.map-modal-input）と見た目をそろえつつ
-   複数行入力できるように高さと折り返しだけ調整する。 */
 .link-modal-textarea {
-    resize: vertical;
-    min-height: 46px;
-    line-height: 1.5;
+    width: 100%;
+    min-height: 68px;
+    padding: 10px var(--s3);
+    font-size: 14px;
     font-family: inherit;
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
+    outline: none;
+    resize: vertical;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+}
+
+.link-modal-textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .link-modal-hint {
     margin: 6px 0 0;
-    font-size: 12px;
-    color: #64748b;
-    line-height: 1.5;
+    font-size: 11.5px;
+    color: var(--muted);
+    line-height: 1.7;
 }
 
 
 /* ============================================================
-   [3] レスポンシブ（スマホ）
+   レスポンシブ（スマホ）
    ============================================================ */
 @media (max-width: 767px) {
+
+    /* サムネイルを上に回し、縦積みにする */
     .post-link-card {
-        margin: 16px 0;
+        flex-direction: column-reverse;
     }
+
+    .post-link-card-thumb {
+        flex: 0 0 auto;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        min-height: 0;
+        border-left: none;
+        border-bottom: 1px solid var(--line);
+    }
+
     .post-link-card-body {
-        padding: 12px 14px;
+        padding: var(--s3);
     }
+
     .post-link-card-title {
         font-size: 14px;
     }
-    /* スマホでは右パネルとファビコンを少し小さくする */
-    .post-link-card-thumb {
-        flex-basis: 92px;
-        padding: 10px;
-    }
-    .post-link-card-favicon {
-        width: 56px;
-        height: 56px;
-    }
-}
-
-
-/* ============================================================
-   [4] ダークモード（html[data-theme="dark"] で上書き）
-   ============================================================ */
-html[data-theme="dark"] .post-link-card {
-    background: #1b2b3a;
-    border-color: #2a6f97;
-    border-left-color: #38bdf8;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-}
-html[data-theme="dark"] .post-link-card:hover {
-    background: #22384a;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-}
-html[data-theme="dark"] .post-link-card-title {
-    color: #7dd3fc;
-}
-html[data-theme="dark"] .post-link-card-desc {
-    color: #c7d2da;
-}
-html[data-theme="dark"] .post-link-card-domain {
-    color: #56c2f0;
-}
-html[data-theme="dark"] .post-link-card-thumb {
-    background: #15222f;
-    border-left-color: #2a6f97;
-}
-html[data-theme="dark"] .post-link-card-favicon {
-    background: #e8eef3;      /* 透過ファビコンが暗所でも見えるよう明るい地を残す */
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-/* モーダル内プレビュー（ダーク時） */
-html[data-theme="dark"] .post-link-card--preview:hover {
-    background: #1b2b3a;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-}
-html[data-theme="dark"] .link-modal-hint {
-    color: #94a3b8;
 }

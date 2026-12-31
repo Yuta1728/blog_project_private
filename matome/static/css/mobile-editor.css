@@ -1,40 +1,19 @@
 /* ============================================================
-   mobile-editor.css — スマホでの記事編集ツールバーの操作性向上
+   mobile-editor.css — スマホでの記事編集ツールバーの操作性
    ============================================================
-   create.html / update.html でのみ読み込む（対象の #md-toolbar / #bodyTextarea が
-   この2ページにしか無いため他ページに影響しない）。動き（フォーカス検知・位置計算・
-   カーソル追従スクロール）は JS 側が担当し、ここは見た目のみを定義する:
-   1. タップ直後にツールバーがキーボード下に隠れる課題 → JS が付与する
-      .md-toolbar--docked のキーボード直上固定スタイル。
-   2. 末尾付近の入力が隠れる課題 → カーソルを上へ逃がすための本文欄下部余白
-      （.is-md-editing）とページ末尾スペーサー（.md-editing-spacer）。
+   create.html / update.html だけで読み込む。動き（フォーカス検知・
+   位置計算・カーソル追従スクロール）は JS 側が担当し、ここは見た目のみ。
+   ★ 挙動と配置は従来のまま。配色だけ新しいトークンに合わせている。
    ============================================================ */
 
 @media (max-width: 767px) {
 
-    /* ------------------------------------------------------------
-       本文欄フォーカス中の下部余白（最終行が隠れないようにする）
-       ------------------------------------------------------------
-       本文欄フォーカス中は JS が .is-md-editing を付与する。
-       下部余白を確保して、最終行のカーソルがツールバーの上に
-       出やすくする。ドッキング時は JS がツールバー高さに合わせて
-       padding-bottom をインラインで上書きするため、ここの値は
-       フォールバックとして働く。
-       ------------------------------------------------------------ */
+    /* 本文欄フォーカス中の下部余白（最終行が隠れないようにする） */
     #bodyTextarea.is-md-editing {
         padding-bottom: 96px !important;
     }
 
-    /* ------------------------------------------------------------
-       ツールバーをキーボード直上に固定表示する（.md-toolbar--docked）
-       ------------------------------------------------------------
-       本文欄フォーカス中、JS が .md-toolbar--docked を付与して
-       ツールバーを画面下部（キーボードの直上）に固定する。
-       - 位置（top / bottom）は端末差に応じて JS が設定する
-         （iOS はレイアウトが縮まないので visualViewport 下端に合わせた
-          top、Android は bottom:0 で自然に直上になる）
-       - 縦幅を節約するため、折り返さず横スクロールできる1行にする
-       ------------------------------------------------------------ */
+    /* ツールバーをキーボード直上に固定表示する（JS が付与） */
     .md-toolbar.md-toolbar--docked {
         position: fixed !important;
         left: 0;
@@ -44,52 +23,39 @@
         border-radius: 0 !important;
         border-left: none !important;
         border-right: none !important;
-        border-top: 1px solid #7dd3fa !important;
+        border-top: 1px solid var(--line) !important;
         border-bottom: none !important;
-        box-shadow: 0 -6px 16px rgba(14, 165, 233, 0.28) !important;
+        background: var(--surface) !important;
+        box-shadow: 0 -4px 14px rgba(34, 59, 67, 0.14) !important;
         z-index: 1000 !important;
         flex-wrap: nowrap !important;  /* 折り返さず1行に */
         overflow-x: auto !important;   /* ボタンが多い時は横スクロール */
         -webkit-overflow-scrolling: touch;
-        /* 位置変更（top）をアニメーションさせるとキーボード追従が
-           カクつくため、位置は即時反映（transition なし）にする */
         transition: none !important;
-        /* iOS でツールバー自身がスクロール時にちらつかないよう明示 */
         will-change: top;
     }
 
-    /* 固定表示中はボタンが縮まないようにして、横スクロールで全ボタンに届くようにする */
+    /* 固定表示中はボタンを縮めない（横スクロールで全ボタンに届くように） */
     .md-toolbar.md-toolbar--docked > * {
         flex-shrink: 0;
     }
 
-    /* ツールバーが固定表示に切り替わって通常配置（フロー）から外れた分、
-       元の位置に空きを作ってレイアウトのガタつきを防ぐ。
-       高さは JS が --docked-toolbar-h に実測値を入れる。 */
+    /* 固定表示へ切り替わって通常配置から外れた分の空きを作り、
+       レイアウトのガタつきを防ぐ（高さは JS が実測値を入れる） */
     .md-toolbar-wrapper.is-toolbar-docked {
         padding-top: var(--docked-toolbar-h, 48px);
     }
 
-    /* ------------------------------------------------------------
-       カーソル追従スクロールの余地を作るスペーサー
-       ------------------------------------------------------------
-       本文欄の末尾付近にカーソルがある状態で、それを
-       「ツールバーより上」へ持ち上げるには、ページを下方向へ
-       スクロールできる余白が本文欄の下に必要になる。
-       JS が編集開始時に body 末尾へこのスペーサーを差し込み、
-       高さ（キーボード高さ＋ツールバー高さ相当）を動的に設定する。
-       編集終了時には JS が取り除く。
-       ------------------------------------------------------------ */
+    /* カーソル追従スクロールの余地を作るスペーサー（高さは JS が設定） */
     .md-editing-spacer {
         width: 100%;
         pointer-events: none;
-        height: 0;   /* 実際の高さは JS が設定。未設定時の保険値 */
+        height: 0;
     }
 
-    /* ダークモード時の固定ツールバーの見た目 */
+    /* ダークモードでも同じ変数を参照するので、個別の上書きは不要。
+       影だけ暗い背景に合わせて濃くする。 */
     html[data-theme="dark"] .md-toolbar.md-toolbar--docked {
-        background-color: var(--dk-surface-2) !important;
-        border-top-color: var(--dk-border) !important;
-        box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.55) !important;
+        box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.5) !important;
     }
 }

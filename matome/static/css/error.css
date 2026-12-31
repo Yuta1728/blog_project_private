@@ -1,67 +1,60 @@
 /* ============================================================
-   error.css — 404.html / 500.html（カスタムエラーページ）専用
-   大きなステータス番号と中央寄せのみを担当。カード枠・戻るボタンは共通の
-   .info-page-*（top_sections.css）を流用。ダークモード対応は末尾ブロック。
+   error.css — 404.html / 500.html
+   ============================================================
+   枠は top_sections.css の .info-page-* を流用し、
+   ここでは番号と文言の見え方だけを定義する。
    ============================================================ */
 
-/* カード内を中央寄せにする（.info-page-body に付与） */
 .error-page-body {
     text-align: center;
+    padding-top: var(--s7);
+    padding-bottom: var(--s7);
 }
 
-/* 大きなステータス番号（404 / 500） */
 .error-code {
-    font-size: 64px;
+    margin: 0 0 var(--s3);
+    font-size: 56px;
     font-weight: 700;
     line-height: 1;
-    letter-spacing: -0.03em;
-    color: #0ea5e9;
-    margin: 4px 0 10px;
+    color: var(--line-strong);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
 }
 
-/* 見出し（「ページが見つかりません」等） */
 .error-title {
-    font-size: 20px;
+    margin: 0 0 var(--s3);
+    font-size: 21px;
     font-weight: 700;
-    color: #0c1f35;
-    margin: 0 0 16px;
-    letter-spacing: -0.01em;
+    color: var(--ink);
 }
 
-/* 説明文 */
 .error-message {
-    font-size: 15px;
-    color: #2a4a5e;
-    line-height: 1.85;
-    margin: 0 0 28px;
-    font-weight: 500;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.95;
+    color: var(--sub);
 }
 
-/* 戻るボタン群の上余白 */
 .error-actions {
-    margin-top: 8px;
+    margin-top: var(--s6);
 }
 
-/* ------------------------------------------------------------
-   ダークモード対応（このファイル内で完結）
-   ------------------------------------------------------------
-   dark-mode.css が html[data-theme="dark"] に定義する --dk-* 変数を参照する。
-   error.css は base.html で dark-mode.css より後に読み込まれるため、
-   ここでの上書きが有効になる。
-   ------------------------------------------------------------ */
-html[data-theme="dark"] .error-code {
-    color: var(--dk-accent);
-}
-html[data-theme="dark"] .error-title {
-    color: var(--dk-text);
-}
-html[data-theme="dark"] .error-message {
-    color: var(--dk-text-body);
-}
+@media (max-width: 767px) {
 
-/* レスポンシブ（スマホ） */
-@media (max-width: 600px) {
-    .error-code  { font-size: 52px; }
-    .error-title { font-size: 17px; }
-    .error-message { font-size: 14px; }
+    .error-page-body {
+        padding-top: var(--s6);
+        padding-bottom: var(--s6);
+    }
+
+    .error-code {
+        font-size: 44px;
+    }
+
+    .error-title {
+        font-size: 18px;
+    }
+
+    .error-message {
+        font-size: 13.5px;
+    }
 }

@@ -48,9 +48,9 @@
 
     <div class="post-content">
         <div class="post-header-meta">
-            <span class="badge-genre">📂 {{ post.genre if post.genre else '未分類' }}</span>
+            <span class="badge-genre"><svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>{{ post.genre if post.genre else '未分類' }}</span>
             {% if not post.is_published %}
-                <span class="badge-private">🔒 非公開</span>
+                <span class="badge-private"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/></svg>非公開</span>
             {% endif %}
         </div>
 
@@ -69,19 +69,21 @@
             </div>
         {% endif %}
 
+        {# 日付は全ページ共通で 2026.06.14 形式。等幅数字（CSS）で桁位置がそろう #}
         <p class="post-date">
-            🕒 投稿: {{ post.created_at.strftime('%Y年%m月%d日') }}
+            <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
+            <span>投稿 {{ post.created_at.strftime('%Y.%m.%d') }}</span>
             {% if post.updated_at %}
-                <span class="updated-date">（更新: {{ post.updated_at.strftime('%Y年%m月%d日') }}）</span>
+                <span class="updated-date">更新 {{ post.updated_at.strftime('%Y.%m.%d') }}</span>
             {% endif %}
         </p>
 
         {% if current_user.is_authenticated and post.user_id == current_user.id %}
             <div class="post-actions">
-                <a href="{{ url_for('admin.update', id=post.id) }}" role="button" class="btn-edit">編集</a>
+                <a href="{{ url_for('admin.update', id=post.id) }}" role="button" class="btn-edit"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 3.9a1.9 1.9 0 0 1 2.7 2.7L8.2 17.7l-3.6.9.9-3.6z"/></svg>編集</a>
                 <form action="{{ url_for('admin.delete', id=post.id) }}" method="POST" onsubmit="return confirm('本当にこの投稿を削除しますか？');">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn-delete">削除</button>
+                    <button type="submit" class="btn-delete"><svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4.8h5v1.7M7 6.5l.8 12.2a1.6 1.6 0 0 0 1.6 1.5h5.2a1.6 1.6 0 0 0 1.6-1.5L17 6.5"/></svg>削除</button>
                 </form>
             </div>
         {% endif %}

@@ -1,13 +1,10 @@
 /* ============================================================
-   thumbnail_fit.css — サムネイル画像を「切り取らず全体表示」にする上書きCSS
+   thumbnail_fit.css — サムネイルを「切り取らず全体表示」にする上書き
    ============================================================
-   object-fit を cover から contain に切り替え、枠と縦横比が違っても画像全体が
-   収まるようにする（余白は枠の背景色で埋まる）。元の指定に確実に勝てるよう
-   セレクタの詳細度を一段高くしてあり、base.html の共通CSSとして読み込むため
-   読み込み順に依存しない。
-   効果範囲: index/mypage の記事カード（.post-thumbnail > .thumb-img）/
-   detail の関連記事カード（.related-thumb img）/ create・update のサムネイル
-   プレビュー（.preview-item--thumb img）。
+   object-fit: contain で、枠と縦横比が違っても画像全体を見せる。
+   余白は枠の面色（--surface-sunk）で埋まるので、枠が目立たない。
+   枠の大きさは各ページ側で aspect-ratio により確保済みなので、
+   画像の読み込み前後でレイアウトはずれない。
    ============================================================ */
 
 
@@ -15,17 +12,16 @@
 .post-thumbnail .thumb-img {
     width: 100%;
     height: 100%;
-    object-fit: contain;      /* ← cover から変更：切り取らず全体を表示 */
+    object-fit: contain;
     object-position: center;
     display: block;
 }
 
-/* 余白（レターボックス部分）の背景。
-   元の指定（#e0f2fe）を明示して、画像が小さいときも枠が目立たないようにする */
 .post-thumbnail {
     display: flex;
     align-items: center;
     justify-content: center;
+    background: var(--surface-sunk);
 }
 
 
@@ -33,29 +29,17 @@
 .related-card .related-thumb img {
     width: 100%;
     height: 100%;
-    object-fit: contain;      /* ← cover から変更 */
+    object-fit: contain;
     object-position: center;
 }
 
 
-/* ------------------------------------------------------------
-   3. 投稿・編集フォームのサムネイルプレビュー
-      （新規サムネイル / 現在のサムネイル / デフォルトサムネイル）
-   ------------------------------------------------------------
-   従来は高さ 112px（スマホ 110px）固定 + cover で切り取っていた。
-   実際の表示（記事カード）と同じく全体が見えるよう、
-   高さは画像の縦横比に任せる（height: auto）。
-   ------------------------------------------------------------ */
+/* 3. 投稿・編集フォームのサムネイルプレビュー
+      （高さは画像の縦横比に任せ、上限だけ決める） */
 .preview-item.preview-item--thumb img {
     width: 100%;
     height: auto;
     max-height: 220px;
     object-fit: contain;
-    background: #e0f2fe;
-}
-
-
-/* ダークモード（余白部分の背景を暗色に） */
-html[data-theme="dark"] .preview-item.preview-item--thumb img {
-    background: var(--dk-surface-2);
+    background: var(--surface-sunk);
 }

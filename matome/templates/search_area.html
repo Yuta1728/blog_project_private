@@ -7,7 +7,7 @@
 #}
 
 <section class="index-search-area" aria-label="記事検索">
-    <p class="index-search-title">📖 記事を探す</p>
+    <p class="index-search-title"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg> 記事を探す</p>
 
     <form action="{{ url_for('blog.index') }}" method="GET" class="index-search-form" id="indexSearchForm">
 
@@ -74,7 +74,7 @@
                              c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"
                           fill="currentColor"/>
                 </svg>
-                検索する
+                検索
             </button>
             {% if search_word or selected_genre %}
                 <a href="{{ url_for('blog.index') }}" class="index-search-reset">
