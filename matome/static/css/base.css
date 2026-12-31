@@ -257,7 +257,7 @@ a:hover {
 
 /* 英語表記のナビリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
 .header-nav ul li a.nav-link-en {
-    font-size: 17px;
+    font-size: 18px;
 }
 
 
