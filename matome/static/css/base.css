@@ -157,8 +157,16 @@ a:hover {
    favicon と同じロゴアイコンを左隣に並べるため、リンク自体を
    inline-flex にしてアイコンと文字を縦中央で揃える。
    ------------------------------------------------------------ */
+/* ロゴ枠自体もフレックスコンテナにしておく。
+   こうしないと中の <a> が「インラインの行（行ボックス）」の上に乗ってしまい、
+   親 .header-logo の高さに、親のフォント由来の下余白（ストラットの
+   ディセンダ分）が約 7px 余計に足される。その余白は常に下側に付くため、
+   ヘッダー中央揃えの際にロゴだけが数px 上にずれて見える原因になる。 */
 .header-logo {
     flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    line-height: 1;            /* 行ボックスの影響を完全に断つための保険 */
 }
 
 .header-logo a {
@@ -168,7 +176,7 @@ a:hover {
     font-weight: 700;
     letter-spacing: -0.04em;
     line-height: 1;
-    display: inline-flex;      /* アイコンと文字を横並びにする */
+    display: flex;             /* inline-flex にするとストラット分だけ上にずれる */
     align-items: center;       /* 文字の中心とアイコンの中心を揃える */
     gap: 10px;                 /* アイコンと「MITO Blog」の間隔 */
 }
@@ -365,7 +373,8 @@ a:hover {
     font-weight: 700;
     letter-spacing: -0.04em;
     color: #0c1f35;
-    display: inline-flex;      /* アイコンと文字を横並びにする */
+    display: flex;             /* 親が flex なので inline-flex でも同義だが、
+                                  ヘッダー側と書き方を揃えて flex で統一する */
     align-items: center;       /* 文字の中心とアイコンの中心を揃える */
     gap: 8px;                  /* アイコンと「MITO Blog」の間隔 */
     line-height: 1;
