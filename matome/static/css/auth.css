@@ -8,9 +8,9 @@
     padding: 40px 40px 36px;
     background-color: #ffffff;
     border-radius: 0 12px 12px 0;
-    border: 1.5px solid #8adcfb;
-    border-left: 5px solid #19a7e0;
-    box-shadow: 0 4px 16px rgba(25, 167, 224, 0.12);
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
     box-sizing: border-box;
     font-family: inherit;
 }
@@ -18,7 +18,7 @@
 /* 見出し「管理者画面」 */
 h2 {
     text-align: center;
-    color: #10415c;
+    color: #0c1f35;
     margin: 0 0 20px;
     font-size: 22px;
     font-weight: 700;
@@ -36,7 +36,7 @@ label {
     margin-bottom: 8px;
     font-weight: 700;
     font-size: 13px;
-    color: #0b7cb8;
+    color: #0369a1;
     letter-spacing: 0.03em;
 }
 
@@ -45,29 +45,29 @@ input[type="text"],
 input[type="password"] {
     width: 100%;
     padding: 11px 14px;
-    border: 1px solid #8adcfb;
+    border: 1px solid #7dd3fa;
     border-radius: 8px;
     box-sizing: border-box;
     font-size: 16px;
     outline: none;
-    background: #f1fbff;
-    color: #10415c;
+    background: #f0f9ff;
+    color: #0c1f35;
     transition: border-color 0.18s, background 0.18s;
     font-family: inherit;
 }
 
 input[type="text"]:focus,
 input[type="password"]:focus {
-    border-color: #19a7e0;
+    border-color: #0ea5e9;
     background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(25, 167, 224, 0.12);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
 }
 
 /* 「ログイン」送信ボタン */
 .submit-btn {
     width: 100%;
     padding: 12px;
-    background-color: #19a7e0;
+    background-color: #0ea5e9;
     color: #fff;
     border: none;
     border-radius: 8px;
@@ -80,7 +80,7 @@ input[type="password"]:focus {
 }
 
 .submit-btn:hover {
-    background-color: #0b7cb8;
+    background-color: #0369a1;
 }
 
 /* カード下部の補足リンク用の予備クラス（現在テンプレート未使用） */
@@ -88,7 +88,7 @@ input[type="password"]:focus {
     text-align: center;
     margin-top: 18px;
     font-size: 13px;
-    color: #0b7cb8;
+    color: #0369a1;
 }
 
 /* レスポンシブ（スマホ） */

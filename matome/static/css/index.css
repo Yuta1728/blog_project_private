@@ -39,8 +39,8 @@
     padding: 3px 14px;
     font-size: 14px;
     font-weight: 500;
-    color: #0b7cb8;
-    border: 1.2px solid #8adcfb;
+    color: #0369a1;
+    border: 1.2px solid #7dd3fa;
     border-radius: 4px;
     margin-right: 7px;
     background: transparent;
@@ -48,9 +48,9 @@
 }
 
 a[role="button"]:hover {
-    color: #10415c;
-    border-color: #19a7e0;
-    background: #e5f7ff;
+    color: #0c1f35;
+    border-color: #0ea5e9;
+    background: #e0f2fe;
     text-decoration: none;
 }
 
@@ -58,7 +58,7 @@ a[role="button"]:hover {
 /* 【index.html】検索・絞り込み結果ラベル（「🔍「◯◯」の検索結果」） */
 .filter-label {
     font-size: 19px;
-    color: #10415c;
+    color: #0c1f35;
     font-weight: 600;
     margin-bottom: 10px;
     display: inline-block;
@@ -70,7 +70,7 @@ a[role="button"]:hover {
 .posts-section-title {
     font-size: 1.5rem !important;
     font-weight: 700;
-    color: #10415c;
+    color: #0c1f35;
     line-height: 1.4;
     letter-spacing: 0.01em;
 }
@@ -81,7 +81,7 @@ a[role="button"]:hover {
 .hero-section-title {
     font-size: 1.5rem !important;
     font-weight: 700;
-    color: #10415c;
+    color: #0c1f35;
     line-height: 1.4;
     letter-spacing: 0.01em;
 }
@@ -91,9 +91,9 @@ a[role="button"]:hover {
 .badge-genre {
     font-size: 12px;
     font-weight: 600;
-    color: #0b7cb8;
-    background: #d8effd;
-    border: 1px solid #4cc6f6;
+    color: #0369a1;
+    background: #dbeafe;
+    border: 1px solid #38bdf8;
     border-radius: 7px;
     padding: 2px 10px;
     white-space: nowrap;
@@ -122,12 +122,12 @@ a[role="button"]:hover {
     display: flex;
     gap: 30px;
     background: #ffffff;
-    border: 1.5px solid #8adcfb;
-    border-left: 5px solid #19a7e0;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
     border-radius: 0 12px 12px 0;
     padding: 16px 22px;
-    margin-bottom: 18px;
-    box-shadow: 0 4px 16px rgba(25, 167, 224, 0.12);
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
     transition: transform 0.22s ease, box-shadow 0.22s ease,
                 border-left-color 0.22s ease, border-color 0.22s ease,
                 background-color 0.22s ease;
@@ -141,7 +141,7 @@ a[role="button"]:hover {
     border: 1.5px solid #fbbf24;
     border-left: 5px solid #f59e0b;
     box-shadow: 0 8px 28px rgba(245, 158, 11, 0.20),
-                0 2px 8px rgba(25, 167, 224, 0.08);
+                0 2px 8px rgba(14, 165, 233, 0.08);
 }
 
 /* カード左側のサムネイル画像枠。
@@ -159,8 +159,8 @@ a[role="button"]:hover {
     position: relative;      /* 中の画像（absolute）の位置基準 */
     border-radius: 8px;
     overflow: hidden;
-    background-color: #e5f7ff;
-    border: 1.5px solid #8adcfb;
+    background-color: #e0f2fe;
+    border: 1.5px solid #7dd3fa;
     transition: border-color 0.22s ease;
 }
 
@@ -209,7 +209,7 @@ a[role="button"]:hover {
 }
 
 .post-title a {
-    color: #10415c;
+    color: #0c1f35;
     text-decoration: none;
     display: inline-block;
     transition: color 0.22s ease;
@@ -226,7 +226,7 @@ a[role="button"]:hover {
 }
 
 .post-card:hover .post-title a {
-    color: #0b7cb8;
+    color: #0369a1;
     font-weight: 700;
 }
 
@@ -264,7 +264,7 @@ a[role="button"]:hover {
 .post-date {
     margin: 1px 0 0 0;
     font-size: 0.80rem;
-    color: #0b7cb8;
+    color: #0369a1;
     font-weight: 500;
     transition: color 0.22s ease;
 }
@@ -277,7 +277,7 @@ a[role="button"]:hover {
 /* 【index.html】検索・絞り込みで該当記事がないときの空メッセージ */
 .index-empty-message {
     text-align: center;
-    color: #9bbccd;
+    color: #aaa;
     margin-top: 60px;
 }
 
@@ -310,21 +310,21 @@ a[role="button"]:hover {
     font-size: 14px;
     font-weight: 600;
     font-family: inherit;
-    color: #0b7cb8;
+    color: #0369a1;
     background-color: #ffffff;
-    border: 1px solid #8adcfb;
+    border: 1px solid #7dd3fa;
     cursor: pointer;
     text-decoration: none;
-    box-shadow: 0 2px 8px rgba(25, 167, 224, 0.08);
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
     transition: background-color 0.2s ease, border-color 0.2s ease,
                 color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 .page-btn:hover {
-    background-color: #d8effd;
-    border-color: #4cc6f6;
-    color: #10415c;
-    box-shadow: 0 4px 12px rgba(25, 167, 224, 0.16);
+    background-color: #dbeafe;
+    border-color: #38bdf8;
+    color: #0c1f35;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.16);
     transform: translateY(-1px);
     text-decoration: none;
 }
@@ -332,25 +332,25 @@ a[role="button"]:hover {
 .page-btn:active {
     transform: translateY(0);
     box-shadow: none;
-    background-color: #c4ecfe;
+    background-color: #bae6fd;
 }
 
 /* 現在表示中のページ番号（塗りつぶし強調、<span> で出力） */
 .page-btn.active {
-    background-color: #19a7e0;
-    border-color: #19a7e0;
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
     color: #ffffff;
-    box-shadow: 0 2px 8px rgba(25, 167, 224, 0.25);
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
     cursor: default;
 }
 
 /* 現在ページはリンクではないのでホバーで浮かせない */
 .page-btn.active:hover {
-    background-color: #19a7e0;
-    border-color: #19a7e0;
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
     color: #ffffff;
     transform: none;
-    box-shadow: 0 2px 8px rgba(25, 167, 224, 0.25);
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
 }
 
 /* 「‹」「›」前へ／次へ ボタン */
@@ -379,7 +379,7 @@ a[role="button"]:hover {
     justify-content: center;
     min-width: 24px;
     height: 40px;
-    color: #8adcfb;
+    color: #7dd3fa;
     font-size: 14px;
     font-weight: 700;
     user-select: none;
@@ -422,7 +422,7 @@ a[role="button"]:hover {
         margin-top: 0;
         margin-bottom: 15px;
         border-radius: 0 10px 10px 0;
-        box-shadow: 0 3px 12px rgba(25, 167, 224, 0.18);
+        box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
     }
 
     /* サムネイルはカード上段の帯にする。画像は position: absolute で高さ計算から

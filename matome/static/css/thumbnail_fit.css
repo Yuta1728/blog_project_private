@@ -21,7 +21,7 @@
 }
 
 /* 余白（レターボックス部分）の背景。
-   元の指定（#e5f7ff）を明示して、画像が小さいときも枠が目立たないようにする */
+   元の指定（#e0f2fe）を明示して、画像が小さいときも枠が目立たないようにする */
 .post-thumbnail {
     display: flex;
     align-items: center;
@@ -51,7 +51,7 @@
     height: auto;
     max-height: 220px;
     object-fit: contain;
-    background: #e5f7ff;
+    background: #e0f2fe;
 }
 
 

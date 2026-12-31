@@ -13,19 +13,19 @@
     display: flex;
     align-items: stretch;
     margin: 24px 0;
-    border: 1px solid #8adcfb;
-    border-left: 4px solid #19a7e0;
+    border: 1px solid #7dd3fa;
+    border-left: 4px solid #0ea5e9;
     border-radius: 0 10px 10px 0;
     background: #ffffff;
-    box-shadow: 0 3px 10px rgba(25, 167, 224, 0.10);
+    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
     text-decoration: none;
     overflow: hidden;
     transition: box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
 }
 
 .post-link-card:hover {
-    background: #f1fbff;
-    box-shadow: 0 6px 18px rgba(25, 167, 224, 0.20);
+    background: #f0f9ff;
+    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.20);
     transform: translateY(-1px);
 }
 
@@ -43,7 +43,7 @@
     font-size: 15px;
     font-weight: 700;
     line-height: 1.4;
-    color: #0b7cb8;
+    color: #0369a1;
     /* タイトルは最大 2 行で省略 */
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -56,7 +56,7 @@
 .post-link-card-desc {
     font-size: 13px;
     line-height: 1.5;
-    color: #4e7d93;
+    color: #555555;
     /* 説明文は最大 2 行で省略 */
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -70,7 +70,7 @@
 .post-link-card-domain {
     margin-top: 2px;
     font-size: 12px;
-    color: #19a7e0;
+    color: #0ea5e9;
     word-break: break-all;
 }
 
@@ -86,8 +86,8 @@
     align-items: center;
     justify-content: center;
     padding: 12px;
-    background: #f1fbff;      /* 薄いアクセント背景 */
-    border-left: 1px solid #e5f7ff;
+    background: #f0f9ff;      /* 薄いアクセント背景 */
+    border-left: 1px solid #e0f2fe;
 }
 
 /* ファビコン本体。右パネル内で大きく（最大 72px 角）中央表示する。
@@ -101,7 +101,7 @@
     background: #ffffff;      /* 透過ファビコンでも見えるよう白地を敷く */
     padding: 6px;
     box-sizing: border-box;
-    box-shadow: 0 1px 3px rgba(16, 65, 92, 0.12);
+    box-shadow: 0 1px 3px rgba(12, 31, 53, 0.12);
 }
 
 
@@ -118,7 +118,7 @@
 .post-link-card--preview:hover {
     background: #ffffff;
     transform: none;
-    box-shadow: 0 3px 10px rgba(25, 167, 224, 0.10);
+    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
 }
 
 /* ------------------------------------------------------------
@@ -173,7 +173,7 @@
 .link-modal-hint {
     margin: 6px 0 0;
     font-size: 12px;
-    color: #5f8ca3;
+    color: #64748b;
     line-height: 1.5;
 }
 
@@ -208,29 +208,29 @@
    ============================================================ */
 html[data-theme="dark"] .post-link-card {
     background: #1b2b3a;
-    border-color: #2f8ab5;
-    border-left-color: #4cc6f6;
+    border-color: #2a6f97;
+    border-left-color: #38bdf8;
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
 }
 html[data-theme="dark"] .post-link-card:hover {
-    background: #2a5f7b;
+    background: #22384a;
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
 }
 html[data-theme="dark"] .post-link-card-title {
-    color: #8adcfb;
+    color: #7dd3fc;
 }
 html[data-theme="dark"] .post-link-card-desc {
-    color: #cfe6f1;
+    color: #c7d2da;
 }
 html[data-theme="dark"] .post-link-card-domain {
-    color: #5fcef9;
+    color: #56c2f0;
 }
 html[data-theme="dark"] .post-link-card-thumb {
     background: #15222f;
-    border-left-color: #2f8ab5;
+    border-left-color: #2a6f97;
 }
 html[data-theme="dark"] .post-link-card-favicon {
-    background: #eaf6fd;      /* 透過ファビコンが暗所でも見えるよう明るい地を残す */
+    background: #e8eef3;      /* 透過ファビコンが暗所でも見えるよう明るい地を残す */
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
@@ -240,5 +240,5 @@ html[data-theme="dark"] .post-link-card--preview:hover {
     box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
 }
 html[data-theme="dark"] .link-modal-hint {
-    color: #93b6c8;
+    color: #94a3b8;
 }
