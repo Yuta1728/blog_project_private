@@ -191,9 +191,21 @@ a:hover {
     display: block;
 }
 
-/* サイト名部分。将来ロゴ文字だけ装飾したくなった時の受け皿も兼ねる。 */
+/* サイト名部分。
+   ------------------------------------------------------------
+   縦位置は .header-logo a の align-items: center が「文字の行ボックス」を
+   中央に揃えることで決まるが、行ボックスの上下端はフォントのアセンダ／
+   ディセンダで決まるため、字面（大文字の上端〜ベースライン）の中心とは
+   わずかにずれる。加えてロゴ画像は絵柄（太陽と水平線）が下寄りで、
+   上側の余白（空）が広いため、幾何学的に中央でも文字が上に浮いて見える。
+   そこで下記のつまみで光学的な微調整を行う。
+     --logo-text-shift : 正の値で下、負の値で上へ。0 で無調整。
+   transform はレイアウトに影響しないので、gap やアイコン位置は動かない。
+   ------------------------------------------------------------ */
 .header-logo-text {
     display: block;
+    --logo-text-shift: 0;
+    transform: translateY(var(--logo-text-shift));
 }
 
 .header-logo a:hover {
@@ -489,7 +501,7 @@ a:hover {
     }
 
     .header-container {
-        padding: 0 14px;
+        padding: 0 15px;
         height: 63px;
         gap: 12px;
     }
@@ -501,14 +513,21 @@ a:hover {
     }
 
     .header-logo a {
-        font-size: 25px;
-        gap: 10px;
+        font-size: 26px;
+        gap: 8px;
+    }
+
+    /* スマホはアイコン30px に対して文字26px と差が小さく、字面が上寄りに
+       見えやすいため、文字だけ 1px 下げて光学的に中央へ揃える。
+       実機で見て強すぎる／弱ければ、この値だけを 0〜2px の範囲で調整する。 */
+    .header-logo-text {
+        --logo-text-shift: 1px;
     }
 
     /* スマホはヘッダー高さが 63px になるため、ロゴアイコンも一回り小さくする */
     .header-logo-icon {
-        width: 27px;
-        height: 27px;
+        width: 30px;
+        height: 30px;
     }
 
     /* スマホでは PC ナビを隠し、ハンバーガー＋ドロワーに切り替える */
