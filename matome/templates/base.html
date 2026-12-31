@@ -56,7 +56,15 @@
     <header class="main-header" id="mainHeader">
         <div class="header-container">
             <div class="header-logo">
-                <a href="{{ url_for('blog.index') }}">MITO Blog</a>
+                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
+                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
+                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
+                <a href="{{ url_for('blog.index') }}">
+                    <img class="header-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="38" height="38" decoding="async">
+                    <span class="header-logo-text">MITO Blog</span>
+                </a>
             </div>
 
             <div class="header-right">
@@ -99,7 +107,13 @@
     <!-- スマホ用ドロワー -->
     <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
         <div class="mobile-nav-header">
-            <span class="mobile-nav-header-logo">MIT Blog</span>
+            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
+            <span class="mobile-nav-header-logo">
+                <img class="mobile-nav-header-logo-icon"
+                     src="{{ static_url('favicon/favicon.svg') }}"
+                     alt="" width="28" height="28" decoding="async">
+                <span>MITO Blog</span>
+            </span>
             <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
         </div>
         <ul>
