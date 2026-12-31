@@ -15,14 +15,31 @@
     font-family: inherit;
 }
 
-/* 見出し「管理者画面」 */
+/* 見出し「管理者画面」（左隣にロックアイコンを並べる）
+   アイコンと文字を横並び＆中央寄せにするため flex を使う。
+   text-align は flex 配下では効かないので justify-content: center で中央寄せする。 */
 h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     text-align: center;
     color: #0c1f35;
     margin: 0 0 20px;
     font-size: 22px;
     font-weight: 700;
     letter-spacing: -0.02em;
+}
+
+/* ロックアイコン（inline SVG）。
+   fill="currentColor" のため色は h2 の color を継承する
+   （ライト: #0c1f35 / ダーク: dark-mode.css の var(--dk-text)）。
+   文字のベースラインより気持ち上に浮かないよう高さを文字サイズに合わせる。 */
+.auth-lock-icon {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    display: block;
 }
 
 /* フォームグループ（ユーザー名／パスワード欄の間隔） */
@@ -98,7 +115,8 @@ input[type="password"]:focus {
         padding: 28px 22px;
         border-radius: 0 10px 10px 0;
     }
-    h2 { font-size: 18px; margin-bottom: 20px; }
+    h2 { font-size: 18px; margin-bottom: 20px; gap: 6px; }
+    .auth-lock-icon { width: 17px; height: 17px; }
     .form-group { margin-bottom: 16px; }
     .submit-btn { padding: 14px; font-size: 15px; }
 }

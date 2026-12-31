@@ -2449,808 +2449,6 @@ def save_thumbnail(file) -> str | None:
     return filename
 </file>
 
-<file path="static/css/auth.css">
-/* static/css/auth.css — login.html（管理者ログインページ）専用スタイル */
-
-
-/* カード全体（フォームを囲む枠） */
-.auth-container {
-    max-width: 400px;
-    margin: 72px auto 60px;
-    padding: 40px 40px 36px;
-    background-color: #ffffff;
-    border-radius: 0 12px 12px 0;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-    box-sizing: border-box;
-    font-family: inherit;
-}
-
-/* 見出し「管理者画面」 */
-h2 {
-    text-align: center;
-    color: #0c1f35;
-    margin: 0 0 20px;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-
-/* フォームグループ（ユーザー名／パスワード欄の間隔） */
-.form-group {
-    margin-bottom: 20px;
-}
-
-/* 各入力欄のラベル（「ユーザー名」「パスワード」） */
-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 700;
-    font-size: 13px;
-    color: #0369a1;
-    letter-spacing: 0.03em;
-}
-
-/* ユーザー名・パスワードの入力欄 */
-input[type="text"],
-input[type="password"] {
-    width: 100%;
-    padding: 11px 14px;
-    border: 1px solid #7dd3fa;
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-size: 16px;
-    outline: none;
-    background: #f0f9ff;
-    color: #0c1f35;
-    transition: border-color 0.18s, background 0.18s;
-    font-family: inherit;
-}
-
-input[type="text"]:focus,
-input[type="password"]:focus {
-    border-color: #0ea5e9;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
-}
-
-/* 「ログイン」送信ボタン */
-.submit-btn {
-    width: 100%;
-    padding: 12px;
-    background-color: #0ea5e9;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 15px;
-    transition: background-color 0.18s;
-    font-family: inherit;
-}
-
-.submit-btn:hover {
-    background-color: #0369a1;
-}
-
-/* カード下部の補足リンク用の予備クラス（現在テンプレート未使用） */
-.footer-link {
-    text-align: center;
-    margin-top: 18px;
-    font-size: 13px;
-    color: #0369a1;
-}
-
-/* レスポンシブ（スマホ） */
-@media (max-width: 767px) {
-    .auth-container {
-        margin: 24px 16px;
-        padding: 28px 22px;
-        border-radius: 0 10px 10px 0;
-    }
-    h2 { font-size: 18px; margin-bottom: 20px; }
-    .form-group { margin-bottom: 16px; }
-    .submit-btn { padding: 14px; font-size: 15px; }
-}
-</file>
-
-<file path="static/css/error.css">
-/* ============================================================
-   error.css — 404.html / 500.html（カスタムエラーページ）専用
-   大きなステータス番号と中央寄せのみを担当。カード枠・戻るボタンは共通の
-   .info-page-*（top_sections.css）を流用。ダークモード対応は末尾ブロック。
-   ============================================================ */
-
-/* カード内を中央寄せにする（.info-page-body に付与） */
-.error-page-body {
-    text-align: center;
-}
-
-/* 大きなステータス番号（404 / 500） */
-.error-code {
-    font-size: 64px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: #0ea5e9;
-    margin: 4px 0 10px;
-}
-
-/* 見出し（「ページが見つかりません」等） */
-.error-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #0c1f35;
-    margin: 0 0 16px;
-    letter-spacing: -0.01em;
-}
-
-/* 説明文 */
-.error-message {
-    font-size: 15px;
-    color: #2a4a5e;
-    line-height: 1.85;
-    margin: 0 0 28px;
-    font-weight: 500;
-}
-
-/* 戻るボタン群の上余白 */
-.error-actions {
-    margin-top: 8px;
-}
-
-/* ------------------------------------------------------------
-   ダークモード対応（このファイル内で完結）
-   ------------------------------------------------------------
-   dark-mode.css が html[data-theme="dark"] に定義する --dk-* 変数を参照する。
-   error.css は base.html で dark-mode.css より後に読み込まれるため、
-   ここでの上書きが有効になる。
-   ------------------------------------------------------------ */
-html[data-theme="dark"] .error-code {
-    color: var(--dk-accent);
-}
-html[data-theme="dark"] .error-title {
-    color: var(--dk-text);
-}
-html[data-theme="dark"] .error-message {
-    color: var(--dk-text-body);
-}
-
-/* レスポンシブ（スマホ） */
-@media (max-width: 600px) {
-    .error-code  { font-size: 52px; }
-    .error-title { font-size: 17px; }
-    .error-message { font-size: 14px; }
-}
-</file>
-
-<file path="static/css/hashtag.css">
-/* ============================================================
-   hashtag.css — 全ページ共通（base.html で読み込み）のハッシュタグ UI
-   タグバッジ（index/mypage/detail）・絞り込みバー・タグ入力欄（create/update）。
-   ============================================================ */
-
-/* 【共通】ハッシュタグバッジ本体（記事カード・記事詳細で表示するタグ） */
-.hashtag-badge {
-    display: inline-block;
-    padding: 2px 9px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #0369a1;
-    background-color: #dbeafe;
-    border: 1px solid #38bdf8;
-    border-radius: 7px;
-    text-decoration: none;
-    transition: background-color 0.15s, border-color 0.15s;
-    white-space: nowrap;
-}
-
-.hashtag-badge:hover {
-    background-color: #bae6fd;
-    border-color: #0ea5e9;
-    color: #0c1f35;
-    text-decoration: none;
-}
-
-/* 【index.html / mypage.html】記事カード内のタグ一覧の並び方 */
-.post-hashtags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 4px 0 8px;
-}
-
-/* 【detail.html】記事詳細メタ情報内のタグ一覧の並び方 */
-.detail-hashtags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 4px;
-}
-
-/* ============================================================
-   【index.html】ハッシュタグ絞り込みバー（ジャンル選択中のみ表示）
-   ============================================================ */
-.hashtag-filter-bar {
-    display: flex;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 10px;
-    background: #ffffff;
-    border: 1.5px solid #7dd3fa;
-    border-left: 4px solid #0ea5e9;
-    border-radius: 0 10px 10px 0;
-    padding: 14px 18px;
-    margin-bottom: 35px;
-    box-shadow: 0 2px 10px rgba(14, 165, 233, 0.08);
-}
-
-.hashtag-filter-label {
-    font-size: 13px;
-    font-weight: 700;
-    color: #0369a1;
-    white-space: nowrap;
-    padding-top: 2px;
-    flex-shrink: 0;
-}
-
-.hashtag-filter-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-}
-
-/* 絞り込みバー内の各タグボタン */
-.hashtag-filter-badge {
-    display: inline-block;
-    padding: 4px 14px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #0369a1;
-    background-color: #dbeafe;
-    border: 1px solid #38bdf8;
-    border-radius: 20px;
-    text-decoration: none;
-    transition: all 0.15s;
-    white-space: nowrap;
-}
-
-.hashtag-filter-badge:hover {
-    background-color: #bae6fd;
-    border-color: #0ea5e9;
-    color: #0c1f35;
-    text-decoration: none;
-}
-
-/* 現在選択中のタグ（塗りつぶし強調） */
-.hashtag-filter-badge.active {
-    background-color: #0ea5e9;
-    border-color: #0ea5e9;
-    color: #fff;
-}
-
-.hashtag-filter-badge.active:hover {
-    background-color: #0369a1;
-    border-color: #0369a1;
-    color: #fff;
-}
-
-/* 「✕ タグ解除」ボタン */
-.hashtag-filter-clear {
-    display: inline-block;
-    padding: 4px 12px;
-    font-size: 12px;
-    font-weight: 700;
-    color: #c0392b;
-    background-color: #fff;
-    border: 1px solid #f5b7b1;
-    border-radius: 20px;
-    text-decoration: none;
-    transition: all 0.15s;
-    white-space: nowrap;
-}
-
-.hashtag-filter-clear:hover {
-    background-color: #fff0ee;
-    border-color: #e74c3c;
-    color: #a93226;
-    text-decoration: none;
-}
-
-/* ============================================================
-   【create.html / update.html】ハッシュタグ入力エリア
-   ============================================================ */
-.hashtag-input-wrapper {
-    display: flex;
-    align-items: center;
-    border: 1px solid #7dd3fa;
-    border-radius: 8px;
-    padding: 8px 14px;
-    background: #f0f9ff;
-    margin-bottom: 10px;
-    transition: border-color 0.18s, background 0.18s;
-    box-sizing: border-box;
-    width: 100%;
-}
-
-.hashtag-input-wrapper:focus-within {
-    border-color: #0ea5e9;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
-}
-
-/* 入力欄先頭に固定表示される「#」記号 */
-.hashtag-prefix {
-    font-size: 16px;
-    font-weight: 700;
-    color: #0ea5e9;
-    margin-right: 6px;
-    user-select: none;
-    flex-shrink: 0;
-}
-
-.hashtag-text-input {
-    flex: 1;
-    border: none !important;
-    outline: none !important;
-    background: transparent !important;
-    font-size: 15px;
-    color: #0c1f35;
-    padding: 0 !important;
-    margin: 0 !important;
-    box-shadow: none !important;
-    min-width: 0;
-    font-family: inherit;
-}
-
-/* 入力内容からリアルタイム生成されるタグプレビューの並び */
-.hashtag-preview-area {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    min-height: 28px;
-    margin-bottom: 22px;
-}
-
-/* プレビュー用タグバッジ（ポップアニメーション付き） */
-.hashtag-badge-preview {
-    display: inline-block;
-    padding: 3px 12px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #0369a1;
-    background-color: #dbeafe;
-    border: 1px solid #38bdf8;
-    border-radius: 20px;
-    animation: badgePop 0.15s ease;
-}
-
-@keyframes badgePop {
-    from { transform: scale(0.85); opacity: 0.6; }
-    to   { transform: scale(1);    opacity: 1; }
-}
-
-/* 【共通】レスポンシブ（スマホ） */
-@media (max-width: 767px) {
-    .hashtag-filter-bar {
-        flex-direction: column;
-        gap: 8px;
-        padding: 12px 14px;
-        margin-bottom: 18px;
-    }
-    .hashtag-filter-list { gap: 6px; }
-    .hashtag-filter-badge, .hashtag-filter-clear { font-size: 12px; padding: 5px 12px; }
-    .post-hashtags, .detail-hashtags { gap: 5px; }
-    .hashtag-badge { font-size: 11px; padding: 2px 8px; }
-    .hashtag-input-wrapper { padding: 10px 12px; }
-    .hashtag-text-input { font-size: 16px !important; }
-}
-</file>
-
-<file path="static/css/mobile-editor.css">
-/* ============================================================
-   mobile-editor.css — スマホでの記事編集ツールバーの操作性向上
-   ============================================================
-   create.html / update.html でのみ読み込む（対象の #md-toolbar / #bodyTextarea が
-   この2ページにしか無いため他ページに影響しない）。動き（フォーカス検知・位置計算・
-   カーソル追従スクロール）は JS 側が担当し、ここは見た目のみを定義する:
-   1. タップ直後にツールバーがキーボード下に隠れる課題 → JS が付与する
-      .md-toolbar--docked のキーボード直上固定スタイル。
-   2. 末尾付近の入力が隠れる課題 → カーソルを上へ逃がすための本文欄下部余白
-      （.is-md-editing）とページ末尾スペーサー（.md-editing-spacer）。
-   ============================================================ */
-
-@media (max-width: 767px) {
-
-    /* ------------------------------------------------------------
-       本文欄フォーカス中の下部余白（最終行が隠れないようにする）
-       ------------------------------------------------------------
-       本文欄フォーカス中は JS が .is-md-editing を付与する。
-       下部余白を確保して、最終行のカーソルがツールバーの上に
-       出やすくする。ドッキング時は JS がツールバー高さに合わせて
-       padding-bottom をインラインで上書きするため、ここの値は
-       フォールバックとして働く。
-       ------------------------------------------------------------ */
-    #bodyTextarea.is-md-editing {
-        padding-bottom: 96px !important;
-    }
-
-    /* ------------------------------------------------------------
-       ツールバーをキーボード直上に固定表示する（.md-toolbar--docked）
-       ------------------------------------------------------------
-       本文欄フォーカス中、JS が .md-toolbar--docked を付与して
-       ツールバーを画面下部（キーボードの直上）に固定する。
-       - 位置（top / bottom）は端末差に応じて JS が設定する
-         （iOS はレイアウトが縮まないので visualViewport 下端に合わせた
-          top、Android は bottom:0 で自然に直上になる）
-       - 縦幅を節約するため、折り返さず横スクロールできる1行にする
-       ------------------------------------------------------------ */
-    .md-toolbar.md-toolbar--docked {
-        position: fixed !important;
-        left: 0;
-        right: 0;
-        bottom: 0;                     /* iOS では JS が top を設定して上書き */
-        margin: 0 !important;
-        border-radius: 0 !important;
-        border-left: none !important;
-        border-right: none !important;
-        border-top: 1px solid #7dd3fa !important;
-        border-bottom: none !important;
-        box-shadow: 0 -6px 16px rgba(14, 165, 233, 0.28) !important;
-        z-index: 1000 !important;
-        flex-wrap: nowrap !important;  /* 折り返さず1行に */
-        overflow-x: auto !important;   /* ボタンが多い時は横スクロール */
-        -webkit-overflow-scrolling: touch;
-        /* 位置変更（top）をアニメーションさせるとキーボード追従が
-           カクつくため、位置は即時反映（transition なし）にする */
-        transition: none !important;
-        /* iOS でツールバー自身がスクロール時にちらつかないよう明示 */
-        will-change: top;
-    }
-
-    /* 固定表示中はボタンが縮まないようにして、横スクロールで全ボタンに届くようにする */
-    .md-toolbar.md-toolbar--docked > * {
-        flex-shrink: 0;
-    }
-
-    /* ツールバーが固定表示に切り替わって通常配置（フロー）から外れた分、
-       元の位置に空きを作ってレイアウトのガタつきを防ぐ。
-       高さは JS が --docked-toolbar-h に実測値を入れる。 */
-    .md-toolbar-wrapper.is-toolbar-docked {
-        padding-top: var(--docked-toolbar-h, 48px);
-    }
-
-    /* ------------------------------------------------------------
-       カーソル追従スクロールの余地を作るスペーサー
-       ------------------------------------------------------------
-       本文欄の末尾付近にカーソルがある状態で、それを
-       「ツールバーより上」へ持ち上げるには、ページを下方向へ
-       スクロールできる余白が本文欄の下に必要になる。
-       JS が編集開始時に body 末尾へこのスペーサーを差し込み、
-       高さ（キーボード高さ＋ツールバー高さ相当）を動的に設定する。
-       編集終了時には JS が取り除く。
-       ------------------------------------------------------------ */
-    .md-editing-spacer {
-        width: 100%;
-        pointer-events: none;
-        height: 0;   /* 実際の高さは JS が設定。未設定時の保険値 */
-    }
-
-    /* ダークモード時の固定ツールバーの見た目 */
-    html[data-theme="dark"] .md-toolbar.md-toolbar--docked {
-        background-color: var(--dk-surface-2) !important;
-        border-top-color: var(--dk-border) !important;
-        box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.55) !important;
-    }
-}
-</file>
-
-<file path="static/css/mypage.css">
-/* ============================================================
-   mypage.css — mypage.html（マイページ）専用
-   プロフィールカード（ニックネーム・投稿数・変更フォーム）・使用ジャンルのタグ一覧・
-   投稿一覧の見出し。記事カードのデザインは index.css を共用するため含めない。
-   ============================================================ */
-
-/* 【mypage.html】ページ全体のレイアウト */
-.mypage-container {
-    max-width: 940px;
-    margin: 0 auto;
-    padding: 38px 28px 60px;
-    box-sizing: border-box;
-}
-
-/* ------------------------------------------------------------
-   【mypage.html】ページ送り後に投稿一覧の先頭へスクロールさせる目印
-   ------------------------------------------------------------
-   ページ番号リンクは URL 末尾に #mypage-articles-anchor を付けており、
-   遷移後にこの空要素までスクロールする。固定ヘッダーの下に隠れないよう
-   scroll-margin-top をヘッダーの高さ分だけ確保しておく
-   （index.css の #index-articles-anchor と同じ仕組み）。
-   ------------------------------------------------------------ */
-#mypage-articles-anchor {
-    scroll-margin-top: 100px;
-}
-
-@media (max-width: 767px) {
-    #mypage-articles-anchor {
-        scroll-margin-top: 80px;
-    }
-}
-
-/* ============================================================
-   【mypage.html】プロフィールカード（ニックネーム・投稿数・変更フォーム）
-   ============================================================ */
-.profile-header {
-    background: #fff;
-    padding: 28px 28px 24px;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    border-radius: 0 12px 12px 0;
-    margin-bottom: 30px;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-}
-
-.profile-title {
-    font-size: 20px;
-    font-weight: 700;
-    margin: 0 0 8px 0;
-    color: #0c1f35;
-    letter-spacing: -0.01em;
-}
-
-.profile-username {
-    margin: 4px 0 0;
-    color: #4a7a96;
-    font-size: 13px;
-}
-
-.profile-post-count {
-    font-weight: 500;
-    margin: 10px 0 0;
-    color: #2a4a5e;
-    font-size: 14px;
-}
-
-.profile-post-count strong {
-    color: #0369a1;
-    font-weight: 700;
-}
-
-/* 【mypage.html】ニックネーム変更フォーム */
-.nickname-form-wrapper {
-    margin-top: 20px;
-    padding-top: 18px;
-    border-top: 1px solid #e0f2fe;
-}
-
-.nickname-form-wrapper > p,
-.nickname-form label {
-    font-size: 13px;
-    color: #4a7a96;
-    margin: 0 0 8px;
-    font-weight: 500;
-}
-
-.nickname-form {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-}
-
-.nickname-input {
-    flex: 1;
-    min-width: 0;
-    padding: 8px 14px;
-    border: 1px solid #7dd3fa;
-    border-radius: 20px;
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.18s, box-shadow 0.18s;
-    background: #f0f9ff;
-    color: #0c1f35;
-    font-family: inherit;
-}
-
-.nickname-input:focus {
-    border-color: #0ea5e9;
-    background: #fff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
-}
-
-.nickname-submit-btn {
-    padding: 8px 18px;
-    background-color: #0ea5e9;
-    color: #fff;
-    border: none;
-    border-radius: 20px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 600;
-    transition: background 0.18s;
-    white-space: nowrap;
-    flex-shrink: 0;
-    font-family: inherit;
-}
-
-.nickname-submit-btn:hover {
-    background-color: #0369a1;
-}
-
-/* 【mypage.html】セクション見出し（「📂 使用ジャンル」「📝 投稿一覧」） */
-.section-title-genre,
-.section-title-posts {
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: #0c1f35;
-    border-bottom: 2px solid #0ea5e9;
-    padding-bottom: 10px;
-    margin: 36px 0 20px;
-    letter-spacing: 0.02em;
-}
-
-/* 【mypage.html】使用ジャンルのタグ一覧 */
-.user-genre-list { margin-bottom: 8px; }
-
-.genre-tags {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.genre-tag-item {
-    background: #dbeafe;
-    border: 1px solid #38bdf8;
-    padding: 4px 14px;
-    border-radius: 15px;
-    display: inline-block;
-    transition: all 0.15s;
-}
-
-.genre-tag-item:hover {
-    background: #bae6fd;
-    border-color: #0ea5e9;
-}
-
-.genre-tag-link {
-    text-decoration: none;
-    color: #0369a1;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-/* 【mypage.html】ジャンル管理欄にジャンルが1件もないときの注記 */
-.genre-empty-note {
-    color: #aaa;
-    font-size: 14px;
-}
-
-/* 【mypage.html】投稿が1件もない場合の案内メッセージ */
-.empty-message {
-    color: #4a7a96;
-    text-align: center;
-    margin-top: 48px;
-    font-size: 15px;
-    line-height: 2;
-}
-
-.empty-message a {
-    color: #0369a1;
-    text-decoration: underline;
-}
-
-/* 【mypage.html】レスポンシブ（スマホ） */
-@media (max-width: 767px) {
-    .mypage-container { padding: 15px 12px 48px; width: 100% !important; box-sizing: border-box; }
-    .profile-header { padding: 20px 16px 18px; border-radius: 0 10px 10px 0; margin-bottom: 20px; }
-    .profile-title { font-size: 17px; }
-    .nickname-form { flex-direction: column; align-items: stretch; gap: 8px; }
-    .nickname-input { font-size: 16px; width: 100% !important; box-sizing: border-box; }
-    .nickname-submit-btn { text-align: center; margin-top: 4px; padding: 10px; font-size: 14px; width: 100%; min-height: 40px; }
-    .section-title-genre, .section-title-posts { font-size: 15px; margin: 28px 0 16px; }
-    .genre-tag-item { padding: 6px 14px; }
-}
-</file>
-
-<file path="templates/_macros.html">
-{# ============================================================
-   templates/_macros.html — 複数テンプレートで共通化したマクロ集
-   使い方: {% from '_macros.html' import post_card with context %} など。
-   ※ post_card は current_user / csrf_token を参照するため、必ず「with context」付きで import すること。
-   ============================================================ #}
-
-
-{# thumbnail_url : サムネイル画像の URL 文字列だけを返す。
-   優先順位は thumbnail_img → default_thumb → system-default.jpg。
-   URL 文字列を返す部分を post_thumbnail から切り出し、OGP の og:image（絶対 URL が必要）
-   からも使えるようにしたもの。
-   @param external : True で絶対 URL（scheme + host 付き）を返す。og:image では True を指定する。 #}
-
-{% macro thumbnail_url(post, external=False) -%}
-    {%- if post.thumbnail_img -%}
-        {{- url_for('static', filename='img/posts/' + post.thumbnail_img, _external=external) -}}
-    {%- elif post.default_thumb -%}
-        {{- url_for('static', filename='img/thbnails/' + post.default_thumb, _external=external) -}}
-    {%- else -%}
-        {{- url_for('static', filename='img/thbnails/system-default.jpg', _external=external) -}}
-    {%- endif -%}
-{%- endmacro %}
-
-
-{# post_thumbnail : 記事サムネイルを表示する（src の決定は thumbnail_url に委譲）。
-   @param css_class : 付与する class（例 'thumb-img'）
-   @param width/height : <img> の幅・高さ属性（px）。指定すると読み込み前に表示領域を
-     確保でき、レイアウトシフト（CLS）を防ぐ（実サイズは CSS が決め、数値は比率のヒント）。
-     代表値は index/mypage のカードが 260x158、detail の関連記事が 120x85。 #}
-
-{% macro post_thumbnail(post, css_class='', width=none, height=none) %}
-    {#- 表示するサムネイルの src は thumbnail_url マクロで決定する -#}
-    {%- set thumb_src = thumbnail_url(post) -%}
-    <img src="{{ thumb_src }}" alt="{{ post.title }}"{% if css_class %} class="{{ css_class }}"{% endif %}{% if width %} width="{{ width }}"{% endif %}{% if height %} height="{{ height }}"{% endif %} loading="lazy">
-{% endmacro %}
-
-
-{# post_card : 記事一覧用の記事カード（index.html / mypage.html 共通）。
-   編集・削除ボタンは「ログイン中 かつ 自分の記事」のときだけ表示する。
-   ※ current_user / csrf_token を参照するため import 時に「with context」が必要。 #}
-   
-{% macro post_card(post) %}
-<article class="post-card">
-    <div class="post-thumbnail">
-        {# width/height を明示してレイアウトシフトを防ぐ（カードは 260x158） #}
-        {{ post_thumbnail(post, 'thumb-img', width=260, height=158) }}
-    </div>
-
-    <div class="post-content">
-        <div class="post-header-meta">
-            <span class="badge-genre">📂 {{ post.genre if post.genre else '未分類' }}</span>
-            {% if not post.is_published %}
-                <span class="badge-private">🔒 非公開</span>
-            {% endif %}
-        </div>
-
-        <h2 class="post-title">
-            <a href="{{ url_for('blog.detail', id=post.id) }}">{{ post.title }}</a>
-        </h2>
-
-        {# ハッシュタグバッジ #}
-        {% if post.hashtags %}
-            <div class="post-hashtags">
-                {% for tag in post.hashtags %}
-                    <a href="{{ url_for('blog.index', genre=post.genre, hashtag=tag.name) }}" class="hashtag-badge">
-                        #{{ tag.name }}
-                    </a>
-                {% endfor %}
-            </div>
-        {% endif %}
-
-        <p class="post-date">
-            🕒 投稿: {{ post.created_at.strftime('%Y年%m月%d日') }}
-            {% if post.updated_at %}
-                <span class="updated-date">（更新: {{ post.updated_at.strftime('%Y年%m月%d日') }}）</span>
-            {% endif %}
-        </p>
-
-        {% if current_user.is_authenticated and post.user_id == current_user.id %}
-            <div class="post-actions">
-                <a href="{{ url_for('admin.update', id=post.id) }}" role="button" class="btn-edit">編集</a>
-                <form action="{{ url_for('admin.delete', id=post.id) }}" method="POST" onsubmit="return confirm('本当にこの投稿を削除しますか？');">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="btn-delete">削除</button>
-                </form>
-            </div>
-        {% endif %}
-    </div>
-</article>
-{% endmacro %}
-</file>
-
 <file path="templates/_map_modal.html">
 {# templates/_map_modal.html — create/update 共通の「🗺️ 地図挿入モーダル」。
    使い方: {% include '_map_modal.html' %}（挙動は editor.js の openMapModal 系）。 #}
@@ -3357,347 +2555,6 @@ html[data-theme="dark"] .error-message {
     </div>
 </div>
 {% endblock %}
-</file>
-
-<file path="templates/about.html">
-{% extends "base.html" %}
-
-{# ページタイトル: 管理者名を反映する。 #}
-{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<div class="info-page-container">
-    <div class="info-page-header">
-        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
-           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
-        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
-        <h1 class="info-page-title">
-            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
-        </h1>
-    </div>
-
-    <div class="info-page-body">
-        <section class="info-section">
-            <h2 class="info-section-title">👤 自己紹介</h2>
-            <p>
-                はじめまして!「MITO Blog」管理者の MITO です。<br>
-                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
-                最近はAIを活用したWebアプリ開発に挑戦中です。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">💡 興味・関心</h2>
-            <p>
-                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関連する知識や技術習得のため、
-                AIの活用法をはじめ、フロントエンドデザイン、セキュリティ設計、機械学習について勉強中です。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">📝 このブログについて</h2>
-            <p>
-                このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
-                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
-            </p>
-        </section>
-    </div>
-
-    <div class="info-page-footer">
-        <a href="/" class="info-back-btn">← トップに戻る</a>
-    </div>
-</div>
-
-{% endblock %}
-</file>
-
-<file path="templates/login.html">
-{% extends "base.html" %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/auth.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<div class="auth-container">
-    <h2>管理者画面</h2>
-
-    <form action="{{ url_for('auth.secret_login') }}" method="post" class="login-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <div class="form-group">
-            <label for="">ユーザー名</label>
-            <input type="password" name="username" autocomplete="username" required>
-        </div>
-
-        <div class="form-group">
-            <label for="">パスワード</label>
-            <input type="password" name="password" autocomplete="current-password" required>
-        </div>
-
-        <div class="form-button">
-            <input type="submit" value="ログイン" class="submit-btn">
-        </div>
-
-    </form>
-</div>
-{% endblock %}
-</file>
-
-<file path="templates/mypage.html">
-{% extends "base.html" %}
-{% from '_macros.html' import post_card with context %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。
-   記事カードのデザインは index.css を共用し、マイページ固有の装飾は mypage.css。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/index.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/mypage.css') }}">
-{% endblock %}
-
-{% block content %}
-
-{# マイページ。投稿一覧は index と同じサーバーサイドページネーション（paginate）で、
-   posts は現在ページ分（最大 POSTS_PER_PAGE 件）のみ。ページ送りは index.html と同じ
-   ページ番号ナビを使う。総投稿数は total_count（全件数）で表示する。 #}
-
-
-<div class="mypage-container">
-
-    <div class="profile-header">
-        <h2 class="profile-title">
-            👤 {% if current_user.nickname %}{{ current_user.nickname }}{% endif %} さんのマイページ
-        </h2>
-
-        {# 総投稿数はページ分ではなく全件数（total_count）を表示する #}
-        <p class="profile-post-count">
-            これまでの総投稿数: <strong>{{ total_count }}</strong> 件
-        </p>
-
-        <div class="nickname-form-wrapper">
-            <form method="POST" action="{{ url_for('admin.mypage') }}" class="nickname-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-                <label for="nickname">ニックネーム変更:</label>
-                <input type="text" name="nickname" id="nickname"
-                    class="nickname-input"
-                    placeholder="新しいニックネーム"
-                    maxlength="50">
-                <button type="submit" class="nickname-submit-btn">変更する</button>
-            </form>
-        </div>
-    </div>
-
-    <h3 class="section-title-genre">📂 あなたの作成・使用したジャンル</h3>
-    <div class="user-genre-list">
-        {% if user_genres %}
-            <ul class="genre-tags">
-                {% for genre_item in user_genres %}
-                <li class="genre-tag-item">
-                    <a href="{{ url_for('blog.index', genre=genre_item) }}" class="genre-tag-link">{{ genre_item }}</a>
-                </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="genre-empty-note">登録されたジャンルはありません。</p>
-        {% endif %}
-    </div>
-
-    <h3 class="section-title-posts">📝 投稿一覧</h3>
-
-    {# ページ送りのジャンプ先の目印（ヘッダーに隠れないよう scroll-margin-top を mypage.css で確保） #}
-    <div id="mypage-articles-anchor"></div>
-
-    {# 記事カードは _macros.html の post_card マクロで描画（index.html と共通） #}
-    {% for post in posts %}
-        {{ post_card(post) }}
-    {% else %}
-        <p class="empty-message">まだ投稿がありません。<br><a href="{{ url_for('admin.create') }}">最初の記事を書いてみましょう</a></p>
-    {% endfor %}
-
-    {# ページ送り。index.html と同じデザイン（index.css の .index-pagination / .page-btn 系）を流用。
-       リンク先は admin.mypage。#mypage-articles-anchor で遷移後に投稿一覧の先頭へスクロールする。 #}
-    {% if pagination.pages > 1 %}
-        <nav class="index-pagination" aria-label="投稿一覧のページ送り">
-
-            {# --- 前へ --- #}
-            {% if pagination.has_prev %}
-                <a href="{{ url_for('admin.mypage', page=pagination.prev_num, _anchor='mypage-articles-anchor') }}"
-                   class="page-btn page-btn-arrow" aria-label="前のページ" rel="prev">‹</a>
-            {% else %}
-                <span class="page-btn page-btn-arrow page-btn-disabled" aria-hidden="true">‹</span>
-            {% endif %}
-
-            {# --- ページ番号（前後2ページ + 端を表示、間は … で省略） --- #}
-            {% for p in pagination.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
-                {% if p %}
-                    {% if p == pagination.page %}
-                        <span class="page-btn active" aria-current="page">{{ p }}</span>
-                    {% else %}
-                        <a href="{{ url_for('admin.mypage', page=p, _anchor='mypage-articles-anchor') }}"
-                           class="page-btn">{{ p }}</a>
-                    {% endif %}
-                {% else %}
-                    <span class="page-ellipsis" aria-hidden="true">…</span>
-                {% endif %}
-            {% endfor %}
-
-            {# --- 次へ --- #}
-            {% if pagination.has_next %}
-                <a href="{{ url_for('admin.mypage', page=pagination.next_num, _anchor='mypage-articles-anchor') }}"
-                   class="page-btn page-btn-arrow" aria-label="次のページ" rel="next">›</a>
-            {% else %}
-                <span class="page-btn page-btn-arrow page-btn-disabled" aria-hidden="true">›</span>
-            {% endif %}
-
-        </nav>
-    {% endif %}
-
-</div>
-
-{% endblock %}
-</file>
-
-<file path="templates/search_area.html">
-{# templates/search_area.html — index ページ専用の検索エリア（部分テンプレート）。
-   使い方: {% include 'search_area.html' %}
-   依存する変数（index ビューから渡される）:
-     selected_genre : 現在選択中のジャンル名（str | None）
-     search_word    : 現在のキーワード（str | None）
-     genre_list_all : 選択肢として表示するジャンル名リスト（list[str]）
-#}
-
-<section class="index-search-area" aria-label="記事検索">
-    <p class="index-search-title">📖 記事を探す</p>
-
-    <form action="{{ url_for('blog.index') }}" method="GET" class="index-search-form" id="indexSearchForm">
-
-        {# ジャンル選択 #}
-        <div class="index-search-field index-search-genre">
-            <label for="indexGenreSelect" class="index-search-label">ジャンル</label>
-            <div class="index-search-select-wrap">
-                <select name="genre"
-                        id="indexGenreSelect"
-                        class="index-search-select"
-                        aria-label="ジャンルを選択">
-                    <option value="">すべてのジャンル</option>
-                    {% for g in genre_list_all %}
-                        <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>
-                            {{ g }}
-                        </option>
-                    {% endfor %}
-                </select>
-                {# カスタム矢印アイコン #}
-                <svg class="index-search-select-arrow" viewBox="0 0 16 16" fill="none"
-                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8"
-                          stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-            </div>
-        </div>
-
-        {# キーワード入力 #}
-        <div class="index-search-field index-search-keyword">
-            <label for="indexSearchInput" class="index-search-label">キーワード</label>
-            <div class="index-search-input-wrap">
-                <svg class="index-search-input-icon" viewBox="0 0 24 24" fill="none"
-                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5
-                             16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16
-                             c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"
-                          fill="currentColor"/>
-                </svg>
-                <input type="text"
-                       name="search"
-                       id="indexSearchInput"
-                       class="index-search-input"
-                       value="{{ search_word if search_word else '' }}"
-                       placeholder="タイトル・タグで検索…"
-                       autocomplete="off"
-                       aria-label="キーワードを入力">
-                {# 入力クリアボタン（JS で表示切替） #}
-                <button type="button"
-                        class="index-search-clear"
-                        id="indexSearchClear"
-                        aria-label="キーワードをクリア">✕</button>
-            </div>
-        </div>
-
-        {# 検索ボタン #}
-        <div class="index-search-field index-search-action">
-            {# label のスペースを合わせて縦位置を揃える（PCのみ） #}
-            <span class="index-search-label index-search-label-spacer" aria-hidden="true"></span>
-            <button type="submit" class="index-search-btn">
-                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
-                     width="17" height="17" aria-hidden="true">
-                    <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5
-                             16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16
-                             c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"
-                          fill="currentColor"/>
-                </svg>
-                検索する
-            </button>
-            {% if search_word or selected_genre %}
-                <a href="{{ url_for('blog.index') }}" class="index-search-reset">
-                    絞り込みを解除
-                </a>
-            {% endif %}
-        </div>
-
-    </form>
-</section>
-
-<script>
-/* ============================================================
-   index 検索エリア：クリアボタンの表示制御
-   ============================================================ */
-(function () {
-    var input   = document.getElementById('indexSearchInput');
-    var clearBtn = document.getElementById('indexSearchClear');
-    if (!input || !clearBtn) return;
-
-    function updateClear() {
-        clearBtn.style.display = input.value.length > 0 ? 'flex' : 'none';
-    }
-
-    input.addEventListener('input', updateClear);
-    clearBtn.addEventListener('click', function () {
-        input.value = '';
-        input.focus();
-        updateClear();
-    });
-
-    /* ページロード時に既存値があればボタンを表示 */
-    updateClear();
-})();
-</script>
-</file>
-
-<file path="templates/stats.html">
-{# templates/partials/stats.html #}
-<section class="stats-section">
-    <div class="stats-card">
-        <span class="stats-number">{{ stats.post_count }}</span>
-        <span class="stats-label">総投稿数</span>
-    </div>
-    <div class="stats-card">
-        <span class="stats-number">{{ stats.hashtag_count }}</span>
-        <span class="stats-label">ハッシュタグ数</span>
-    </div>
-    <div class="stats-card">
-        <span class="stats-number">{{ stats.last_updated }}</span>
-        <span class="stats-label">最終更新日</span>
-    </div>
-</section>
 </file>
 
 <file path="views/auth.py">
@@ -5633,337 +4490,6 @@ def delete_orphaned_hashtags() -> None:
         db.session.delete(tag)
 </file>
 
-<file path="static/css/genre.css">
-/* ============================================================
-   genre.css — genre.html（ジャンル一覧）専用
-   「全て表示」リンク・カテゴリのアコーディオン開閉・サブジャンルのリンク一覧。
-   ============================================================ */
-
-/* 【genre.html】ページ見出し「ジャンル一覧」 */
-h1 {
-    font-size: 20px;
-    font-weight: 700;
-    text-align: center;
-    margin: 36px 0 20px;
-    color: #0c1f35;
-    letter-spacing: -0.01em;
-}
-
-/* 【genre.html】カード全体(ジャンル一覧を囲む枠) */
-.genre-container {
-    max-width: 480px;
-    margin: 0 auto 60px;
-    background: #fff;
-    border: 1.5px solid #7dd3fa;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-}
-
-.genre-list, .sub-genre-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-}
-
-/* 【genre.html】「📁 全て表示」リンク（一覧最上部） */
-.genre-item-all a {
-    display: block;
-    padding: 16px 24px;
-    font-size: 15px !important;
-    font-weight: 700;
-    color: #0369a1;
-    text-decoration: none;
-    border-bottom: 1px solid #e0f2fe;
-    transition: background 0.15s;
-}
-
-.genre-item-all a:hover {
-    background: #dbeafe;
-    color: #0c1f35;
-    text-decoration: none;
-}
-
-/* ============================================================
-   【genre.html】アコーディオン形式のカテゴリグループ
-   （ライフスタイル／社会経済／技術学習／スポーツ／娯楽／仕事）
-   ============================================================
-   <details> / <summary> を使い、見出し（summary）をクリックすると
-   サブジャンルのリンク一覧（sub-genre-list）が開閉する。
-   ============================================================ */
-
-/* グループ全体の外枠（<details>要素） */
-.genre-group {
-    border-bottom: 1px solid #e0f2fe;
-}
-
-.genre-group:last-child {
-    border-bottom: none;
-}
-
-/* グループの見出し行（<summary>要素、クリックで開閉） */
-.group-title {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px 24px;
-    font-size: 15px;
-    font-weight: 600;
-    color: #0c1f35;
-    cursor: pointer;
-    user-select: none;
-    outline: none;
-    list-style: none;
-    transition: background 0.15s;
-    min-height: 52px;
-    box-sizing: border-box;
-}
-
-.group-title:hover {
-    background: #f0f9ff;
-}
-
-.group-title::-webkit-details-marker {
-    display: none;
-}
-
-/* グループ名と件数バッジをひとまとまりにする。
-   .group-title は justify-content: space-between なので、この要素が左、
-   .arrow が右に配置され、件数は大ジャンル名のすぐ横に並ぶ。 */
-.group-title-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-}
-
-.group-title-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* 開閉状態を示す矢印アイコン（▶ → 開くと90度回転して▼向きになる） */
-.group-title .arrow {
-    font-size: 10px;
-    color: #38bdf8;
-    display: inline-block;
-    transition: transform 0.22s ease, color 0.22s;
-    flex-shrink: 0;
-}
-
-details[open] .group-title .arrow {
-    transform: rotate(90deg);
-    color: #0ea5e9;
-}
-
-details[open] .group-title {
-    color: #0c1f35;
-    background: #f0f9ff;
-    border-bottom: 1px solid #e0f2fe;
-}
-
-/* 【genre.html】展開時に表示されるサブジャンルのリンク一覧 */
-.sub-genre-list {
-    background: #f8fdff;
-    padding: 4px 0;
-}
-
-.sub-genre-list li a {
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    padding: 12px 24px 12px 36px;
-    font-size: 14px !important;
-    color: #0369a1;
-    text-decoration: none;
-    transition: background 0.15s, color 0.15s;
-    min-height: 44px;
-    box-sizing: border-box;
-}
-
-.sub-genre-list li a::before {
-    content: "–";
-    margin-right: 8px;
-    color: #38bdf8;
-    flex-shrink: 0;
-}
-
-.sub-genre-list li a:hover {
-    background: #dbeafe;
-    color: #0c1f35;
-    text-decoration: none;
-}
-
-/* 小ジャンル名（長い名前は省略記号にして件数バッジを押し出さない） */
-.sub-genre-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-
-/* ============================================================
-   【genre.html】投稿記事数バッジ（.genre-count）
-   ============================================================
-   大ジャンル名・小ジャンル名の横に、そのジャンルの投稿件数を表示する。
-   大ジャンルの数字は配下の小ジャンルの合計件数。
-   件数が 0 のジャンルでは genre.html 側がこの要素自体を出力しないため、
-   「記事が無ければ数字を表示しない」挙動になる。
-   PC・スマホ共通のスタイル（スマホ側はサイズのみ下のメディアクエリで微調整）。
-   ============================================================ */
-.genre-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;             /* 名前が長くてもバッジは潰さない */
-    min-width: 24px;
-    padding: 2px 8px;
-    border-radius: 999px;       /* 丸いピル形状 */
-    background: #e0f2fe;
-    border: 1px solid #bae6fd;
-    color: #0369a1;
-    font-size: 12px;
-    font-weight: 700;
-    line-height: 1.4;
-    letter-spacing: 0;
-    font-variant-numeric: tabular-nums;  /* 桁が変わっても横幅がブレない */
-    box-sizing: border-box;
-}
-
-/* 小ジャンル側は階層が下なのでひと回り控えめにする */
-.sub-genre-list .genre-count {
-    margin-left: 8px;
-    min-width: 22px;
-    padding: 1px 7px;
-    font-size: 11px;
-    background: #ffffff;
-    border-color: #7dd3fa;
-}
-
-/* ホバー時は行の背景色に合わせてバッジも少し濃くする */
-.group-title:hover .genre-count,
-details[open] .group-title .genre-count {
-    background: #ffffff;
-    border-color: #7dd3fa;
-}
-
-.sub-genre-list li a:hover .genre-count {
-    background: #e0f2fe;
-    border-color: #38bdf8;
-    color: #0c1f35;
-}
-
-/* 【genre.html】ジャンルが1件もないときの空メッセージ */
-.genre-empty-message {
-    padding: 24px;
-    color: #aaa;
-    text-align: center;
-}
-
-/* 【genre.html】カード下部の「一覧画面に戻る」フッターリンク */
-.genre-footer {
-    text-align: center;
-    margin: 20px 0 48px;
-}
-
-.genre-footer a {
-    font-size: 14px;
-    color: #0369a1;
-    text-decoration: none;
-    padding: 10px 22px;
-    border: 1px solid #7dd3fa;
-    border-radius: 20px;
-    display: inline-block;
-    transition: all 0.18s;
-    background: #ffffff;
-}
-
-.genre-footer a:hover {
-    border-color: #0ea5e9;
-    color: #0c1f35;
-    background: #dbeafe;
-}
-
-/* 【genre.html】レスポンシブ（スマホ） */
-@media (max-width: 767px) {
-    h1 { font-size: 18px; margin: 24px 0 16px; }
-    .genre-container { margin: 0 16px 48px; border-radius: 10px; }
-    .genre-item-all a { padding: 16px 18px; font-size: 14px !important; }
-    .group-title { padding: 14px 18px; font-size: 14px; min-height: 50px; }
-    .sub-genre-list li a {
-    font-weight: 500; padding: 12px 18px 12px 30px; font-size: 14px !important; min-height: 48px; }
-
-    /* 記事数バッジ（スマホ）: 横幅が狭いので余白をわずかに詰める */
-    .genre-count { min-width: 22px; padding: 2px 7px; font-size: 11px; }
-    .sub-genre-list .genre-count { margin-left: 6px; min-width: 20px; padding: 1px 6px; font-size: 11px; }
-}
-</file>
-
-<file path="static/css/thumbnail_fit.css">
-/* ============================================================
-   thumbnail_fit.css — サムネイル画像を「切り取らず全体表示」にする上書きCSS
-   ============================================================
-   object-fit を cover から contain に切り替え、枠と縦横比が違っても画像全体が
-   収まるようにする（余白は枠の背景色で埋まる）。元の指定に確実に勝てるよう
-   セレクタの詳細度を一段高くしてあり、base.html の共通CSSとして読み込むため
-   読み込み順に依存しない。
-   効果範囲: index/mypage の記事カード（.post-thumbnail > .thumb-img）/
-   detail の関連記事カード（.related-thumb img）/ create・update のサムネイル
-   プレビュー（.preview-item--thumb img）。
-   ============================================================ */
-
-
-/* 1. 記事カード（index.html / mypage.html） */
-.post-thumbnail .thumb-img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;      /* ← cover から変更：切り取らず全体を表示 */
-    object-position: center;
-    display: block;
-}
-
-/* 余白（レターボックス部分）の背景。
-   元の指定（#e0f2fe）を明示して、画像が小さいときも枠が目立たないようにする */
-.post-thumbnail {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-
-/* 2. 関連記事カード（detail.html） */
-.related-card .related-thumb img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;      /* ← cover から変更 */
-    object-position: center;
-}
-
-
-/* ------------------------------------------------------------
-   3. 投稿・編集フォームのサムネイルプレビュー
-      （新規サムネイル / 現在のサムネイル / デフォルトサムネイル）
-   ------------------------------------------------------------
-   従来は高さ 112px（スマホ 110px）固定 + cover で切り取っていた。
-   実際の表示（記事カード）と同じく全体が見えるよう、
-   高さは画像の縦横比に任せる（height: auto）。
-   ------------------------------------------------------------ */
-.preview-item.preview-item--thumb img {
-    width: 100%;
-    height: auto;
-    max-height: 220px;
-    object-fit: contain;
-    background: #e0f2fe;
-}
-
-
-/* ダークモード（余白部分の背景を暗色に） */
-html[data-theme="dark"] .preview-item.preview-item--thumb img {
-    background: var(--dk-surface-2);
-}
-</file>
-
 <file path="static/js/editor-link.js">
 /* ============================================================
    static/js/editor-link.js
@@ -6397,112 +4923,6 @@ document.addEventListener('keydown', function (e) {
 <script src="{{ static_url('js/editor.js') }}"></script>
 <script src="{{ static_url('js/editor-link.js') }}"></script>
 <script src="{{ static_url('js/mobile-editor.js') }}"></script>
-
-{% endblock %}
-</file>
-
-<file path="templates/genre.html">
-{% extends "base.html" %}
-
-{# ページタイトル #}
-{% block title %}ジャンル一覧｜MITO Blog{% endblock %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/genre.css') }}">
-{% endblock %}
-
-{% block content %}
-
-{# ジャンル一覧ページ。グループ構造は constants.GENRE_GROUPS に集約し、ここではループで
-   描画するだけにする（ジャンルの追加はそのファイル1か所で反映）。ユーザーが独自作成した
-   ジャンル（DB に実在するがプリセット外）は blog.py が extra_genres として渡し、末尾の
-   「その他」グループに自動表示する。
-
-   blog.py genre_list() から渡される変数:
-     genre_groups : [(大ジャンル名, 合計件数, [(小ジャンル名, 件数), ...]), ...]
-     extra_genres : [(ジャンル名, 件数), ...]   独自ジャンル（「その他」グループ）
-     extra_total  : 「その他」グループの合計件数
-
-   記事数は名前の横に .genre-count バッジで表示する。件数が 0 のときは
-   {% if 件数 %} が偽になるためバッジ自体を出力しない（＝無ければ表示しない）。 #}
-
-<h1>ジャンル一覧</h1>
-
-<div class="genre-container">
-    {% if genre_groups or extra_genres %}
-        <ul class="genre-list">
-            <li class="genre-item-all">
-                <a href="{{ url_for('blog.index') }}">📁 全て表示</a>
-            </li>
-
-            {# プリセットのグループ（constants.GENRE_GROUPS 由来）。
-               group_total はグループ内の小ジャンル件数の合計。 #}
-            {% for group_name, group_total, group_genres in genre_groups %}
-                <li class="genre-group">
-                    <details>
-                        <summary class="group-title">
-                            <span class="group-title-label">
-                                <span class="group-title-name">{{ group_name }}</span>
-                                {% if group_total %}
-                                    <span class="genre-count" aria-label="記事{{ group_total }}件">{{ group_total }}</span>
-                                {% endif %}
-                            </span>
-                            <span class="arrow">▶</span>
-                        </summary>
-                        <ul class="sub-genre-list">
-                            {% for g, g_count in group_genres %}
-                                <li>
-                                    <a href="{{ url_for('blog.index', genre=g) }}">
-                                        <span class="sub-genre-name">{{ g }}</span>
-                                        {% if g_count %}
-                                            <span class="genre-count" aria-label="記事{{ g_count }}件">{{ g_count }}</span>
-                                        {% endif %}
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    </details>
-                </li>
-            {% endfor %}
-
-            {# ユーザーが独自作成したジャンル（実在分のみ） #}
-            {% if extra_genres %}
-                <li class="genre-group">
-                    <details>
-                        <summary class="group-title">
-                            <span class="group-title-label">
-                                <span class="group-title-name">その他</span>
-                                {% if extra_total %}
-                                    <span class="genre-count" aria-label="記事{{ extra_total }}件">{{ extra_total }}</span>
-                                {% endif %}
-                            </span>
-                            <span class="arrow">▶</span>
-                        </summary>
-                        <ul class="sub-genre-list">
-                            {% for g, g_count in extra_genres %}
-                                <li>
-                                    <a href="{{ url_for('blog.index', genre=g) }}">
-                                        <span class="sub-genre-name">{{ g }}</span>
-                                        {% if g_count %}
-                                            <span class="genre-count" aria-label="記事{{ g_count }}件">{{ g_count }}</span>
-                                        {% endif %}
-                                    </a>
-                                </li>
-                            {% endfor %}
-                        </ul>
-                    </details>
-                </li>
-            {% endif %}
-        </ul>
-    {% else %}
-        <p class="genre-empty-message">まだジャンルが登録されていません。</p>
-    {% endif %}
-</div>
-
-<div class="genre-footer">
-    <a href="{{ url_for('blog.index') }}">一覧画面に戻る</a>
-</div>
 
 {% endblock %}
 </file>
@@ -7667,6 +6087,1919 @@ if __name__ == '__main__':
     )
 
     app.run(debug=debug_mode)
+</file>
+
+<file path="templates/_macros.html">
+{# ============================================================
+   templates/_macros.html — 複数テンプレートで共通化したマクロ集
+   使い方: {% from '_macros.html' import post_card with context %} など。
+   ※ post_card は current_user / csrf_token を参照するため、必ず「with context」付きで import すること。
+   ============================================================ #}
+
+
+{# thumbnail_url : サムネイル画像の URL 文字列だけを返す。
+   優先順位は thumbnail_img → default_thumb → system-default.jpg。
+   URL 文字列を返す部分を post_thumbnail から切り出し、OGP の og:image（絶対 URL が必要）
+   からも使えるようにしたもの。
+   @param external : True で絶対 URL（scheme + host 付き）を返す。og:image では True を指定する。 #}
+
+{% macro thumbnail_url(post, external=False) -%}
+    {%- if post.thumbnail_img -%}
+        {{- url_for('static', filename='img/posts/' + post.thumbnail_img, _external=external) -}}
+    {%- elif post.default_thumb -%}
+        {{- url_for('static', filename='img/thbnails/' + post.default_thumb, _external=external) -}}
+    {%- else -%}
+        {{- url_for('static', filename='img/thbnails/system-default.jpg', _external=external) -}}
+    {%- endif -%}
+{%- endmacro %}
+
+
+{# post_thumbnail : 記事サムネイルを表示する（src の決定は thumbnail_url に委譲）。
+   @param css_class : 付与する class（例 'thumb-img'）
+   @param width/height : <img> の幅・高さ属性（px）。指定すると読み込み前に表示領域を
+     確保でき、レイアウトシフト（CLS）を防ぐ（実サイズは CSS が決め、数値は比率のヒント）。
+     代表値は index/mypage のカードが 260x158、detail の関連記事が 120x85。 #}
+
+{% macro post_thumbnail(post, css_class='', width=none, height=none) %}
+    {#- 表示するサムネイルの src は thumbnail_url マクロで決定する -#}
+    {%- set thumb_src = thumbnail_url(post) -%}
+    <img src="{{ thumb_src }}" alt="{{ post.title }}"{% if css_class %} class="{{ css_class }}"{% endif %}{% if width %} width="{{ width }}"{% endif %}{% if height %} height="{{ height }}"{% endif %} loading="lazy">
+{% endmacro %}
+
+
+{# post_card : 記事一覧用の記事カード（index.html / mypage.html 共通）。
+   編集・削除ボタンは「ログイン中 かつ 自分の記事」のときだけ表示する。
+   ※ current_user / csrf_token を参照するため import 時に「with context」が必要。 #}
+   
+{% macro post_card(post) %}
+<article class="post-card">
+    <div class="post-thumbnail">
+        {# width/height を明示してレイアウトシフトを防ぐ（カードは 260x158） #}
+        {{ post_thumbnail(post, 'thumb-img', width=260, height=158) }}
+    </div>
+
+    <div class="post-content">
+        <div class="post-header-meta">
+            <span class="badge-genre">📂 {{ post.genre if post.genre else '未分類' }}</span>
+            {% if not post.is_published %}
+                <span class="badge-private">🔒 非公開</span>
+            {% endif %}
+        </div>
+
+        <h2 class="post-title">
+            <a href="{{ url_for('blog.detail', id=post.id) }}">{{ post.title }}</a>
+        </h2>
+
+        {# ハッシュタグバッジ #}
+        {% if post.hashtags %}
+            <div class="post-hashtags">
+                {% for tag in post.hashtags %}
+                    <a href="{{ url_for('blog.index', genre=post.genre, hashtag=tag.name) }}" class="hashtag-badge">
+                        #{{ tag.name }}
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        <p class="post-date">
+            🕒 投稿: {{ post.created_at.strftime('%Y年%m月%d日') }}
+            {% if post.updated_at %}
+                <span class="updated-date">（更新: {{ post.updated_at.strftime('%Y年%m月%d日') }}）</span>
+            {% endif %}
+        </p>
+
+        {% if current_user.is_authenticated and post.user_id == current_user.id %}
+            <div class="post-actions">
+                <a href="{{ url_for('admin.update', id=post.id) }}" role="button" class="btn-edit">編集</a>
+                <form action="{{ url_for('admin.delete', id=post.id) }}" method="POST" onsubmit="return confirm('本当にこの投稿を削除しますか？');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-delete">削除</button>
+                </form>
+            </div>
+        {% endif %}
+    </div>
+</article>
+{% endmacro %}
+</file>
+
+<file path="templates/about.html">
+{% extends "base.html" %}
+
+{# ページタイトル: 管理者名を反映する。 #}
+{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="info-page-container">
+    <div class="info-page-header">
+        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
+           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
+        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
+             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
+        <h1 class="info-page-title">
+            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
+        </h1>
+    </div>
+
+    <div class="info-page-body">
+        <section class="info-section">
+            <h2 class="info-section-title">👤 自己紹介</h2>
+            <p>
+                はじめまして!「MITO Blog」管理者の MITO です。<br>
+                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
+                最近はAIを活用したWebアプリ開発に挑戦中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">💡 興味・関心</h2>
+            <p>
+                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関連する知識や技術習得のため、
+                AIの活用法をはじめ、フロントエンドデザイン、セキュリティ設計、機械学習について勉強中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">📝 このブログについて</h2>
+            <p>
+                このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
+                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
+            </p>
+        </section>
+    </div>
+
+    <div class="info-page-footer">
+        <a href="/" class="info-back-btn">← トップに戻る</a>
+    </div>
+</div>
+
+{% endblock %}
+</file>
+
+<file path="templates/login.html">
+{% extends "base.html" %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/auth.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="auth-container">
+    <h2>管理者画面</h2>
+
+    <form action="{{ url_for('auth.secret_login') }}" method="post" class="login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+            <label for="">ユーザー名</label>
+            <input type="password" name="username" autocomplete="username" required>
+        </div>
+
+        <div class="form-group">
+            <label for="">パスワード</label>
+            <input type="password" name="password" autocomplete="current-password" required>
+        </div>
+
+        <div class="form-button">
+            <input type="submit" value="ログイン" class="submit-btn">
+        </div>
+
+    </form>
+</div>
+{% endblock %}
+</file>
+
+<file path="templates/mypage.html">
+{% extends "base.html" %}
+{% from '_macros.html' import post_card with context %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。
+   記事カードのデザインは index.css を共用し、マイページ固有の装飾は mypage.css。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/index.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/mypage.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{# マイページ。投稿一覧は index と同じサーバーサイドページネーション（paginate）で、
+   posts は現在ページ分（最大 POSTS_PER_PAGE 件）のみ。ページ送りは index.html と同じ
+   ページ番号ナビを使う。総投稿数は total_count（全件数）で表示する。 #}
+
+
+<div class="mypage-container">
+
+    <div class="profile-header">
+        <h2 class="profile-title">
+            👤 {% if current_user.nickname %}{{ current_user.nickname }}{% endif %} さんのマイページ
+        </h2>
+
+        {# 総投稿数はページ分ではなく全件数（total_count）を表示する #}
+        <p class="profile-post-count">
+            これまでの総投稿数: <strong>{{ total_count }}</strong> 件
+        </p>
+
+        <div class="nickname-form-wrapper">
+            <form method="POST" action="{{ url_for('admin.mypage') }}" class="nickname-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <label for="nickname">ニックネーム変更:</label>
+                <input type="text" name="nickname" id="nickname"
+                    class="nickname-input"
+                    placeholder="新しいニックネーム"
+                    maxlength="50">
+                <button type="submit" class="nickname-submit-btn">変更する</button>
+            </form>
+        </div>
+    </div>
+
+    <h3 class="section-title-genre">📂 あなたの作成・使用したジャンル</h3>
+    <div class="user-genre-list">
+        {% if user_genres %}
+            <ul class="genre-tags">
+                {% for genre_item in user_genres %}
+                <li class="genre-tag-item">
+                    <a href="{{ url_for('blog.index', genre=genre_item) }}" class="genre-tag-link">{{ genre_item }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="genre-empty-note">登録されたジャンルはありません。</p>
+        {% endif %}
+    </div>
+
+    <h3 class="section-title-posts">📝 投稿一覧</h3>
+
+    {# ページ送りのジャンプ先の目印（ヘッダーに隠れないよう scroll-margin-top を mypage.css で確保） #}
+    <div id="mypage-articles-anchor"></div>
+
+    {# 記事カードは _macros.html の post_card マクロで描画（index.html と共通） #}
+    {% for post in posts %}
+        {{ post_card(post) }}
+    {% else %}
+        <p class="empty-message">まだ投稿がありません。<br><a href="{{ url_for('admin.create') }}">最初の記事を書いてみましょう</a></p>
+    {% endfor %}
+
+    {# ページ送り。index.html と同じデザイン（index.css の .index-pagination / .page-btn 系）を流用。
+       リンク先は admin.mypage。#mypage-articles-anchor で遷移後に投稿一覧の先頭へスクロールする。 #}
+    {% if pagination.pages > 1 %}
+        <nav class="index-pagination" aria-label="投稿一覧のページ送り">
+
+            {# --- 前へ --- #}
+            {% if pagination.has_prev %}
+                <a href="{{ url_for('admin.mypage', page=pagination.prev_num, _anchor='mypage-articles-anchor') }}"
+                   class="page-btn page-btn-arrow" aria-label="前のページ" rel="prev">‹</a>
+            {% else %}
+                <span class="page-btn page-btn-arrow page-btn-disabled" aria-hidden="true">‹</span>
+            {% endif %}
+
+            {# --- ページ番号（前後2ページ + 端を表示、間は … で省略） --- #}
+            {% for p in pagination.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+                {% if p %}
+                    {% if p == pagination.page %}
+                        <span class="page-btn active" aria-current="page">{{ p }}</span>
+                    {% else %}
+                        <a href="{{ url_for('admin.mypage', page=p, _anchor='mypage-articles-anchor') }}"
+                           class="page-btn">{{ p }}</a>
+                    {% endif %}
+                {% else %}
+                    <span class="page-ellipsis" aria-hidden="true">…</span>
+                {% endif %}
+            {% endfor %}
+
+            {# --- 次へ --- #}
+            {% if pagination.has_next %}
+                <a href="{{ url_for('admin.mypage', page=pagination.next_num, _anchor='mypage-articles-anchor') }}"
+                   class="page-btn page-btn-arrow" aria-label="次のページ" rel="next">›</a>
+            {% else %}
+                <span class="page-btn page-btn-arrow page-btn-disabled" aria-hidden="true">›</span>
+            {% endif %}
+
+        </nav>
+    {% endif %}
+
+</div>
+
+{% endblock %}
+</file>
+
+<file path="templates/search_area.html">
+{# templates/search_area.html — index ページ専用の検索エリア（部分テンプレート）。
+   使い方: {% include 'search_area.html' %}
+   依存する変数（index ビューから渡される）:
+     selected_genre : 現在選択中のジャンル名（str | None）
+     search_word    : 現在のキーワード（str | None）
+     genre_list_all : 選択肢として表示するジャンル名リスト（list[str]）
+#}
+
+<section class="index-search-area" aria-label="記事検索">
+    <p class="index-search-title">📖 記事を探す</p>
+
+    <form action="{{ url_for('blog.index') }}" method="GET" class="index-search-form" id="indexSearchForm">
+
+        {# ジャンル選択 #}
+        <div class="index-search-field index-search-genre">
+            <label for="indexGenreSelect" class="index-search-label">ジャンル</label>
+            <div class="index-search-select-wrap">
+                <select name="genre"
+                        id="indexGenreSelect"
+                        class="index-search-select"
+                        aria-label="ジャンルを選択">
+                    <option value="">すべてのジャンル</option>
+                    {% for g in genre_list_all %}
+                        <option value="{{ g }}" {% if selected_genre == g %}selected{% endif %}>
+                            {{ g }}
+                        </option>
+                    {% endfor %}
+                </select>
+                {# カスタム矢印アイコン #}
+                <svg class="index-search-select-arrow" viewBox="0 0 16 16" fill="none"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8"
+                          stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+        </div>
+
+        {# キーワード入力 #}
+        <div class="index-search-field index-search-keyword">
+            <label for="indexSearchInput" class="index-search-label">キーワード</label>
+            <div class="index-search-input-wrap">
+                <svg class="index-search-input-icon" viewBox="0 0 24 24" fill="none"
+                     xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5
+                             16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16
+                             c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"
+                          fill="currentColor"/>
+                </svg>
+                <input type="text"
+                       name="search"
+                       id="indexSearchInput"
+                       class="index-search-input"
+                       value="{{ search_word if search_word else '' }}"
+                       placeholder="タイトル・タグで検索…"
+                       autocomplete="off"
+                       aria-label="キーワードを入力">
+                {# 入力クリアボタン（JS で表示切替） #}
+                <button type="button"
+                        class="index-search-clear"
+                        id="indexSearchClear"
+                        aria-label="キーワードをクリア">✕</button>
+            </div>
+        </div>
+
+        {# 検索ボタン #}
+        <div class="index-search-field index-search-action">
+            {# label のスペースを合わせて縦位置を揃える（PCのみ） #}
+            <span class="index-search-label index-search-label-spacer" aria-hidden="true"></span>
+            <button type="submit" class="index-search-btn">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
+                     width="17" height="17" aria-hidden="true">
+                    <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5
+                             16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16
+                             c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5z"
+                          fill="currentColor"/>
+                </svg>
+                検索する
+            </button>
+            {% if search_word or selected_genre %}
+                <a href="{{ url_for('blog.index') }}" class="index-search-reset">
+                    絞り込みを解除
+                </a>
+            {% endif %}
+        </div>
+
+    </form>
+</section>
+
+<script>
+/* ============================================================
+   index 検索エリア：クリアボタンの表示制御
+   ============================================================ */
+(function () {
+    var input   = document.getElementById('indexSearchInput');
+    var clearBtn = document.getElementById('indexSearchClear');
+    if (!input || !clearBtn) return;
+
+    function updateClear() {
+        clearBtn.style.display = input.value.length > 0 ? 'flex' : 'none';
+    }
+
+    input.addEventListener('input', updateClear);
+    clearBtn.addEventListener('click', function () {
+        input.value = '';
+        input.focus();
+        updateClear();
+    });
+
+    /* ページロード時に既存値があればボタンを表示 */
+    updateClear();
+})();
+</script>
+</file>
+
+<file path="templates/stats.html">
+{# templates/partials/stats.html #}
+<section class="stats-section">
+    <div class="stats-card">
+        <span class="stats-number">{{ stats.post_count }}</span>
+        <span class="stats-label">総投稿数</span>
+    </div>
+    <div class="stats-card">
+        <span class="stats-number">{{ stats.hashtag_count }}</span>
+        <span class="stats-label">ハッシュタグ数</span>
+    </div>
+    <div class="stats-card">
+        <span class="stats-number">{{ stats.last_updated }}</span>
+        <span class="stats-label">最終更新日</span>
+    </div>
+</section>
+</file>
+
+<file path="rendering.py">
+# ======================================================================
+# rendering.py — 記事本文（Markdown + 独自タグ）→ HTML 変換の共通モジュール
+# ======================================================================
+# 本文（Markdown + [imgN] / [map:] / [youtube:] / [link:] タグ）を HTML に変換する。
+# 投稿・編集時に render_post_body() を呼び、結果を Post.body_html / toc_html に保存し、
+# 詳細表示は保存済み HTML をそのまま出力する（閲覧ごとの再変換は発生しない）。
+# 入力は body / img_name / img_captions のみで、リクエストやログイン状態に依存しない。
+# ======================================================================
+
+import re
+import markdown
+from urllib.parse import quote, urlparse  # 地図 URL のエンコード・リンクのドメイン抽出に使用
+from markupsafe import escape             # HTML 直組み立て時のエスケープに使用
+
+
+# RENDER_VERSION — レンダラのバージョン（キャッシュ無効化用）。
+# body_html / toc_html はキャッシュされるため、出力 HTML を変更したら必ず +1 する。
+# 各記事は生成時のバージョンを Post.render_version に持ち、detail() が
+#     post.body_html is None or post.render_version != RENDER_VERSION
+# で不一致を判定して再生成・保存する。一括再生成は `flask rerender-posts`（--all で全件）。
+#
+# 履歴: 1=初版 / 2=YouTubeサムネ高解像度化 / 3=[link:]対応 / 4=リンクカード2カラム化
+RENDER_VERSION = 4
+
+
+def render_post_body(body: str, img_name: str | None = None,
+                     img_captions: str | None = None) -> tuple[str, str | None]:
+    """記事本文（Markdown + 独自タグ）を HTML へ変換し (本文HTML, 目次HTML) を返す。
+
+    toc_html は冒頭に表示する目次 HTML。本文中に [toc] マーカーがある場合は
+    その位置へ展開済みのため None を返す。出力を変更したら RENDER_VERSION を +1 すること。
+    """
+    # STEP 1. 本文の前処理（連続空行の展開）
+    body_content   = body or ''
+    has_toc_marker = '[toc]' in body_content
+    body_content   = _expand_blank_lines(body_content)
+
+    # STEP 2. Markdown → HTML 変換
+    md = markdown.Markdown(
+        extensions=['toc', 'nl2br'],
+        extension_configs={'toc': {'toc_depth': '2-3', 'marker': '[toc]'}}
+    )
+    display_body = md.convert(body_content)
+
+    # STEP 3. 目次: [toc] があれば変換時に展開済みなので None、なければ冒頭用の目次 HTML
+    toc_html = None if has_toc_marker else md.toc
+
+    # STEP 4. 画像タグの埋め込み（[imgN] → <img> / <figure>）。
+    # キャプションは | safe で出力される HTML に直接連結されるため escape() で無害化する。
+    if img_name:
+        images   = img_name.split(',')
+        captions = img_captions.split('\t') if img_captions else []
+
+        for index, img_file in enumerate(images):
+            img_file    = re.sub(r'[/\\]', '', img_file.strip())
+            raw_caption = captions[index].strip() if index < len(captions) else ''
+            caption     = escape(raw_caption)  # HTML 特殊文字を無害化
+
+            if caption:
+                # キャプションあり → <figure> + <figcaption>
+                img_tag = (
+                    f'<figure class="post-figure">'
+                    f'<img src="/static/img/posts/{img_file}" alt="{caption}" style="max-width:100%; height:auto;">'
+                    f'<figcaption class="post-figcaption">{caption}</figcaption>'
+                    f'</figure>'
+                )
+            else:
+                # キャプションなし → 中央寄せの <img> のみ
+                img_tag = (
+                    f'<span style="display:block; text-align:center; margin: 15px 0;">'
+                    f'<img src="/static/img/posts/{img_file}" style="max-width:100%; height:auto;">'
+                    f'</span>'
+                )
+
+            display_body = display_body.replace(f'[img{index+1}]', img_tag)
+
+    # STEP 5. 未使用の [imgN] タグを除去
+    display_body = re.sub(r'<p>\[img\d+\]</p>\n?', '', display_body)
+    display_body = re.sub(r'\[img\d+\]', '', display_body)
+
+    # STEP 6. [map:場所名] → Google Maps iframe
+    display_body = re.sub(r'\[map:([^\]]+)\]', _replace_map, display_body)
+
+    # STEP 7. [youtube:] → ファサード埋め込み
+    display_body = re.sub(
+        r'(?:<p>)?\[youtube:([^\]]+)\](?:</p>)?',
+        _replace_youtube,
+        display_body
+    )
+
+    # STEP 8. [link:URL|タイトル|説明] → リンクカード。
+    # 単独行のタグは Markdown が <p>...</p> で囲むため、その <p> ごと差し替える。
+    display_body = re.sub(
+        r'(?:<p>)?\[link:([^\]]+)\](?:</p>)?',
+        _replace_link,
+        display_body
+    )
+
+    return display_body, toc_html
+
+
+# ======================================================================
+# 内部ヘルパー関数群
+# ======================================================================
+
+def _is_structural_line(s: str) -> bool:
+    """空行展開の対象外にすべき「構造行」かを判定する。
+
+    構造行 = 見出し（#）・コードブロック（```）・目次マーカー（[toc]）。
+    これらの前後の空行は Markdown 上の意味を持つため <br> に置き換えてはいけない。
+    """
+    stripped = s.strip()
+    return (
+        stripped.startswith('#') or
+        stripped.startswith('```') or
+        stripped == '[toc]'
+    )
+
+
+def _expand_blank_lines(text: str) -> str:
+    """本文中の「2行以上の連続空行」を <br> に展開して意図的な行間を保持する。
+
+    通常の Markdown は連続空行を段落区切り1つに潰すため、連続空行の2行目以降を
+    <br> に置き換える。ただし前後が構造行、または空行1行だけの場合はそのまま維持する。
+    """
+    lines  = text.split('\n')
+    result = []
+    i      = 0
+
+    while i < len(lines):
+        line = lines[i]
+
+        if line.strip() == '':
+            blank_count = 0
+            while i < len(lines) and lines[i].strip() == '':
+                blank_count += 1
+                i += 1
+
+            prev_line = result[-1] if result else ''
+            next_line = lines[i] if i < len(lines) else ''
+
+            if (_is_structural_line(prev_line) or
+                    _is_structural_line(next_line) or
+                    blank_count == 1):
+                result.extend([''] * blank_count)
+            else:
+                result.append('')
+                result.extend(['<br>'] * (blank_count - 1))
+        else:
+            result.append(line)
+            i += 1
+
+    return '\n'.join(result)
+
+
+def _replace_map(m: re.Match) -> str:
+    """[map:場所名] を Google Maps の iframe 埋め込みに変換する。
+
+    表示用の場所名は escape()、src の URL は quote() と用途別にエンコードし、
+    属性値の突き破りやクエリパラメータ注入を防ぐ。
+    """
+    place = m.group(1).strip()
+
+    place_label = escape(place)          # HTML 出力用（ラベル）
+    encoded     = quote(place, safe='')  # URL クエリ用
+
+    return (
+        f'<div class="post-map-wrapper">'
+        f'<div class="post-map-label">📍 {place_label}</div>'
+        f'<iframe class="post-map-iframe"'
+        f' src="https://maps.google.com/maps?q={encoded}&output=embed&hl=ja"'
+        f' loading="lazy" allowfullscreen></iframe>'
+        f'</div>'
+    )
+
+
+def _extract_youtube_id(raw: str) -> str | None:
+    """YouTube の URL / 動画ID文字列から11文字の動画IDを抽出する（無ければ None）。
+
+    通常URL / 短縮URL / ショート / 埋め込みURL / 動画ID単体に対応。
+    ※ static/js/editor.js の extractYoutubeId() と同じ判定ロジック。片方を変えたら両方合わせること。
+    """
+    raw = raw.strip()
+
+    m = re.search(r'[?&]v=([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.search(r'youtu\.be/([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.search(r'/shorts/([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.search(r'/embed/([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.fullmatch(r'[A-Za-z0-9_-]{11}', raw)
+    if m:
+        return raw
+
+    return None
+
+
+def _replace_youtube(m: re.Match) -> str:
+    """[youtube:URL] をファサード形式の埋め込みに変換する。
+
+    ファサード形式 = 最初はサムネイル + 再生ボタンだけを表示し、クリック時に
+    初めて iframe を生成する軽量方式（iframe 生成は detail.html の ytPlay()）。
+
+    サムネイルはまず高画質の maxresdefault.jpg を読み込み、存在しない場合は
+    detail.html の ytThumbFallback() が data-fallback の hqdefault.jpg に差し替える。
+    動画IDを認識できない場合のエラー表示内のユーザー入力は escape() で無害化する。
+    """
+    raw      = m.group(1)
+    video_id = _extract_youtube_id(raw)
+
+    if not video_id:
+        return f'<p style="color:#c0392b;">[youtube: 動画IDを認識できませんでした → {escape(raw)}]</p>'
+
+    thumb_url    = f'https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg'  # 高画質（優先）
+    fallback_url = f'https://i.ytimg.com/vi/{video_id}/hqdefault.jpg'      # 代替（必ず存在する）
+    embed_url    = f'https://www.youtube.com/embed/{video_id}?autoplay=1'
+
+    return (
+        f'<div class="post-youtube-wrapper" data-embed-url="{embed_url}">'
+        f'  <div class="post-youtube-facade" onclick="ytPlay(this)">'
+        f'    <img class="post-youtube-thumb"'
+        f'         src="{thumb_url}"'
+        f'         data-fallback="{fallback_url}"'
+        f'         onerror="ytThumbFallback(this)"'
+        f'         onload="ytThumbFallback(this, true)"'
+        f'         alt="YouTube動画のサムネイル"'
+        f'         loading="lazy"'
+        f'         decoding="async">'
+        f'    <button class="post-youtube-play-btn" aria-label="動画を再生">'
+        f'      <svg viewBox="0 0 68 48" width="68" height="48">'
+        f'        <path class="yt-btn-bg" d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.8.3 34 .3 34 .3S12.2.3 7.5 1.7a8.5 8.5 0 0 0-6 6C.1 11.4 0 24 0 24s.1 12.6 1.5 16.3a8.5 8.5 0 0 0 6 6C12.2 47.7 34 47.7 34 47.7s21.8 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 36.6 68 24 68 24s-.1-12.6-1.5-16.3z"/>'
+        f'        <path class="yt-btn-icon" d="M45 24 27 14v20"/>'
+        f'      </svg>'
+        f'    </button>'
+        f'  </div>'
+        f'</div>'
+    )
+
+
+def _derive_domain(url: str) -> str:
+    """URL から表示用ドメイン名を取り出す（先頭の 'www.' は省く。解析失敗時は空文字）。
+
+    例: https://www.example.com/path?q=1 → example.com
+    """
+    try:
+        netloc = urlparse(url).netloc
+    except ValueError:
+        return ''
+    if netloc.lower().startswith('www.'):
+        netloc = netloc[4:]
+    return netloc
+
+
+def _unescape_md(s: str) -> str:
+    """Markdown が付けた実体参照を生の文字へ戻し、再 escape() 時の二重エスケープを防ぐ。
+
+    _replace_link() は Markdown 変換「後」の HTML に働くため、タグの中身は既に
+    & < > が &amp; &lt; &gt; 化されている。戻さず再 escape() すると URL のクエリ
+    （?a=1&b=2）が壊れる。&amp; は誤復元（&amp;lt; → <）を避けるため最後に戻す。
+    """
+    return (
+        s.replace('&lt;', '<')
+         .replace('&gt;', '>')
+         .replace('&quot;', '"')
+         .replace('&#34;', '"')
+         .replace('&#39;', "'")
+         .replace('&amp;', '&')
+    )
+
+
+def _replace_link(m: re.Match) -> str:
+    """[link:URL|タイトル|説明] を外部サイトへのリンクカードに変換する。
+
+    中身は「|」区切りで最大3フィールド（URL必須 / タイトル任意=省略時ドメイン名 / 説明任意）。
+    安全対策:
+      ・URL は http/https スキームのみ許可（javascript: 等は弾く）。
+      ・href / タイトル / 説明 / ドメインは escape() で無害化してから埋め込む。
+      ・外部リンクに target="_blank" rel="noopener noreferrer nofollow" を付与。
+      ・ファビコンは閲覧者側で読み込み、取得失敗時は onerror で非表示にする。
+    """
+    # Markdown が付けた実体参照を戻してから扱う（下で escape() し直すため）
+    raw = _unescape_md(m.group(1))
+
+    # 「|」で URL / タイトル / 説明 に分割（説明に | が含まれても安全なよう maxsplit=2）
+    parts = raw.split('|', 2)
+    url   = parts[0].strip()
+    title = parts[1].strip() if len(parts) > 1 else ''
+    desc  = parts[2].strip() if len(parts) > 2 else ''
+
+    # スキーム検証（http/https のみ許可）
+    if not re.match(r'^https?://', url, re.IGNORECASE):
+        return f'<p style="color:#c0392b;">[link: 正しい URL ではありません（http:// か https:// で始めてください）→ {escape(url)}]</p>'
+
+    domain        = _derive_domain(url)
+    display_title = title if title else domain   # タイトル省略時はドメイン名を見出しにする
+
+    url_attr    = escape(url)
+    title_html  = escape(display_title)
+    domain_html = escape(domain)
+    # 右側に大きく表示するため、高解像度（sz=128）でファビコンを要求する。
+    favicon_url = f'https://www.google.com/s2/favicons?domain={quote(domain, safe="")}&sz=128'
+
+    # 説明文（任意）
+    desc_html = f'<span class="post-link-card-desc">{escape(desc)}</span>' if desc else ''
+
+    # 左: body（タイトル・説明・ドメイン）、右: thumb（ファビコン）を flex で横並びにする。
+    # ファビコン取得失敗時は右パネルごと非表示にしてテキストだけのカードにフォールバックする。
+    return (
+        f'<a class="post-link-card" href="{url_attr}" target="_blank" rel="noopener noreferrer nofollow">'
+        f'<span class="post-link-card-body">'
+        f'<span class="post-link-card-title">{title_html}</span>'
+        f'{desc_html}'
+        f'<span class="post-link-card-domain">{domain_html}</span>'
+        f'</span>'
+        f'<span class="post-link-card-thumb">'
+        f'<img class="post-link-card-favicon" src="{favicon_url}" alt="" loading="lazy"'
+        f' onerror="this.closest(\'.post-link-card-thumb\').style.display=\'none\'">'
+        f'</span>'
+        f'</a>'
+    )
+</file>
+
+<file path="templates/genre.html">
+{% extends "base.html" %}
+
+{# ページタイトル #}
+{% block title %}ジャンル一覧｜MITO Blog{% endblock %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/genre.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{# ジャンル一覧ページ。グループ構造は constants.GENRE_GROUPS に集約し、ここではループで
+   描画するだけにする（ジャンルの追加はそのファイル1か所で反映）。ユーザーが独自作成した
+   ジャンル（DB に実在するがプリセット外）は blog.py が extra_genres として渡し、末尾の
+   「その他」グループに自動表示する。
+
+   blog.py genre_list() から渡される変数:
+     genre_groups : [(大ジャンル名, 合計件数, [(小ジャンル名, 件数), ...]), ...]
+     extra_genres : [(ジャンル名, 件数), ...]   独自ジャンル（「その他」グループ）
+     extra_total  : 「その他」グループの合計件数
+
+   記事数は名前の横に .genre-count バッジで表示する。件数が 0 のときは
+   {% if 件数 %} が偽になるためバッジ自体を出力しない（＝無ければ表示しない）。 #}
+
+<h1>ジャンル一覧</h1>
+
+<div class="genre-container">
+    {% if genre_groups or extra_genres %}
+        <ul class="genre-list">
+            <li class="genre-item-all">
+                <a href="{{ url_for('blog.index') }}">📁 全て表示</a>
+            </li>
+
+            {# プリセットのグループ（constants.GENRE_GROUPS 由来）。
+               group_total はグループ内の小ジャンル件数の合計。 #}
+            {% for group_name, group_total, group_genres in genre_groups %}
+                <li class="genre-group">
+                    <details>
+                        <summary class="group-title">
+                            <span class="group-title-label">
+                                <span class="group-title-name">{{ group_name }}</span>
+                                {% if group_total %}
+                                    <span class="genre-count" aria-label="記事{{ group_total }}件">{{ group_total }}</span>
+                                {% endif %}
+                            </span>
+                            <span class="arrow">▶</span>
+                        </summary>
+                        <ul class="sub-genre-list">
+                            {% for g, g_count in group_genres %}
+                                <li>
+                                    <a href="{{ url_for('blog.index', genre=g) }}">
+                                        <span class="sub-genre-name">{{ g }}</span>
+                                        {% if g_count %}
+                                            <span class="genre-count" aria-label="記事{{ g_count }}件">{{ g_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                </li>
+            {% endfor %}
+
+            {# ユーザーが独自作成したジャンル（実在分のみ） #}
+            {% if extra_genres %}
+                <li class="genre-group">
+                    <details>
+                        <summary class="group-title">
+                            <span class="group-title-label">
+                                <span class="group-title-name">その他</span>
+                                {% if extra_total %}
+                                    <span class="genre-count" aria-label="記事{{ extra_total }}件">{{ extra_total }}</span>
+                                {% endif %}
+                            </span>
+                            <span class="arrow">▶</span>
+                        </summary>
+                        <ul class="sub-genre-list">
+                            {% for g, g_count in extra_genres %}
+                                <li>
+                                    <a href="{{ url_for('blog.index', genre=g) }}">
+                                        <span class="sub-genre-name">{{ g }}</span>
+                                        {% if g_count %}
+                                            <span class="genre-count" aria-label="記事{{ g_count }}件">{{ g_count }}</span>
+                                        {% endif %}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                </li>
+            {% endif %}
+        </ul>
+    {% else %}
+        <p class="genre-empty-message">まだジャンルが登録されていません。</p>
+    {% endif %}
+</div>
+
+<div class="genre-footer">
+    <a href="{{ url_for('blog.index') }}">一覧画面に戻る</a>
+</div>
+
+{% endblock %}
+</file>
+
+<file path="static/css/auth.css">
+/* static/css/auth.css — login.html（管理者ログインページ）専用スタイル */
+
+
+/* カード全体（フォームを囲む枠） */
+.auth-container {
+    max-width: 400px;
+    margin: 72px auto 60px;
+    padding: 40px 40px 36px;
+    background-color: #ffffff;
+    border-radius: 0 12px 12px 0;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+/* 見出し「管理者画面」 */
+h2 {
+    text-align: center;
+    color: #0c1f35;
+    margin: 0 0 20px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* フォームグループ（ユーザー名／パスワード欄の間隔） */
+.form-group {
+    margin-bottom: 20px;
+}
+
+/* 各入力欄のラベル（「ユーザー名」「パスワード」） */
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #0369a1;
+    letter-spacing: 0.03em;
+}
+
+/* ユーザー名・パスワードの入力欄 */
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 16px;
+    outline: none;
+    background: #f0f9ff;
+    color: #0c1f35;
+    transition: border-color 0.18s, background 0.18s;
+    font-family: inherit;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus {
+    border-color: #0ea5e9;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+/* 「ログイン」送信ボタン */
+.submit-btn {
+    width: 100%;
+    padding: 12px;
+    background-color: #0ea5e9;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: background-color 0.18s;
+    font-family: inherit;
+}
+
+.submit-btn:hover {
+    background-color: #0369a1;
+}
+
+/* カード下部の補足リンク用の予備クラス（現在テンプレート未使用） */
+.footer-link {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13px;
+    color: #0369a1;
+}
+
+/* レスポンシブ（スマホ） */
+@media (max-width: 767px) {
+    .auth-container {
+        margin: 24px 16px;
+        padding: 28px 22px;
+        border-radius: 0 10px 10px 0;
+    }
+    h2 { font-size: 18px; margin-bottom: 20px; }
+    .form-group { margin-bottom: 16px; }
+    .submit-btn { padding: 14px; font-size: 15px; }
+}
+</file>
+
+<file path="static/css/error.css">
+/* ============================================================
+   error.css — 404.html / 500.html（カスタムエラーページ）専用
+   大きなステータス番号と中央寄せのみを担当。カード枠・戻るボタンは共通の
+   .info-page-*（top_sections.css）を流用。ダークモード対応は末尾ブロック。
+   ============================================================ */
+
+/* カード内を中央寄せにする（.info-page-body に付与） */
+.error-page-body {
+    text-align: center;
+}
+
+/* 大きなステータス番号（404 / 500） */
+.error-code {
+    font-size: 64px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: #0ea5e9;
+    margin: 4px 0 10px;
+}
+
+/* 見出し（「ページが見つかりません」等） */
+.error-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0c1f35;
+    margin: 0 0 16px;
+    letter-spacing: -0.01em;
+}
+
+/* 説明文 */
+.error-message {
+    font-size: 15px;
+    color: #2a4a5e;
+    line-height: 1.85;
+    margin: 0 0 28px;
+    font-weight: 500;
+}
+
+/* 戻るボタン群の上余白 */
+.error-actions {
+    margin-top: 8px;
+}
+
+/* ------------------------------------------------------------
+   ダークモード対応（このファイル内で完結）
+   ------------------------------------------------------------
+   dark-mode.css が html[data-theme="dark"] に定義する --dk-* 変数を参照する。
+   error.css は base.html で dark-mode.css より後に読み込まれるため、
+   ここでの上書きが有効になる。
+   ------------------------------------------------------------ */
+html[data-theme="dark"] .error-code {
+    color: var(--dk-accent);
+}
+html[data-theme="dark"] .error-title {
+    color: var(--dk-text);
+}
+html[data-theme="dark"] .error-message {
+    color: var(--dk-text-body);
+}
+
+/* レスポンシブ（スマホ） */
+@media (max-width: 600px) {
+    .error-code  { font-size: 52px; }
+    .error-title { font-size: 17px; }
+    .error-message { font-size: 14px; }
+}
+</file>
+
+<file path="static/css/hashtag.css">
+/* ============================================================
+   hashtag.css — 全ページ共通（base.html で読み込み）のハッシュタグ UI
+   タグバッジ（index/mypage/detail）・絞り込みバー・タグ入力欄（create/update）。
+   ============================================================ */
+
+/* 【共通】ハッシュタグバッジ本体（記事カード・記事詳細で表示するタグ） */
+.hashtag-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0369a1;
+    background-color: #dbeafe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    text-decoration: none;
+    transition: background-color 0.15s, border-color 0.15s;
+    white-space: nowrap;
+}
+
+.hashtag-badge:hover {
+    background-color: #bae6fd;
+    border-color: #0ea5e9;
+    color: #0c1f35;
+    text-decoration: none;
+}
+
+/* 【index.html / mypage.html】記事カード内のタグ一覧の並び方 */
+.post-hashtags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 8px;
+}
+
+/* 【detail.html】記事詳細メタ情報内のタグ一覧の並び方 */
+.detail-hashtags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+/* ============================================================
+   【index.html】ハッシュタグ絞り込みバー（ジャンル選択中のみ表示）
+   ============================================================ */
+.hashtag-filter-bar {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 4px solid #0ea5e9;
+    border-radius: 0 10px 10px 0;
+    padding: 14px 18px;
+    margin-bottom: 35px;
+    box-shadow: 0 2px 10px rgba(14, 165, 233, 0.08);
+}
+
+.hashtag-filter-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0369a1;
+    white-space: nowrap;
+    padding-top: 2px;
+    flex-shrink: 0;
+}
+
+.hashtag-filter-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+/* 絞り込みバー内の各タグボタン */
+.hashtag-filter-badge {
+    display: inline-block;
+    padding: 4px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #0369a1;
+    background-color: #dbeafe;
+    border: 1px solid #38bdf8;
+    border-radius: 20px;
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.hashtag-filter-badge:hover {
+    background-color: #bae6fd;
+    border-color: #0ea5e9;
+    color: #0c1f35;
+    text-decoration: none;
+}
+
+/* 現在選択中のタグ（塗りつぶし強調） */
+.hashtag-filter-badge.active {
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #fff;
+}
+
+.hashtag-filter-badge.active:hover {
+    background-color: #0369a1;
+    border-color: #0369a1;
+    color: #fff;
+}
+
+/* 「✕ タグ解除」ボタン */
+.hashtag-filter-clear {
+    display: inline-block;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #c0392b;
+    background-color: #fff;
+    border: 1px solid #f5b7b1;
+    border-radius: 20px;
+    text-decoration: none;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.hashtag-filter-clear:hover {
+    background-color: #fff0ee;
+    border-color: #e74c3c;
+    color: #a93226;
+    text-decoration: none;
+}
+
+/* ============================================================
+   【create.html / update.html】ハッシュタグ入力エリア
+   ============================================================ */
+.hashtag-input-wrapper {
+    display: flex;
+    align-items: center;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
+    padding: 8px 14px;
+    background: #f0f9ff;
+    margin-bottom: 10px;
+    transition: border-color 0.18s, background 0.18s;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.hashtag-input-wrapper:focus-within {
+    border-color: #0ea5e9;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+/* 入力欄先頭に固定表示される「#」記号 */
+.hashtag-prefix {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0ea5e9;
+    margin-right: 6px;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.hashtag-text-input {
+    flex: 1;
+    border: none !important;
+    outline: none !important;
+    background: transparent !important;
+    font-size: 15px;
+    color: #0c1f35;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    min-width: 0;
+    font-family: inherit;
+}
+
+/* 入力内容からリアルタイム生成されるタグプレビューの並び */
+.hashtag-preview-area {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 28px;
+    margin-bottom: 22px;
+}
+
+/* プレビュー用タグバッジ（ポップアニメーション付き） */
+.hashtag-badge-preview {
+    display: inline-block;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #0369a1;
+    background-color: #dbeafe;
+    border: 1px solid #38bdf8;
+    border-radius: 20px;
+    animation: badgePop 0.15s ease;
+}
+
+@keyframes badgePop {
+    from { transform: scale(0.85); opacity: 0.6; }
+    to   { transform: scale(1);    opacity: 1; }
+}
+
+/* 【共通】レスポンシブ（スマホ） */
+@media (max-width: 767px) {
+    .hashtag-filter-bar {
+        flex-direction: column;
+        gap: 8px;
+        padding: 12px 14px;
+        margin-bottom: 18px;
+    }
+    .hashtag-filter-list { gap: 6px; }
+    .hashtag-filter-badge, .hashtag-filter-clear { font-size: 12px; padding: 5px 12px; }
+    .post-hashtags, .detail-hashtags { gap: 5px; }
+    .hashtag-badge { font-size: 11px; padding: 2px 8px; }
+    .hashtag-input-wrapper { padding: 10px 12px; }
+    .hashtag-text-input { font-size: 16px !important; }
+}
+</file>
+
+<file path="static/css/mobile-editor.css">
+/* ============================================================
+   mobile-editor.css — スマホでの記事編集ツールバーの操作性向上
+   ============================================================
+   create.html / update.html でのみ読み込む（対象の #md-toolbar / #bodyTextarea が
+   この2ページにしか無いため他ページに影響しない）。動き（フォーカス検知・位置計算・
+   カーソル追従スクロール）は JS 側が担当し、ここは見た目のみを定義する:
+   1. タップ直後にツールバーがキーボード下に隠れる課題 → JS が付与する
+      .md-toolbar--docked のキーボード直上固定スタイル。
+   2. 末尾付近の入力が隠れる課題 → カーソルを上へ逃がすための本文欄下部余白
+      （.is-md-editing）とページ末尾スペーサー（.md-editing-spacer）。
+   ============================================================ */
+
+@media (max-width: 767px) {
+
+    /* ------------------------------------------------------------
+       本文欄フォーカス中の下部余白（最終行が隠れないようにする）
+       ------------------------------------------------------------
+       本文欄フォーカス中は JS が .is-md-editing を付与する。
+       下部余白を確保して、最終行のカーソルがツールバーの上に
+       出やすくする。ドッキング時は JS がツールバー高さに合わせて
+       padding-bottom をインラインで上書きするため、ここの値は
+       フォールバックとして働く。
+       ------------------------------------------------------------ */
+    #bodyTextarea.is-md-editing {
+        padding-bottom: 96px !important;
+    }
+
+    /* ------------------------------------------------------------
+       ツールバーをキーボード直上に固定表示する（.md-toolbar--docked）
+       ------------------------------------------------------------
+       本文欄フォーカス中、JS が .md-toolbar--docked を付与して
+       ツールバーを画面下部（キーボードの直上）に固定する。
+       - 位置（top / bottom）は端末差に応じて JS が設定する
+         （iOS はレイアウトが縮まないので visualViewport 下端に合わせた
+          top、Android は bottom:0 で自然に直上になる）
+       - 縦幅を節約するため、折り返さず横スクロールできる1行にする
+       ------------------------------------------------------------ */
+    .md-toolbar.md-toolbar--docked {
+        position: fixed !important;
+        left: 0;
+        right: 0;
+        bottom: 0;                     /* iOS では JS が top を設定して上書き */
+        margin: 0 !important;
+        border-radius: 0 !important;
+        border-left: none !important;
+        border-right: none !important;
+        border-top: 1px solid #7dd3fa !important;
+        border-bottom: none !important;
+        box-shadow: 0 -6px 16px rgba(14, 165, 233, 0.28) !important;
+        z-index: 1000 !important;
+        flex-wrap: nowrap !important;  /* 折り返さず1行に */
+        overflow-x: auto !important;   /* ボタンが多い時は横スクロール */
+        -webkit-overflow-scrolling: touch;
+        /* 位置変更（top）をアニメーションさせるとキーボード追従が
+           カクつくため、位置は即時反映（transition なし）にする */
+        transition: none !important;
+        /* iOS でツールバー自身がスクロール時にちらつかないよう明示 */
+        will-change: top;
+    }
+
+    /* 固定表示中はボタンが縮まないようにして、横スクロールで全ボタンに届くようにする */
+    .md-toolbar.md-toolbar--docked > * {
+        flex-shrink: 0;
+    }
+
+    /* ツールバーが固定表示に切り替わって通常配置（フロー）から外れた分、
+       元の位置に空きを作ってレイアウトのガタつきを防ぐ。
+       高さは JS が --docked-toolbar-h に実測値を入れる。 */
+    .md-toolbar-wrapper.is-toolbar-docked {
+        padding-top: var(--docked-toolbar-h, 48px);
+    }
+
+    /* ------------------------------------------------------------
+       カーソル追従スクロールの余地を作るスペーサー
+       ------------------------------------------------------------
+       本文欄の末尾付近にカーソルがある状態で、それを
+       「ツールバーより上」へ持ち上げるには、ページを下方向へ
+       スクロールできる余白が本文欄の下に必要になる。
+       JS が編集開始時に body 末尾へこのスペーサーを差し込み、
+       高さ（キーボード高さ＋ツールバー高さ相当）を動的に設定する。
+       編集終了時には JS が取り除く。
+       ------------------------------------------------------------ */
+    .md-editing-spacer {
+        width: 100%;
+        pointer-events: none;
+        height: 0;   /* 実際の高さは JS が設定。未設定時の保険値 */
+    }
+
+    /* ダークモード時の固定ツールバーの見た目 */
+    html[data-theme="dark"] .md-toolbar.md-toolbar--docked {
+        background-color: var(--dk-surface-2) !important;
+        border-top-color: var(--dk-border) !important;
+        box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.55) !important;
+    }
+}
+</file>
+
+<file path="static/css/mypage.css">
+/* ============================================================
+   mypage.css — mypage.html（マイページ）専用
+   プロフィールカード（ニックネーム・投稿数・変更フォーム）・使用ジャンルのタグ一覧・
+   投稿一覧の見出し。記事カードのデザインは index.css を共用するため含めない。
+   ============================================================ */
+
+/* 【mypage.html】ページ全体のレイアウト */
+.mypage-container {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 38px 28px 60px;
+    box-sizing: border-box;
+}
+
+/* ------------------------------------------------------------
+   【mypage.html】ページ送り後に投稿一覧の先頭へスクロールさせる目印
+   ------------------------------------------------------------
+   ページ番号リンクは URL 末尾に #mypage-articles-anchor を付けており、
+   遷移後にこの空要素までスクロールする。固定ヘッダーの下に隠れないよう
+   scroll-margin-top をヘッダーの高さ分だけ確保しておく
+   （index.css の #index-articles-anchor と同じ仕組み）。
+   ------------------------------------------------------------ */
+#mypage-articles-anchor {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 767px) {
+    #mypage-articles-anchor {
+        scroll-margin-top: 80px;
+    }
+}
+
+/* ============================================================
+   【mypage.html】プロフィールカード（ニックネーム・投稿数・変更フォーム）
+   ============================================================ */
+.profile-header {
+    background: #fff;
+    padding: 28px 28px 24px;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+}
+
+.profile-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 0 0 8px 0;
+    color: #0c1f35;
+    letter-spacing: -0.01em;
+}
+
+.profile-username {
+    margin: 4px 0 0;
+    color: #4a7a96;
+    font-size: 13px;
+}
+
+.profile-post-count {
+    font-weight: 500;
+    margin: 10px 0 0;
+    color: #2a4a5e;
+    font-size: 14px;
+}
+
+.profile-post-count strong {
+    color: #0369a1;
+    font-weight: 700;
+}
+
+/* 【mypage.html】ニックネーム変更フォーム */
+.nickname-form-wrapper {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e0f2fe;
+}
+
+.nickname-form-wrapper > p,
+.nickname-form label {
+    font-size: 13px;
+    color: #4a7a96;
+    margin: 0 0 8px;
+    font-weight: 500;
+}
+
+.nickname-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.nickname-input {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 14px;
+    border: 1px solid #7dd3fa;
+    border-radius: 20px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.18s, box-shadow 0.18s;
+    background: #f0f9ff;
+    color: #0c1f35;
+    font-family: inherit;
+}
+
+.nickname-input:focus {
+    border-color: #0ea5e9;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+.nickname-submit-btn {
+    padding: 8px 18px;
+    background-color: #0ea5e9;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.18s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+}
+
+.nickname-submit-btn:hover {
+    background-color: #0369a1;
+}
+
+/* 【mypage.html】セクション見出し（「📂 使用ジャンル」「📝 投稿一覧」） */
+.section-title-genre,
+.section-title-posts {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #0c1f35;
+    border-bottom: 2px solid #0ea5e9;
+    padding-bottom: 10px;
+    margin: 36px 0 20px;
+    letter-spacing: 0.02em;
+}
+
+/* 【mypage.html】使用ジャンルのタグ一覧 */
+.user-genre-list { margin-bottom: 8px; }
+
+.genre-tags {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.genre-tag-item {
+    background: #dbeafe;
+    border: 1px solid #38bdf8;
+    padding: 4px 14px;
+    border-radius: 15px;
+    display: inline-block;
+    transition: all 0.15s;
+}
+
+.genre-tag-item:hover {
+    background: #bae6fd;
+    border-color: #0ea5e9;
+}
+
+.genre-tag-link {
+    text-decoration: none;
+    color: #0369a1;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* 【mypage.html】ジャンル管理欄にジャンルが1件もないときの注記 */
+.genre-empty-note {
+    color: #aaa;
+    font-size: 14px;
+}
+
+/* 【mypage.html】投稿が1件もない場合の案内メッセージ */
+.empty-message {
+    color: #4a7a96;
+    text-align: center;
+    margin-top: 48px;
+    font-size: 15px;
+    line-height: 2;
+}
+
+.empty-message a {
+    color: #0369a1;
+    text-decoration: underline;
+}
+
+/* 【mypage.html】レスポンシブ（スマホ） */
+@media (max-width: 767px) {
+    .mypage-container { padding: 15px 12px 48px; width: 100% !important; box-sizing: border-box; }
+    .profile-header { padding: 20px 16px 18px; border-radius: 0 10px 10px 0; margin-bottom: 20px; }
+    .profile-title { font-size: 17px; }
+    .nickname-form { flex-direction: column; align-items: stretch; gap: 8px; }
+    .nickname-input { font-size: 16px; width: 100% !important; box-sizing: border-box; }
+    .nickname-submit-btn { text-align: center; margin-top: 4px; padding: 10px; font-size: 14px; width: 100%; min-height: 40px; }
+    .section-title-genre, .section-title-posts { font-size: 15px; margin: 28px 0 16px; }
+    .genre-tag-item { padding: 6px 14px; }
+}
+</file>
+
+<file path="static/css/thumbnail_fit.css">
+/* ============================================================
+   thumbnail_fit.css — サムネイル画像を「切り取らず全体表示」にする上書きCSS
+   ============================================================
+   object-fit を cover から contain に切り替え、枠と縦横比が違っても画像全体が
+   収まるようにする（余白は枠の背景色で埋まる）。元の指定に確実に勝てるよう
+   セレクタの詳細度を一段高くしてあり、base.html の共通CSSとして読み込むため
+   読み込み順に依存しない。
+   効果範囲: index/mypage の記事カード（.post-thumbnail > .thumb-img）/
+   detail の関連記事カード（.related-thumb img）/ create・update のサムネイル
+   プレビュー（.preview-item--thumb img）。
+   ============================================================ */
+
+
+/* 1. 記事カード（index.html / mypage.html） */
+.post-thumbnail .thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;      /* ← cover から変更：切り取らず全体を表示 */
+    object-position: center;
+    display: block;
+}
+
+/* 余白（レターボックス部分）の背景。
+   元の指定（#e0f2fe）を明示して、画像が小さいときも枠が目立たないようにする */
+.post-thumbnail {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+
+/* 2. 関連記事カード（detail.html） */
+.related-card .related-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;      /* ← cover から変更 */
+    object-position: center;
+}
+
+
+/* ------------------------------------------------------------
+   3. 投稿・編集フォームのサムネイルプレビュー
+      （新規サムネイル / 現在のサムネイル / デフォルトサムネイル）
+   ------------------------------------------------------------
+   従来は高さ 112px（スマホ 110px）固定 + cover で切り取っていた。
+   実際の表示（記事カード）と同じく全体が見えるよう、
+   高さは画像の縦横比に任せる（height: auto）。
+   ------------------------------------------------------------ */
+.preview-item.preview-item--thumb img {
+    width: 100%;
+    height: auto;
+    max-height: 220px;
+    object-fit: contain;
+    background: #e0f2fe;
+}
+
+
+/* ダークモード（余白部分の背景を暗色に） */
+html[data-theme="dark"] .preview-item.preview-item--thumb img {
+    background: var(--dk-surface-2);
+}
+</file>
+
+<file path="static/css/genre.css">
+/* ============================================================
+   genre.css — genre.html（ジャンル一覧）専用
+   「全て表示」リンク・カテゴリのアコーディオン開閉・サブジャンルのリンク一覧。
+   ============================================================ */
+
+/* 【genre.html】ページ見出し「ジャンル一覧」 */
+h1 {
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    margin: 36px 0 20px;
+    color: #0c1f35;
+    letter-spacing: -0.01em;
+}
+
+/* 【genre.html】カード全体(ジャンル一覧を囲む枠) */
+.genre-container {
+    max-width: 480px;
+    margin: 0 auto 60px;
+    background: #fff;
+    border: 1.5px solid #7dd3fa;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+}
+
+.genre-list, .sub-genre-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+/* 【genre.html】「📁 全て表示」リンク（一覧最上部） */
+.genre-item-all a {
+    display: block;
+    padding: 16px 24px;
+    font-size: 15px !important;
+    font-weight: 700;
+    color: #0369a1;
+    text-decoration: none;
+    border-bottom: 1px solid #e0f2fe;
+    transition: background 0.15s;
+}
+
+.genre-item-all a:hover {
+    background: #dbeafe;
+    color: #0c1f35;
+    text-decoration: none;
+}
+
+/* ============================================================
+   【genre.html】アコーディオン形式のカテゴリグループ
+   （ライフスタイル／社会経済／技術学習／スポーツ／娯楽／仕事）
+   ============================================================
+   <details> / <summary> を使い、見出し（summary）をクリックすると
+   サブジャンルのリンク一覧（sub-genre-list）が開閉する。
+   ============================================================ */
+
+/* グループ全体の外枠（<details>要素） */
+.genre-group {
+    border-bottom: 1px solid #e0f2fe;
+}
+
+.genre-group:last-child {
+    border-bottom: none;
+}
+
+/* グループの見出し行（<summary>要素、クリックで開閉） */
+.group-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #0c1f35;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    list-style: none;
+    transition: background 0.15s;
+    min-height: 52px;
+    box-sizing: border-box;
+}
+
+.group-title:hover {
+    background: #f0f9ff;
+}
+
+.group-title::-webkit-details-marker {
+    display: none;
+}
+
+/* グループ名と件数バッジをひとまとまりにする。
+   .group-title は justify-content: space-between なので、この要素が左、
+   .arrow が右に配置され、件数は大ジャンル名のすぐ横に並ぶ。 */
+.group-title-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.group-title-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 開閉状態を示す矢印アイコン（▶ → 開くと90度回転して▼向きになる） */
+.group-title .arrow {
+    font-size: 10px;
+    color: #38bdf8;
+    display: inline-block;
+    transition: transform 0.22s ease, color 0.22s;
+    flex-shrink: 0;
+}
+
+details[open] .group-title .arrow {
+    transform: rotate(90deg);
+    color: #0ea5e9;
+}
+
+details[open] .group-title {
+    color: #0c1f35;
+    background: #f0f9ff;
+    border-bottom: 1px solid #e0f2fe;
+}
+
+/* 【genre.html】展開時に表示されるサブジャンルのリンク一覧 */
+.sub-genre-list {
+    background: #f8fdff;
+    padding: 4px 0;
+}
+
+.sub-genre-list li a {
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    padding: 12px 24px 12px 36px;
+    font-size: 14px !important;
+    color: #0369a1;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+    min-height: 44px;
+    box-sizing: border-box;
+}
+
+.sub-genre-list li a::before {
+    content: "–";
+    margin-right: 8px;
+    color: #38bdf8;
+    flex-shrink: 0;
+}
+
+.sub-genre-list li a:hover {
+    background: #dbeafe;
+    color: #0c1f35;
+    text-decoration: none;
+}
+
+/* 小ジャンル名（長い名前は省略記号にして件数バッジを押し出さない） */
+.sub-genre-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+
+/* ============================================================
+   【genre.html】投稿記事数バッジ（.genre-count）
+   ============================================================
+   大ジャンル名・小ジャンル名の横に、そのジャンルの投稿件数を表示する。
+   大ジャンルの数字は配下の小ジャンルの合計件数。
+   件数が 0 のジャンルでは genre.html 側がこの要素自体を出力しないため、
+   「記事が無ければ数字を表示しない」挙動になる。
+   PC・スマホ共通のスタイル（スマホ側はサイズのみ下のメディアクエリで微調整）。
+   ============================================================ */
+.genre-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;             /* 名前が長くてもバッジは潰さない */
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;       /* 丸いピル形状 */
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;  /* 桁が変わっても横幅がブレない */
+    box-sizing: border-box;
+}
+
+/* 小ジャンル側は階層が下なのでひと回り控えめにする */
+.sub-genre-list .genre-count {
+    margin-left: 8px;
+    min-width: 22px;
+    padding: 1px 7px;
+    font-size: 11px;
+    background: #ffffff;
+    border-color: #7dd3fa;
+}
+
+/* ホバー時は行の背景色に合わせてバッジも少し濃くする */
+.group-title:hover .genre-count,
+details[open] .group-title .genre-count {
+    background: #ffffff;
+    border-color: #7dd3fa;
+}
+
+.sub-genre-list li a:hover .genre-count {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+    color: #0c1f35;
+}
+
+/* 【genre.html】ジャンルが1件もないときの空メッセージ */
+.genre-empty-message {
+    padding: 24px;
+    color: #aaa;
+    text-align: center;
+}
+
+/* 【genre.html】カード下部の「一覧画面に戻る」フッターリンク */
+.genre-footer {
+    text-align: center;
+    margin: 20px 0 48px;
+}
+
+.genre-footer a {
+    font-size: 14px;
+    color: #0369a1;
+    text-decoration: none;
+    padding: 10px 22px;
+    border: 1px solid #7dd3fa;
+    border-radius: 20px;
+    display: inline-block;
+    transition: all 0.18s;
+    background: #ffffff;
+}
+
+.genre-footer a:hover {
+    border-color: #0ea5e9;
+    color: #0c1f35;
+    background: #dbeafe;
+}
+
+/* 【genre.html】レスポンシブ（スマホ） */
+@media (max-width: 767px) {
+    h1 { font-size: 18px; margin: 24px 0 16px; }
+    .genre-container { margin: 0 16px 48px; border-radius: 10px; }
+    .genre-item-all a { padding: 16px 18px; font-size: 14px !important; }
+    .group-title { padding: 14px 18px; font-size: 14px; min-height: 50px; }
+    .sub-genre-list li a {
+    font-weight: 500; padding: 12px 18px 12px 30px; font-size: 14px !important; min-height: 48px; }
+
+    /* 記事数バッジ（スマホ）: 横幅が狭いので余白をわずかに詰める */
+    .genre-count { min-width: 22px; padding: 2px 7px; font-size: 11px; }
+    .sub-genre-list .genre-count { margin-left: 6px; min-width: 20px; padding: 1px 6px; font-size: 11px; }
+}
 </file>
 
 <file path="static/css/base.css">
@@ -10388,814 +10721,6 @@ html[data-theme="dark"] .auth-container h2 {
 }
 </file>
 
-<file path="static/css/pagetop.css">
-/* ============================================================
-   pagetop.css — detail.html（記事詳細）
-   ============================================================
-   スマホ・タブレット幅（1024px 未満）で画面右下に出す「記事タイトルへ戻る」
-   フローティングボタン（#pageTopBtn）のスタイル。タップで記事タイトル
-   （#articleTop）へスムーズに戻る。
-   表示条件: PC 幅（1024px 以上）は右サイドバー目次が同役割のため非表示。
-   スマホ幅は既定非表示で、JS が少し下へスクロールしたとき .is-visible を付けて出す。
-   dark-mode.css より後に読み込むため、ダークモード変数（--dk-*）をそのまま使える。
-   ============================================================ */
-
-/* ============================================================
-   ジャンプ先（記事タイトル）
-   ------------------------------------------------------------
-   固定ヘッダー（.main-header・高さおよそ 85px）の下にタイトルが
-   隠れないよう、scroll-margin-top を確保する。
-   これでボタンや目次リンクから #articleTop へ飛んでも、
-   タイトルがヘッダーの真下にきれいに収まる。
-   ============================================================ */
-#articleTop {
-    scroll-margin-top: 100px;
-}
-
-@media (max-width: 767px) {
-    #articleTop {
-        scroll-margin-top: 80px;
-    }
-}
-
-/* ============================================================
-   フローティングボタン本体
-   ------------------------------------------------------------
-   position: fixed で画面右下に固定する。
-   iPhone などのホームバー領域に被らないよう、safe-area-inset を加味する。
-   既定は非表示（opacity:0 / visibility:hidden）で、わずかに下へずらして
-   おき、.is-visible が付くとふわっと浮き上がって表示される。
-   ============================================================ */
-.page-top-btn {
-    position: fixed;
-    right: calc(16px + env(safe-area-inset-right, 0px));
-    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-    z-index: 90;   /* 固定ヘッダー(100)より下、本文より上 */
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-
-    width: 54px;
-    height: 54px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-
-    background-color: #0ea5e9;   /* サイト基調のスカイブルー */
-    color: #ffffff;
-    cursor: pointer;
-
-    /* スマホでタップした瞬間に出る OS 標準のタップハイライト（半透明の
-       暗い被膜）を無効化する。これが中の矢印・TOP 文字に被ると
-       タップ中だけ中身が見えづらくなるため透明にしておく。 */
-    -webkit-tap-highlight-color: transparent;
-
-    box-shadow: 0 4px 14px rgba(12, 31, 53, 0.28),
-                0 2px 4px rgba(12, 31, 53, 0.18);
-
-    /* 既定は非表示。少し下げておき、表示時に浮き上がらせる */
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(12px);
-    transition: opacity 0.22s ease,
-                visibility 0s linear 0.22s,
-                transform 0.22s ease,
-                background-color 0.2s ease,
-                box-shadow 0.2s ease;
-}
-
-/* JS が付与する「表示」状態 */
-.page-top-btn.is-visible {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    transition: opacity 0.22s ease,
-                visibility 0s linear 0s,
-                transform 0.22s ease,
-                background-color 0.2s ease,
-                box-shadow 0.2s ease;
-}
-
-/* ホバーでの色変化は「マウスなどの正確なポインタを持つ端末」だけに限定する。
-   スマホ等のタッチ端末では、タップ後も :hover が残り続ける（sticky hover）ため、
-   一度押すとボタンが濃い青のまま戻らなくなる。これを避けるため @media で囲う。
-   タップ時の濃い青フィードバックは下の .is-pressed（JS が付与）で表現する。 */
-@media (hover: hover) {
-    .page-top-btn:hover {
-        background-color: #0369a1;   /* 濃いめのブルー */
-        box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
-                    0 2px 6px rgba(12, 31, 53, 0.2);
-    }
-}
-
-/* タップ中の押下フィードバック（濃い青）。
-   JS がタップ時に .is-pressed を付け、記事の最上部に戻った時点で外す。
-   これによりタップ→濃い青→最上部到達で水色（初期色）へ確実に戻る。 */
-.page-top-btn.is-pressed {
-    background-color: #0369a1;   /* 濃いめのブルー */
-    box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
-                0 2px 6px rgba(12, 31, 53, 0.2);
-}
-
-.page-top-btn:active {
-    transform: translateY(1px) scale(0.97);
-}
-
-/* ------------------------------------------------------------
-   丸の中身（矢印・TOP 文字）の色はタップしても変えない
-   ------------------------------------------------------------
-   背景色はタップ／ホバーで変化させるが、中身（currentColor を使う
-   SVG の線と TOP 文字）は常に同じ色のまま、はっきり表示させ続ける。
-   どの状態でも color を固定しておくことで、タップ中に中身が
-   消えたり見えづらくなったりしないようにする。 */
-.page-top-btn:hover,
-.page-top-btn:active,
-.page-top-btn:focus,
-.page-top-btn:focus-visible,
-.page-top-btn.is-pressed {
-    color: #ffffff;
-}
-
-/* SVG アイコンは currentColor（＝ボタンの color）を確実に継承させる */
-.page-top-btn-icon {
-    color: inherit;
-}
-
-/* キーボード操作時のフォーカスリング（アクセシビリティ） */
-.page-top-btn:focus-visible {
-    outline: 3px solid rgba(14, 165, 233, 0.45);
-    outline-offset: 2px;
-}
-
-.page-top-btn-icon {
-    width: 22px;
-    height: 22px;
-    display: block;
-}
-
-.page-top-btn-label {
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.04em;
-}
-
-/* ============================================================
-   PC 幅では非表示
-   ------------------------------------------------------------
-   1024px 以上では右サイドバー目次（.detail-toc-sidebar）が
-   「どこからでも見出しへ戻れる」役割を担うため、このボタンは出さない。
-   JS が .is-visible を付けても display:none が勝つので表示されない。
-   ============================================================ */
-@media (min-width: 1024px) {
-    .page-top-btn {
-        display: none !important;
-    }
-}
-
-/* ============================================================
-   ダークモード
-   ------------------------------------------------------------
-   dark-mode.css の --dk-* 変数を使って、暗い背景でも浮いて見える
-   配色・影に差し替える。
-   ============================================================ */
-html[data-theme="dark"] .page-top-btn {
-    background-color: var(--dk-accent-strong);
-    color: #06243a;
-    box-shadow: var(--dk-shadow);
-}
-
-/* ダークモードのホバー色変化もマウス端末だけに限定（sticky hover 対策） */
-@media (hover: hover) {
-    html[data-theme="dark"] .page-top-btn:hover {
-        background-color: var(--dk-accent);
-        box-shadow: var(--dk-shadow-strong);
-    }
-}
-
-/* ダークモードのタップ中フィードバック（JS が付ける .is-pressed） */
-html[data-theme="dark"] .page-top-btn.is-pressed {
-    background-color: var(--dk-accent);
-    box-shadow: var(--dk-shadow-strong);
-}
-
-/* ダークモードでも中身（矢印・TOP 文字）の色はタップで変えず固定する */
-html[data-theme="dark"] .page-top-btn:hover,
-html[data-theme="dark"] .page-top-btn:active,
-html[data-theme="dark"] .page-top-btn:focus,
-html[data-theme="dark"] .page-top-btn:focus-visible,
-html[data-theme="dark"] .page-top-btn.is-pressed {
-    color: #06243a;
-}
-
-html[data-theme="dark"] .page-top-btn:focus-visible {
-    outline-color: rgba(56, 189, 248, 0.55);
-}
-
-/* ============================================================
-   モーション軽減設定の尊重
-   ------------------------------------------------------------
-   prefers-reduced-motion のユーザーには、ふわっとした動きを控える。
-   （クリック時のスクロールも detail.html 側 JS で auto に切り替える）
-   ============================================================ */
-@media (prefers-reduced-motion: reduce) {
-    .page-top-btn {
-        transition: opacity 0.001s linear,
-                    visibility 0s linear;
-        transform: none;
-    }
-    .page-top-btn.is-visible {
-        transform: none;
-    }
-    .page-top-btn:active {
-        transform: none;
-    }
-}
-</file>
-
-<file path="rendering.py">
-# ======================================================================
-# rendering.py — 記事本文（Markdown + 独自タグ）→ HTML 変換の共通モジュール
-# ======================================================================
-# 本文（Markdown + [imgN] / [map:] / [youtube:] / [link:] タグ）を HTML に変換する。
-# 投稿・編集時に render_post_body() を呼び、結果を Post.body_html / toc_html に保存し、
-# 詳細表示は保存済み HTML をそのまま出力する（閲覧ごとの再変換は発生しない）。
-# 入力は body / img_name / img_captions のみで、リクエストやログイン状態に依存しない。
-# ======================================================================
-
-import re
-import markdown
-from urllib.parse import quote, urlparse  # 地図 URL のエンコード・リンクのドメイン抽出に使用
-from markupsafe import escape             # HTML 直組み立て時のエスケープに使用
-
-
-# RENDER_VERSION — レンダラのバージョン（キャッシュ無効化用）。
-# body_html / toc_html はキャッシュされるため、出力 HTML を変更したら必ず +1 する。
-# 各記事は生成時のバージョンを Post.render_version に持ち、detail() が
-#     post.body_html is None or post.render_version != RENDER_VERSION
-# で不一致を判定して再生成・保存する。一括再生成は `flask rerender-posts`（--all で全件）。
-#
-# 履歴: 1=初版 / 2=YouTubeサムネ高解像度化 / 3=[link:]対応 / 4=リンクカード2カラム化
-RENDER_VERSION = 4
-
-
-def render_post_body(body: str, img_name: str | None = None,
-                     img_captions: str | None = None) -> tuple[str, str | None]:
-    """記事本文（Markdown + 独自タグ）を HTML へ変換し (本文HTML, 目次HTML) を返す。
-
-    toc_html は冒頭に表示する目次 HTML。本文中に [toc] マーカーがある場合は
-    その位置へ展開済みのため None を返す。出力を変更したら RENDER_VERSION を +1 すること。
-    """
-    # STEP 1. 本文の前処理（連続空行の展開）
-    body_content   = body or ''
-    has_toc_marker = '[toc]' in body_content
-    body_content   = _expand_blank_lines(body_content)
-
-    # STEP 2. Markdown → HTML 変換
-    md = markdown.Markdown(
-        extensions=['toc', 'nl2br'],
-        extension_configs={'toc': {'toc_depth': '2-3', 'marker': '[toc]'}}
-    )
-    display_body = md.convert(body_content)
-
-    # STEP 3. 目次: [toc] があれば変換時に展開済みなので None、なければ冒頭用の目次 HTML
-    toc_html = None if has_toc_marker else md.toc
-
-    # STEP 4. 画像タグの埋め込み（[imgN] → <img> / <figure>）。
-    # キャプションは | safe で出力される HTML に直接連結されるため escape() で無害化する。
-    if img_name:
-        images   = img_name.split(',')
-        captions = img_captions.split('\t') if img_captions else []
-
-        for index, img_file in enumerate(images):
-            img_file    = re.sub(r'[/\\]', '', img_file.strip())
-            raw_caption = captions[index].strip() if index < len(captions) else ''
-            caption     = escape(raw_caption)  # HTML 特殊文字を無害化
-
-            if caption:
-                # キャプションあり → <figure> + <figcaption>
-                img_tag = (
-                    f'<figure class="post-figure">'
-                    f'<img src="/static/img/posts/{img_file}" alt="{caption}" style="max-width:100%; height:auto;">'
-                    f'<figcaption class="post-figcaption">{caption}</figcaption>'
-                    f'</figure>'
-                )
-            else:
-                # キャプションなし → 中央寄せの <img> のみ
-                img_tag = (
-                    f'<span style="display:block; text-align:center; margin: 15px 0;">'
-                    f'<img src="/static/img/posts/{img_file}" style="max-width:100%; height:auto;">'
-                    f'</span>'
-                )
-
-            display_body = display_body.replace(f'[img{index+1}]', img_tag)
-
-    # STEP 5. 未使用の [imgN] タグを除去
-    display_body = re.sub(r'<p>\[img\d+\]</p>\n?', '', display_body)
-    display_body = re.sub(r'\[img\d+\]', '', display_body)
-
-    # STEP 6. [map:場所名] → Google Maps iframe
-    display_body = re.sub(r'\[map:([^\]]+)\]', _replace_map, display_body)
-
-    # STEP 7. [youtube:] → ファサード埋め込み
-    display_body = re.sub(
-        r'(?:<p>)?\[youtube:([^\]]+)\](?:</p>)?',
-        _replace_youtube,
-        display_body
-    )
-
-    # STEP 8. [link:URL|タイトル|説明] → リンクカード。
-    # 単独行のタグは Markdown が <p>...</p> で囲むため、その <p> ごと差し替える。
-    display_body = re.sub(
-        r'(?:<p>)?\[link:([^\]]+)\](?:</p>)?',
-        _replace_link,
-        display_body
-    )
-
-    return display_body, toc_html
-
-
-# ======================================================================
-# 内部ヘルパー関数群
-# ======================================================================
-
-def _is_structural_line(s: str) -> bool:
-    """空行展開の対象外にすべき「構造行」かを判定する。
-
-    構造行 = 見出し（#）・コードブロック（```）・目次マーカー（[toc]）。
-    これらの前後の空行は Markdown 上の意味を持つため <br> に置き換えてはいけない。
-    """
-    stripped = s.strip()
-    return (
-        stripped.startswith('#') or
-        stripped.startswith('```') or
-        stripped == '[toc]'
-    )
-
-
-def _expand_blank_lines(text: str) -> str:
-    """本文中の「2行以上の連続空行」を <br> に展開して意図的な行間を保持する。
-
-    通常の Markdown は連続空行を段落区切り1つに潰すため、連続空行の2行目以降を
-    <br> に置き換える。ただし前後が構造行、または空行1行だけの場合はそのまま維持する。
-    """
-    lines  = text.split('\n')
-    result = []
-    i      = 0
-
-    while i < len(lines):
-        line = lines[i]
-
-        if line.strip() == '':
-            blank_count = 0
-            while i < len(lines) and lines[i].strip() == '':
-                blank_count += 1
-                i += 1
-
-            prev_line = result[-1] if result else ''
-            next_line = lines[i] if i < len(lines) else ''
-
-            if (_is_structural_line(prev_line) or
-                    _is_structural_line(next_line) or
-                    blank_count == 1):
-                result.extend([''] * blank_count)
-            else:
-                result.append('')
-                result.extend(['<br>'] * (blank_count - 1))
-        else:
-            result.append(line)
-            i += 1
-
-    return '\n'.join(result)
-
-
-def _replace_map(m: re.Match) -> str:
-    """[map:場所名] を Google Maps の iframe 埋め込みに変換する。
-
-    表示用の場所名は escape()、src の URL は quote() と用途別にエンコードし、
-    属性値の突き破りやクエリパラメータ注入を防ぐ。
-    """
-    place = m.group(1).strip()
-
-    place_label = escape(place)          # HTML 出力用（ラベル）
-    encoded     = quote(place, safe='')  # URL クエリ用
-
-    return (
-        f'<div class="post-map-wrapper">'
-        f'<div class="post-map-label">📍 {place_label}</div>'
-        f'<iframe class="post-map-iframe"'
-        f' src="https://maps.google.com/maps?q={encoded}&output=embed&hl=ja"'
-        f' loading="lazy" allowfullscreen></iframe>'
-        f'</div>'
-    )
-
-
-def _extract_youtube_id(raw: str) -> str | None:
-    """YouTube の URL / 動画ID文字列から11文字の動画IDを抽出する（無ければ None）。
-
-    通常URL / 短縮URL / ショート / 埋め込みURL / 動画ID単体に対応。
-    ※ static/js/editor.js の extractYoutubeId() と同じ判定ロジック。片方を変えたら両方合わせること。
-    """
-    raw = raw.strip()
-
-    m = re.search(r'[?&]v=([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.search(r'youtu\.be/([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.search(r'/shorts/([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.search(r'/embed/([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.fullmatch(r'[A-Za-z0-9_-]{11}', raw)
-    if m:
-        return raw
-
-    return None
-
-
-def _replace_youtube(m: re.Match) -> str:
-    """[youtube:URL] をファサード形式の埋め込みに変換する。
-
-    ファサード形式 = 最初はサムネイル + 再生ボタンだけを表示し、クリック時に
-    初めて iframe を生成する軽量方式（iframe 生成は detail.html の ytPlay()）。
-
-    サムネイルはまず高画質の maxresdefault.jpg を読み込み、存在しない場合は
-    detail.html の ytThumbFallback() が data-fallback の hqdefault.jpg に差し替える。
-    動画IDを認識できない場合のエラー表示内のユーザー入力は escape() で無害化する。
-    """
-    raw      = m.group(1)
-    video_id = _extract_youtube_id(raw)
-
-    if not video_id:
-        return f'<p style="color:#c0392b;">[youtube: 動画IDを認識できませんでした → {escape(raw)}]</p>'
-
-    thumb_url    = f'https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg'  # 高画質（優先）
-    fallback_url = f'https://i.ytimg.com/vi/{video_id}/hqdefault.jpg'      # 代替（必ず存在する）
-    embed_url    = f'https://www.youtube.com/embed/{video_id}?autoplay=1'
-
-    return (
-        f'<div class="post-youtube-wrapper" data-embed-url="{embed_url}">'
-        f'  <div class="post-youtube-facade" onclick="ytPlay(this)">'
-        f'    <img class="post-youtube-thumb"'
-        f'         src="{thumb_url}"'
-        f'         data-fallback="{fallback_url}"'
-        f'         onerror="ytThumbFallback(this)"'
-        f'         onload="ytThumbFallback(this, true)"'
-        f'         alt="YouTube動画のサムネイル"'
-        f'         loading="lazy"'
-        f'         decoding="async">'
-        f'    <button class="post-youtube-play-btn" aria-label="動画を再生">'
-        f'      <svg viewBox="0 0 68 48" width="68" height="48">'
-        f'        <path class="yt-btn-bg" d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.8.3 34 .3 34 .3S12.2.3 7.5 1.7a8.5 8.5 0 0 0-6 6C.1 11.4 0 24 0 24s.1 12.6 1.5 16.3a8.5 8.5 0 0 0 6 6C12.2 47.7 34 47.7 34 47.7s21.8 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 36.6 68 24 68 24s-.1-12.6-1.5-16.3z"/>'
-        f'        <path class="yt-btn-icon" d="M45 24 27 14v20"/>'
-        f'      </svg>'
-        f'    </button>'
-        f'  </div>'
-        f'</div>'
-    )
-
-
-def _derive_domain(url: str) -> str:
-    """URL から表示用ドメイン名を取り出す（先頭の 'www.' は省く。解析失敗時は空文字）。
-
-    例: https://www.example.com/path?q=1 → example.com
-    """
-    try:
-        netloc = urlparse(url).netloc
-    except ValueError:
-        return ''
-    if netloc.lower().startswith('www.'):
-        netloc = netloc[4:]
-    return netloc
-
-
-def _unescape_md(s: str) -> str:
-    """Markdown が付けた実体参照を生の文字へ戻し、再 escape() 時の二重エスケープを防ぐ。
-
-    _replace_link() は Markdown 変換「後」の HTML に働くため、タグの中身は既に
-    & < > が &amp; &lt; &gt; 化されている。戻さず再 escape() すると URL のクエリ
-    （?a=1&b=2）が壊れる。&amp; は誤復元（&amp;lt; → <）を避けるため最後に戻す。
-    """
-    return (
-        s.replace('&lt;', '<')
-         .replace('&gt;', '>')
-         .replace('&quot;', '"')
-         .replace('&#34;', '"')
-         .replace('&#39;', "'")
-         .replace('&amp;', '&')
-    )
-
-
-def _replace_link(m: re.Match) -> str:
-    """[link:URL|タイトル|説明] を外部サイトへのリンクカードに変換する。
-
-    中身は「|」区切りで最大3フィールド（URL必須 / タイトル任意=省略時ドメイン名 / 説明任意）。
-    安全対策:
-      ・URL は http/https スキームのみ許可（javascript: 等は弾く）。
-      ・href / タイトル / 説明 / ドメインは escape() で無害化してから埋め込む。
-      ・外部リンクに target="_blank" rel="noopener noreferrer nofollow" を付与。
-      ・ファビコンは閲覧者側で読み込み、取得失敗時は onerror で非表示にする。
-    """
-    # Markdown が付けた実体参照を戻してから扱う（下で escape() し直すため）
-    raw = _unescape_md(m.group(1))
-
-    # 「|」で URL / タイトル / 説明 に分割（説明に | が含まれても安全なよう maxsplit=2）
-    parts = raw.split('|', 2)
-    url   = parts[0].strip()
-    title = parts[1].strip() if len(parts) > 1 else ''
-    desc  = parts[2].strip() if len(parts) > 2 else ''
-
-    # スキーム検証（http/https のみ許可）
-    if not re.match(r'^https?://', url, re.IGNORECASE):
-        return f'<p style="color:#c0392b;">[link: 正しい URL ではありません（http:// か https:// で始めてください）→ {escape(url)}]</p>'
-
-    domain        = _derive_domain(url)
-    display_title = title if title else domain   # タイトル省略時はドメイン名を見出しにする
-
-    url_attr    = escape(url)
-    title_html  = escape(display_title)
-    domain_html = escape(domain)
-    # 右側に大きく表示するため、高解像度（sz=128）でファビコンを要求する。
-    favicon_url = f'https://www.google.com/s2/favicons?domain={quote(domain, safe="")}&sz=128'
-
-    # 説明文（任意）
-    desc_html = f'<span class="post-link-card-desc">{escape(desc)}</span>' if desc else ''
-
-    # 左: body（タイトル・説明・ドメイン）、右: thumb（ファビコン）を flex で横並びにする。
-    # ファビコン取得失敗時は右パネルごと非表示にしてテキストだけのカードにフォールバックする。
-    return (
-        f'<a class="post-link-card" href="{url_attr}" target="_blank" rel="noopener noreferrer nofollow">'
-        f'<span class="post-link-card-body">'
-        f'<span class="post-link-card-title">{title_html}</span>'
-        f'{desc_html}'
-        f'<span class="post-link-card-domain">{domain_html}</span>'
-        f'</span>'
-        f'<span class="post-link-card-thumb">'
-        f'<img class="post-link-card-favicon" src="{favicon_url}" alt="" loading="lazy"'
-        f' onerror="this.closest(\'.post-link-card-thumb\').style.display=\'none\'">'
-        f'</span>'
-        f'</a>'
-    )
-</file>
-
-<file path="static/css/link_card.css">
-/* ============================================================
-   link_card.css — 記事本文の [link:...] タグが変換されるリンクカードの見た目
-   detail.html（実表示）/ create.html・update.html（挿入モーダルのプレビュー）で読み込む。
-   配色は地図/YouTube 埋め込み（detail.css）と同じアクセントブルー系にそろえる。
-   ダークモードは html[data-theme="dark"] を前置して上書き（読み込み順に非依存）。
-   ============================================================ */
-
-
-/* ============================================================
-   [1] リンクカード本体（詳細ページで表示される実カード）
-   ============================================================ */
-.post-link-card {
-    display: flex;
-    align-items: stretch;
-    margin: 24px 0;
-    border: 1px solid #7dd3fa;
-    border-left: 4px solid #0ea5e9;
-    border-radius: 0 10px 10px 0;
-    background: #ffffff;
-    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
-    text-decoration: none;
-    overflow: hidden;
-    transition: box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
-}
-
-.post-link-card:hover {
-    background: #f0f9ff;
-    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.20);
-    transform: translateY(-1px);
-}
-
-.post-link-card-body {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;  /* 右画像より背が低いとき縦中央にそろえる */
-    gap: 6px;
-    padding: 14px 16px;
-    min-width: 0;             /* 子要素の省略（…）を効かせるため */
-    flex: 1 1 auto;           /* 残りの幅（右のファビコンパネル以外）を占有 */
-}
-
-.post-link-card-title {
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.4;
-    color: #0369a1;
-    /* タイトルは最大 2 行で省略 */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    word-break: break-word;
-}
-
-.post-link-card-desc {
-    font-size: 13px;
-    line-height: 1.5;
-    color: #555555;
-    /* 説明文は最大 2 行で省略 */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    word-break: break-word;
-}
-
-/* ドメイン名（.com）は左カラムの最下段にテキストだけで表示する */
-.post-link-card-domain {
-    margin-top: 2px;
-    font-size: 12px;
-    color: #0ea5e9;
-    word-break: break-all;
-}
-
-/* ------------------------------------------------------------
-   右側のファビコン表示パネル（大きく表示）
-   ------------------------------------------------------------
-   左の body（テキスト）の隣に固定幅で置く。親 .post-link-card の
-   align-items: stretch により、このパネルはカードの高さいっぱいに伸びる。
-   薄いアクセント背景の上に、ファビコンを中央で大きく表示する。 */
-.post-link-card-thumb {
-    flex: 0 0 120px;          /* 幅 120px 固定（伸び縮みしない） */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-    background: #f0f9ff;      /* 薄いアクセント背景 */
-    border-left: 1px solid #e0f2fe;
-}
-
-/* ファビコン本体。右パネル内で大きく（最大 72px 角）中央表示する。
-   favicon は正方形のロゴ画像なので、引き伸ばさず contain で全体を見せる。 */
-.post-link-card-favicon {
-    width: 72px;
-    height: 72px;
-    max-width: 100%;
-    object-fit: contain;
-    border-radius: 8px;
-    background: #ffffff;      /* 透過ファビコンでも見えるよう白地を敷く */
-    padding: 6px;
-    box-sizing: border-box;
-    box-shadow: 0 1px 3px rgba(12, 31, 53, 0.12);
-}
-
-
-/* ============================================================
-   [2] モーダル内プレビュー用の微調整
-   ============================================================
-   プレビューはクリックできないダミーカードのため、
-   ホバーの浮き上がりを無効化する。 */
-.post-link-card--preview {
-    margin: 0;
-    width: 100%;
-    cursor: default;
-}
-.post-link-card--preview:hover {
-    background: #ffffff;
-    transform: none;
-    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
-}
-
-/* ------------------------------------------------------------
-   モーダル全体のサイズ調整（画面外へのはみ出し防止）
-   ------------------------------------------------------------
-   流用元の .map-modal は「入力1つ＋プレビュー」前提で、デスクトップでは
-   高さ上限も内部スクロールも持たない（モバイルのみ max-height + スクロール）。
-   リンクモーダルは入力欄が3つ＋説明＋注記＋プレビューと要素が多く、
-   そのままだと縦に伸びて画面外へはみ出す。そこでリンクモーダルだけ
-   高さに上限を設け、ヘッダー／フッターは固定のまま本文部分だけを
-   内部スクロールさせる。 */
-#link-modal {
-    max-height: 90vh;          /* ビューポートを超えない */
-}
-#link-modal .map-modal-body {
-    overflow-y: auto;          /* 本文が長いときは本文だけスクロール */
-    flex: 1 1 auto;
-    min-height: 0;             /* flex 子要素がスクロールできるように */
-}
-
-/* プレビュー表示エリア（_link_modal.html の #link-preview-area）。
-   地図/YouTube のプレビュー枠（.map-preview-area）は中央寄せ＆高さ固定だが、
-   リンクカードは高さが可変なので、左寄せ・パディング付きに上書きする。
-   縦の高さは内容ぶんだけに抑え、固定の 260px を使わない。 */
-.link-preview-area {
-    display: block;
-    height: auto;
-    min-height: 0;
-    padding: 12px;
-    text-align: left;
-}
-
-/* モーダルの各入力欄の間隔（2 つ目以降のラベル上に余白を足す） */
-.link-modal-label-gap {
-    margin-top: 10px;
-}
-
-/* 入力欄の下余白を少し詰めて、全体の縦幅を圧縮する */
-#link-modal .map-modal-input {
-    margin-bottom: 10px;
-}
-
-/* 説明文は textarea。他の入力欄（.map-modal-input）と見た目をそろえつつ
-   複数行入力できるように高さと折り返しだけ調整する。 */
-.link-modal-textarea {
-    resize: vertical;
-    min-height: 46px;
-    line-height: 1.5;
-    font-family: inherit;
-}
-
-.link-modal-hint {
-    margin: 6px 0 0;
-    font-size: 12px;
-    color: #64748b;
-    line-height: 1.5;
-}
-
-
-/* ============================================================
-   [3] レスポンシブ（スマホ）
-   ============================================================ */
-@media (max-width: 767px) {
-    .post-link-card {
-        margin: 16px 0;
-    }
-    .post-link-card-body {
-        padding: 12px 14px;
-    }
-    .post-link-card-title {
-        font-size: 14px;
-    }
-    /* スマホでは右パネルとファビコンを少し小さくする */
-    .post-link-card-thumb {
-        flex-basis: 92px;
-        padding: 10px;
-    }
-    .post-link-card-favicon {
-        width: 56px;
-        height: 56px;
-    }
-}
-
-
-/* ============================================================
-   [4] ダークモード（html[data-theme="dark"] で上書き）
-   ============================================================ */
-html[data-theme="dark"] .post-link-card {
-    background: #1b2b3a;
-    border-color: #2a6f97;
-    border-left-color: #38bdf8;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-}
-html[data-theme="dark"] .post-link-card:hover {
-    background: #22384a;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-}
-html[data-theme="dark"] .post-link-card-title {
-    color: #7dd3fc;
-}
-html[data-theme="dark"] .post-link-card-desc {
-    color: #c7d2da;
-}
-html[data-theme="dark"] .post-link-card-domain {
-    color: #56c2f0;
-}
-html[data-theme="dark"] .post-link-card-thumb {
-    background: #15222f;
-    border-left-color: #2a6f97;
-}
-html[data-theme="dark"] .post-link-card-favicon {
-    background: #e8eef3;      /* 透過ファビコンが暗所でも見えるよう明るい地を残す */
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-/* モーダル内プレビュー（ダーク時） */
-html[data-theme="dark"] .post-link-card--preview:hover {
-    background: #1b2b3a;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-}
-html[data-theme="dark"] .link-modal-hint {
-    color: #94a3b8;
-}
-</file>
-
 <file path="templates/hero.html">
 {# templates/hero.html #}
 
@@ -11361,443 +10886,6 @@ html[data-theme="dark"] .link-modal-hint {
     {% include 'hero.html' %}
 
 </div>
-
-{% endblock %}
-</file>
-
-<file path="templates/detail.html">
-{% extends "base.html" %}
-{% from '_macros.html' import post_thumbnail, thumbnail_url %}
-
-{# ページタイトル: 記事タイトルを反映する。 #}
-{% block title %}{{ post.title }}｜MITO Blog{% endblock %}
-
-{# メタ情報・OGP。記事ごとの og:* / twitter:* を出力し base.html の既定メタを差し替える。
-   説明文は本文 HTML からタグを除いた冒頭 110 文字（Jinja が自動エスケープ）。
-   og:image は thumbnail_url の絶対 URL（OGP 画像は絶対 URL 必須のため external=True）。 #}
-{% block meta %}
-    {%- set meta_description = display_body | striptags | truncate(110, True, '…') -%}
-    {%- set og_image = thumbnail_url(post, external=True) -%}
-    <meta name="description" content="{{ meta_description }}">
-    <meta property="og:type" content="article">
-    <meta property="og:site_name" content="MITO Blog">
-    <meta property="og:title" content="{{ post.title }}">
-    <meta property="og:description" content="{{ meta_description }}">
-    <meta property="og:image" content="{{ og_image }}">
-    <meta property="og:url" content="{{ url_for('blog.detail', id=post.id, _external=True) }}">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ post.title }}">
-    <meta name="twitter:description" content="{{ meta_description }}">
-    <meta name="twitter:image" content="{{ og_image }}">
-{% endblock %}
-
-{# ページ固有 CSS は <head> の extra_css ブロックで読み込む。
-   static_url は更新時刻付きの URL を返し、キャッシュバスティングを行う。
-   link_card.css は本文中の [link:] リンクカードの表示に使う。
-   pagetop.css はスマホ幅で表示する「記事タイトルへ戻る」ボタンのスタイル。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/detail.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/pagetop.css') }}">
-{% endblock %}
-
-{% block content %}
-
-{# 記事詳細ページのレイアウト。PC 幅（1024px 以上）は .detail-container を CSS グリッドにして
-   左=記事カード本体（.detail-main）／右=常時表示のサイドバー目次（.detail-toc-sidebar, sticky）の
-   2 カラムにする。サイドバー目次は本文見出し（h2/h3）から JS で生成する（見出しの id は
-   Markdown の toc 拡張が付与済みで、サーバー側は変更不要）。1024px 未満は 1 カラムで記事冒頭の
-   目次（.post-toc）を使い、右下に「記事タイトルへ戻る」フローティングボタン（.page-top-btn）を出す。 #}
-
-<div class="detail-container">
-
-    {# 記事カード本体＋操作ボタン＋関連記事（左カラム） #}
-    <div class="detail-main">
-        <article>
-            {# id="articleTop" は「記事タイトルへ戻る」ボタンのジャンプ先。
-               固定ヘッダーに隠れないよう pagetop.css で scroll-margin-top を確保する。 #}
-            <h1 id="articleTop">
-                {{ post.title }}
-            </h1>
-
-            {% set genre_display = post.genre if post.genre else '未分類' %}
-
-            <div class="post-meta">
-                <div class="detail-tag-row">
-                    <a href="{{ url_for('blog.index', genre=genre_display) }}" class="genre-badge">
-                        📂 {{ genre_display }}
-                    </a>
-
-                    {% if post.hashtags %}
-                        {% for tag in post.hashtags %}
-                            <a href="{{ url_for('blog.index', genre=post.genre, hashtag=tag.name) }}"
-                               class="hashtag-badge">
-                                #{{ tag.name }}
-                            </a>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-
-                <div class="post-user-info">
-                    {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ #}
-                    <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ post.user.nickname if post.user.nickname else 'admin' }}"
-                        alt="avatar" width="21" height="21">
-                    <span>{{ post.user.nickname if post.user.nickname else '管理者' }}</span>
-                </div>
-
-                <div class="post-time">
-                    投稿日時: {{ post.created_at.strftime('%Y年%m月%d日') }}
-                    &nbsp;
-                    {% if post.updated_at %}
-                        更新日時: {{ post.updated_at.strftime('%Y年%m月%d日') }}
-                    {% endif %}
-                </div>
-            </div>
-
-            {# 記事カード冒頭の目次。PC（1024px 以上）では右サイドバー目次に
-               役割を譲るため detail.css で非表示にし、1024px 未満でのみ表示する。 #}
-            {% if toc_html and '<li>' in toc_html %}
-                <div class="post-toc">
-                    <p class="toc-title">目次</p>
-                    {{ toc_html | safe }}
-                </div>
-            {% endif %}
-
-            <div class="detail-article-body">{{ display_body | safe }}</div>
-        </article>
-
-        <hr>
-        <div class="detail-actions">
-            <button type="button" class="detail-btn detail-btn-back" onclick="goBack();">
-                <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                前の画面に戻る
-            </button>
-            {% if current_user.is_authenticated and post.user_id == current_user.id %}
-                <a href="{{ url_for('admin.update', id=post.id) }}" class="detail-btn detail-btn-edit">
-                    <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M14.7 3.3a1 1 0 0 1 1.4 0l.6.6a1 1 0 0 1 0 1.4L5.5 16.5l-2.5.5.5-2.5L14.7 3.3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    この記事を編集する
-                </a>
-            {% endif %}
-        </div>
-
-        {# 関連記事セクション（最大4件）。サムネイルは _macros.html の post_thumbnail で描画。 #}
-        {% if related_posts %}
-            <section class="related-section">
-
-                <h2 class="related-heading">
-                    <span class="related-heading-icon">🔗</span>
-                    関連記事
-                </h2>
-
-                <ul class="related-list">
-                    {% for rel in related_posts %}
-                        <li class="related-item">
-                            <a href="{{ url_for('blog.detail', id=rel.id) }}" class="related-card">
-                                <div class="related-thumb">
-                                    {# 関連記事サムネイルはデスクトップ基準で 120 x 85 #}
-                                    {{ post_thumbnail(rel, width=120, height=85) }}
-                                </div>
-                                <div class="related-body">
-                                    <p class="related-title">{{ rel.title }}</p>
-                                    <p class="related-date">{{ rel.created_at.strftime('%Y年%m月%d日') }}</p>
-                                </div>
-                            </a>
-                        </li>
-                    {% endfor %}
-                </ul>
-
-            </section>
-        {% endif %}
-    </div>
-
-    {# 右カラム：常時表示のサイドバー目次（PC のみ）。中身は本文見出しから JS が組み立て、
-       見出しが無い記事では .detail-no-toc を付けてサイドバーを隠し 1 カラムに戻す。 #}
-    <aside class="detail-toc-sidebar" id="tocSidebar" aria-label="目次">
-        <div class="toc-sidebar-inner">
-            <p class="toc-sidebar-title">目次</p>
-            <nav class="toc-sidebar-nav" id="tocSidebarNav"></nav>
-        </div>
-    </aside>
-
-</div>
-
-{# スマホ用「記事タイトルへ戻る」フローティングボタン。タップで記事タイトル（#articleTop）へ戻る。
-   スタイルは pagetop.css、表示/非表示は下の JS が制御する（PC 幅は非表示、スマホ幅でも
-   少し下へスクロールしたときだけ .is-visible を付けて出す。初期は aria-hidden="true"）。 #}
-<button type="button" class="page-top-btn" id="pageTopBtn"
-        aria-label="記事タイトルへ戻る" aria-hidden="true" title="記事タイトルへ戻る">
-    <svg class="page-top-btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M12 19V6M12 6L6 12M12 6l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <span class="page-top-btn-label">TOP</span>
-</button>
-
-<script>
-/* ============================================================
-   前の画面に戻る
-   ============================================================ */
-function goBack() {
-    const referrer = document.referrer;
-    if (referrer && new URL(referrer).origin === location.origin) {
-        location.href = referrer;
-    } else {
-        history.back();
-    }
-}
-
-/* ============================================================
-   YouTube ファサード再生
-   ============================================================ */
-function ytPlay(facadeEl) {
-    const wrapper  = facadeEl.closest('.post-youtube-wrapper');
-    const embedUrl = wrapper.dataset.embedUrl;
-
-    const iframe = document.createElement('iframe');
-    iframe.src             = embedUrl;
-    iframe.className       = 'post-youtube-iframe';
-    iframe.allow           = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    iframe.allowFullscreen = true;
-    iframe.referrerPolicy  = 'strict-origin-when-cross-origin';
-
-    wrapper.appendChild(iframe);
-    facadeEl.style.display = 'none';
-}
-
-/* ============================================================
-   YouTube サムネイルの高画質 → 通常画質フォールバック
-
-   サムネイルは最初に高画質版（maxresdefault.jpg・1280x720）を読み込む。
-   ただし動画によっては高画質版が存在しない。その場合は次の 2 通りになる。
-     (1) 404 を返す                → onerror で検知
-     (2) 120x90 の小さな代替画像を返す → onload で画像の幅を見て検知
-   どちらの場合も、data-fallback に入っている通常画質版
-   （hqdefault.jpg・必ず存在する）へ差し替える。
-
-   @param img    : サムネイルの <img> 要素
-   @param isLoad : onload から呼ばれたとき true（画像サイズの検査を行う）
-   ============================================================ */
-function ytThumbFallback(img, isLoad) {
-    const fallback = img.dataset.fallback;
-    if (!fallback) return;                           // 差し替え済み（または不要）
-    if (isLoad && img.naturalWidth >= 320) return;   // 高画質版が正常に読めた
-    img.removeAttribute('data-fallback');            // 差し替えは 1 回だけ（無限ループ防止）
-    img.src = fallback;
-}
-
-/* ============================================================
-   サイドバー目次（PC の右カラムに常時表示する目次）
-
-   本文（.detail-article-body）の見出し（h2 / h3）から目次を組み立て、
-   #tocSidebarNav に挿入する。見出しには Markdown の toc 拡張が付けた
-   id があるので、その id へのリンクを作るだけでジャンプできる。
-
-   さらにスクロール位置を監視し、いま読んでいる見出しに対応する
-   目次項目をハイライト（.is-active）する「スクロールスパイ」も行う。
-
-   ・サーバー側（rendering.py / DB）には手を加えない
-   ・[toc] マーカーで本文中に目次を展開した記事でも同じ仕組みで動く
-   ・見出しが無い記事では .detail-container に .detail-no-toc を付けて
-     サイドバーを隠し、本文を 1 カラムに戻す
-   ============================================================ */
-(function () {
-    const body      = document.querySelector('.detail-article-body');
-    const sidebar   = document.getElementById('tocSidebar');
-    const nav       = document.getElementById('tocSidebarNav');
-    const container = document.querySelector('.detail-container');
-    if (!body || !sidebar || !nav) return;
-
-    // 本文中の見出し（id 付きの h2 / h3 のみ）を収集する
-    const headings = Array.prototype.slice.call(
-        body.querySelectorAll('h2[id], h3[id]')
-    );
-
-    // 見出しが無い記事はサイドバー目次を作らず 1 カラムに戻す
-    if (headings.length === 0) {
-        if (container) container.classList.add('detail-no-toc');
-        sidebar.hidden = true;
-        return;
-    }
-
-    // ---- 目次リストを組み立てる（h2 を親、h3 を子として入れ子にする） ----
-    const rootUl = document.createElement('ul');
-    rootUl.className = 'toc-sidebar-list';
-
-    const linkMap = [];   // { id, link, el } の配列（スクロールスパイ用）
-
-    headings.forEach(function (h) {
-        const level = h.tagName.toLowerCase();   // 'h2' または 'h3'
-        const id    = h.id;
-        const text  = (h.textContent || '').trim();
-
-        const li = document.createElement('li');
-        li.className = 'toc-sidebar-item toc-' + level;
-
-        const a = document.createElement('a');
-        a.className = 'toc-sidebar-link';
-        a.href = '#' + id;
-        a.textContent = text;
-        a.setAttribute('data-target', id);
-        li.appendChild(a);
-
-        if (level === 'h3' && rootUl.lastElementChild) {
-            // 直前の h2 の下にぶら下げる
-            const parentLi = rootUl.lastElementChild;
-            let sub = parentLi.querySelector(':scope > ul.toc-sidebar-sublist');
-            if (!sub) {
-                sub = document.createElement('ul');
-                sub.className = 'toc-sidebar-sublist';
-                parentLi.appendChild(sub);
-            }
-            sub.appendChild(li);
-        } else {
-            rootUl.appendChild(li);
-        }
-
-        linkMap.push({ id: id, link: a, el: h });
-    });
-
-    nav.appendChild(rootUl);
-
-    // ---- クリックでスムーズスクロール（固定ヘッダー分は scroll-margin-top で吸収） ----
-    nav.addEventListener('click', function (e) {
-        const a = e.target.closest('a.toc-sidebar-link');
-        if (!a) return;
-        const target = document.getElementById(a.getAttribute('data-target'));
-        if (!target) return;
-        e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (history.replaceState) {
-            history.replaceState(null, '', '#' + a.getAttribute('data-target'));
-        }
-    });
-
-    // ---- スクロールスパイ（いま読んでいる見出しをハイライト） ----
-    let activeLink = null;
-
-    function setActive(link) {
-        if (link === activeLink) return;
-        if (activeLink) activeLink.classList.remove('is-active');
-        if (link) {
-            link.classList.add('is-active');
-            // 目次が長くスクロールする場合、ハイライト項目を枠内に収める
-            const navRect  = nav.getBoundingClientRect();
-            const linkRect = link.getBoundingClientRect();
-            if (linkRect.top < navRect.top) {
-                nav.scrollTop -= (navRect.top - linkRect.top) + 12;
-            } else if (linkRect.bottom > navRect.bottom) {
-                nav.scrollTop += (linkRect.bottom - navRect.bottom) + 12;
-            }
-        }
-        activeLink = link;
-    }
-
-    let ticking = false;
-    function updateActive() {
-        ticking = false;
-        // 固定ヘッダー（85px）＋余白のぶん下げた位置を「読んでいる基準線」にする
-        const offset = 120;
-        let current = linkMap[0];
-        for (let i = 0; i < linkMap.length; i++) {
-            if (linkMap[i].el.getBoundingClientRect().top - offset <= 0) {
-                current = linkMap[i];
-            } else {
-                break;
-            }
-        }
-        setActive(current ? current.link : null);
-    }
-
-    function onScroll() {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(updateActive);
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    updateActive();   // 初期表示時のハイライト
-})();
-
-/* ============================================================
-   スマホ用「記事タイトルへ戻る」ボタンの表示制御
-   ------------------------------------------------------------
-   ・クリックで記事タイトル（#articleTop）までスムーズに戻る。
-   ・少し下へスクロールしたときだけ .is-visible を付けて表示する
-     （最上部では非表示にして、読み始めの画面を邪魔しない）。
-   ・PC 幅（1024px 以上）では pagetop.css が display:none にするため、
-     この JS が .is-visible を付けても見た目には出てこない。
-   ・scroll イベントは requestAnimationFrame でバッチ処理し、
-     既存のヘッダー制御やスクロールスパイと同じく過剰発火を防ぐ。
-   ・prefers-reduced-motion を好むユーザーには即時スクロール（auto）にする。
-   ============================================================ */
-(function () {
-    const btn = document.getElementById('pageTopBtn');
-    if (!btn) return;
-
-    // このスクロール量（px）を超えて下げたらボタンを出す
-    const SHOW_AFTER = 400;
-    let shown   = false;
-    let ticking = false;
-
-    function setShown(next) {
-        if (next === shown) return;
-        shown = next;
-        btn.classList.toggle('is-visible', next);
-        btn.setAttribute('aria-hidden', next ? 'false' : 'true');
-    }
-
-    function update() {
-        ticking = false;
-        const atTopZone = window.scrollY <= SHOW_AFTER;
-        setShown(!atTopZone);
-        // 記事の最上部まで戻ったら、タップ中フィードバック（濃い青）を解除し
-        // ボタンを水色（初期色）に戻す。
-        if (atTopZone) {
-            btn.classList.remove('is-pressed');
-        }
-    }
-
-    window.addEventListener('scroll', function () {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(update);
-    }, { passive: true });
-
-    // クリックで記事タイトルへ戻る（見出しへジャンプする既存 UX と揃える）
-    btn.addEventListener('click', function () {
-        // タップの反応として濃い青にする（.is-pressed）。
-        // 最上部まで戻ると上の update() が .is-pressed を外し、水色に戻る。
-        // blur() でフォーカス由来の残留状態も解除しておく。
-        btn.classList.add('is-pressed');
-        btn.blur();
-
-        const prefersReduced = window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const target = document.getElementById('articleTop');
-
-        if (target && target.scrollIntoView) {
-            target.scrollIntoView({
-                behavior: prefersReduced ? 'auto' : 'smooth',
-                block: 'start'
-            });
-        } else {
-            // 念のためのフォールバック（タイトル要素が無い場合はページ最上部へ）
-            window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
-        }
-
-        // URL にハッシュが残らないようにしておく（任意）
-        if (history.replaceState) {
-            history.replaceState(null, '', location.pathname + location.search);
-        }
-    });
-
-    update();   // 初期表示時の状態を反映
-})();
-</script>
 
 {% endblock %}
 </file>
@@ -12272,6 +11360,918 @@ def sitemap_xml():
 
     xml = '\n'.join(parts) + '\n'
     return Response(xml, mimetype='application/xml')
+</file>
+
+<file path="static/css/pagetop.css">
+/* ============================================================
+   pagetop.css — detail.html（記事詳細）
+   ============================================================
+   スマホ・タブレット幅（1024px 未満）で画面右下に出す「記事タイトルへ戻る」
+   フローティングボタン（#pageTopBtn）のスタイル。タップで記事タイトル
+   （#articleTop）へスムーズに戻る。
+   表示条件: PC 幅（1024px 以上）は右サイドバー目次が同役割のため非表示。
+   スマホ幅は既定非表示で、JS が少し下へスクロールしたとき .is-visible を付けて出す。
+   dark-mode.css より後に読み込むため、ダークモード変数（--dk-*）をそのまま使える。
+   ============================================================ */
+
+/* ============================================================
+   ジャンプ先（記事タイトル）
+   ------------------------------------------------------------
+   固定ヘッダー（.main-header・高さおよそ 85px）の下にタイトルが
+   隠れないよう、scroll-margin-top を確保する。
+   これでボタンや目次リンクから #articleTop へ飛んでも、
+   タイトルがヘッダーの真下にきれいに収まる。
+   ============================================================ */
+#articleTop {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 767px) {
+    #articleTop {
+        scroll-margin-top: 80px;
+    }
+}
+
+/* ============================================================
+   フローティングボタン本体
+   ------------------------------------------------------------
+   position: fixed で画面右下に固定する。
+   iPhone などのホームバー領域に被らないよう、safe-area-inset を加味する。
+   既定は非表示（opacity:0 / visibility:hidden）で、わずかに下へずらして
+   おき、.is-visible が付くとふわっと浮き上がって表示される。
+   ============================================================ */
+.page-top-btn {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 90;   /* 固定ヘッダー(100)より下、本文より上 */
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+
+    background-color: #0ea5e9;   /* サイト基調のスカイブルー */
+    color: #ffffff;
+    cursor: pointer;
+
+    /* スマホでタップした瞬間に出る OS 標準のタップハイライト（半透明の
+       暗い被膜）を無効化する。これが中の矢印・TOP 文字に被ると
+       タップ中だけ中身が見えづらくなるため透明にしておく。 */
+    -webkit-tap-highlight-color: transparent;
+
+    box-shadow: 0 4px 14px rgba(12, 31, 53, 0.28),
+                0 2px 4px rgba(12, 31, 53, 0.18);
+
+    /* 既定は非表示。少し下げておき、表示時に浮き上がらせる */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.22s ease,
+                visibility 0s linear 0.22s,
+                transform 0.22s ease,
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* JS が付与する「表示」状態 */
+.page-top-btn.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition: opacity 0.22s ease,
+                visibility 0s linear 0s,
+                transform 0.22s ease,
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* ホバーでの色変化は「マウスなどの正確なポインタを持つ端末」だけに限定する。
+   スマホ等のタッチ端末では、タップ後も :hover が残り続ける（sticky hover）ため、
+   一度押すとボタンが濃い青のまま戻らなくなる。これを避けるため @media で囲う。
+   タップ時の濃い青フィードバックは下の .is-pressed（JS が付与）で表現する。 */
+@media (hover: hover) {
+    .page-top-btn:hover {
+        background-color: #0369a1;   /* 濃いめのブルー */
+        box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
+                    0 2px 6px rgba(12, 31, 53, 0.2);
+    }
+}
+
+/* タップ中の押下フィードバック（濃い青）。
+   JS がタップ時に .is-pressed を付け、記事の最上部に戻った時点で外す。
+   これによりタップ→濃い青→最上部到達で水色（初期色）へ確実に戻る。 */
+.page-top-btn.is-pressed {
+    background-color: #0369a1;   /* 濃いめのブルー */
+    box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
+                0 2px 6px rgba(12, 31, 53, 0.2);
+}
+
+.page-top-btn:active {
+    transform: translateY(1px) scale(0.97);
+}
+
+/* ------------------------------------------------------------
+   丸の中身（矢印・TOP 文字）の色はタップしても変えない
+   ------------------------------------------------------------
+   背景色はタップ／ホバーで変化させるが、中身（currentColor を使う
+   SVG の線と TOP 文字）は常に同じ色のまま、はっきり表示させ続ける。
+   どの状態でも color を固定しておくことで、タップ中に中身が
+   消えたり見えづらくなったりしないようにする。 */
+.page-top-btn:hover,
+.page-top-btn:active,
+.page-top-btn:focus,
+.page-top-btn:focus-visible,
+.page-top-btn.is-pressed {
+    color: #ffffff;
+}
+
+/* SVG アイコンは currentColor（＝ボタンの color）を確実に継承させる */
+.page-top-btn-icon {
+    color: inherit;
+}
+
+/* キーボード操作時のフォーカスリング（アクセシビリティ） */
+.page-top-btn:focus-visible {
+    outline: 3px solid rgba(14, 165, 233, 0.45);
+    outline-offset: 2px;
+}
+
+.page-top-btn-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+.page-top-btn-label {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   PC 幅では非表示
+   ------------------------------------------------------------
+   1024px 以上では右サイドバー目次（.detail-toc-sidebar）が
+   「どこからでも見出しへ戻れる」役割を担うため、このボタンは出さない。
+   JS が .is-visible を付けても display:none が勝つので表示されない。
+   ============================================================ */
+@media (min-width: 1024px) {
+    .page-top-btn {
+        display: none !important;
+    }
+}
+
+/* ============================================================
+   ダークモード
+   ------------------------------------------------------------
+   dark-mode.css の --dk-* 変数を使って、暗い背景でも浮いて見える
+   配色・影に差し替える。
+   ============================================================ */
+html[data-theme="dark"] .page-top-btn {
+    background-color: var(--dk-accent-strong);
+    color: #06243a;
+    box-shadow: var(--dk-shadow);
+}
+
+/* ダークモードのホバー色変化もマウス端末だけに限定（sticky hover 対策） */
+@media (hover: hover) {
+    html[data-theme="dark"] .page-top-btn:hover {
+        background-color: var(--dk-accent);
+        box-shadow: var(--dk-shadow-strong);
+    }
+}
+
+/* ダークモードのタップ中フィードバック（JS が付ける .is-pressed） */
+html[data-theme="dark"] .page-top-btn.is-pressed {
+    background-color: var(--dk-accent);
+    box-shadow: var(--dk-shadow-strong);
+}
+
+/* ダークモードでも中身（矢印・TOP 文字）の色はタップで変えず固定する */
+html[data-theme="dark"] .page-top-btn:hover,
+html[data-theme="dark"] .page-top-btn:active,
+html[data-theme="dark"] .page-top-btn:focus,
+html[data-theme="dark"] .page-top-btn:focus-visible,
+html[data-theme="dark"] .page-top-btn.is-pressed {
+    color: #06243a;
+}
+
+html[data-theme="dark"] .page-top-btn:focus-visible {
+    outline-color: rgba(56, 189, 248, 0.55);
+}
+
+/* ============================================================
+   モーション軽減設定の尊重
+   ------------------------------------------------------------
+   prefers-reduced-motion のユーザーには、ふわっとした動きを控える。
+   （クリック時のスクロールも detail.html 側 JS で auto に切り替える）
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    .page-top-btn {
+        transition: opacity 0.001s linear,
+                    visibility 0s linear;
+        transform: none;
+    }
+    .page-top-btn.is-visible {
+        transform: none;
+    }
+    .page-top-btn:active {
+        transform: none;
+    }
+}
+</file>
+
+<file path="templates/detail.html">
+{% extends "base.html" %}
+{% from '_macros.html' import post_thumbnail, thumbnail_url %}
+
+{# ページタイトル: 記事タイトルを反映する。 #}
+{% block title %}{{ post.title }}｜MITO Blog{% endblock %}
+
+{# メタ情報・OGP。記事ごとの og:* / twitter:* を出力し base.html の既定メタを差し替える。
+   説明文は本文 HTML からタグを除いた冒頭 110 文字（Jinja が自動エスケープ）。
+   og:image は thumbnail_url の絶対 URL（OGP 画像は絶対 URL 必須のため external=True）。 #}
+{% block meta %}
+    {%- set meta_description = display_body | striptags | truncate(110, True, '…') -%}
+    {%- set og_image = thumbnail_url(post, external=True) -%}
+    <meta name="description" content="{{ meta_description }}">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MITO Blog">
+    <meta property="og:title" content="{{ post.title }}">
+    <meta property="og:description" content="{{ meta_description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:url" content="{{ url_for('blog.detail', id=post.id, _external=True) }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ post.title }}">
+    <meta name="twitter:description" content="{{ meta_description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+{% endblock %}
+
+{# ページ固有 CSS は <head> の extra_css ブロックで読み込む。
+   static_url は更新時刻付きの URL を返し、キャッシュバスティングを行う。
+   link_card.css は本文中の [link:] リンクカードの表示に使う。
+   pagetop.css はスマホ幅で表示する「記事タイトルへ戻る」ボタンのスタイル。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/detail.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/pagetop.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{# 記事詳細ページのレイアウト。PC 幅（1024px 以上）は .detail-container を CSS グリッドにして
+   左=記事カード本体（.detail-main）／右=常時表示のサイドバー目次（.detail-toc-sidebar, sticky）の
+   2 カラムにする。サイドバー目次は本文見出し（h2/h3）から JS で生成する（見出しの id は
+   Markdown の toc 拡張が付与済みで、サーバー側は変更不要）。1024px 未満は 1 カラムで記事冒頭の
+   目次（.post-toc）を使い、右下に「記事タイトルへ戻る」フローティングボタン（.page-top-btn）を出す。 #}
+
+<div class="detail-container">
+
+    {# 記事カード本体＋操作ボタン＋関連記事（左カラム） #}
+    <div class="detail-main">
+        <article>
+            {# id="articleTop" は「記事タイトルへ戻る」ボタンのジャンプ先。
+               固定ヘッダーに隠れないよう pagetop.css で scroll-margin-top を確保する。 #}
+            <h1 id="articleTop">
+                {{ post.title }}
+            </h1>
+
+            {% set genre_display = post.genre if post.genre else '未分類' %}
+
+            <div class="post-meta">
+                <div class="detail-tag-row">
+                    <a href="{{ url_for('blog.index', genre=genre_display) }}" class="genre-badge">
+                        📂 {{ genre_display }}
+                    </a>
+
+                    {% if post.hashtags %}
+                        {% for tag in post.hashtags %}
+                            <a href="{{ url_for('blog.index', genre=post.genre, hashtag=tag.name) }}"
+                               class="hashtag-badge">
+                                #{{ tag.name }}
+                            </a>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="post-user-info">
+                    {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ #}
+                    <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ post.user.nickname if post.user.nickname else 'admin' }}"
+                        alt="avatar" width="21" height="21">
+                    <span>{{ post.user.nickname if post.user.nickname else '管理者' }}</span>
+                </div>
+
+                <div class="post-time">
+                    投稿日時: {{ post.created_at.strftime('%Y年%m月%d日') }}
+                    &nbsp;
+                    {% if post.updated_at %}
+                        更新日時: {{ post.updated_at.strftime('%Y年%m月%d日') }}
+                    {% endif %}
+                </div>
+            </div>
+
+            {# 記事カード冒頭の目次。PC（1024px 以上）では右サイドバー目次に
+               役割を譲るため detail.css で非表示にし、1024px 未満でのみ表示する。 #}
+            {% if toc_html and '<li>' in toc_html %}
+                <div class="post-toc">
+                    <p class="toc-title">目次</p>
+                    {{ toc_html | safe }}
+                </div>
+            {% endif %}
+
+            <div class="detail-article-body">{{ display_body | safe }}</div>
+        </article>
+
+        <hr>
+        <div class="detail-actions">
+            <button type="button" class="detail-btn detail-btn-back" onclick="goBack();">
+                <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                前の画面に戻る
+            </button>
+            {% if current_user.is_authenticated and post.user_id == current_user.id %}
+                <a href="{{ url_for('admin.update', id=post.id) }}" class="detail-btn detail-btn-edit">
+                    <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M14.7 3.3a1 1 0 0 1 1.4 0l.6.6a1 1 0 0 1 0 1.4L5.5 16.5l-2.5.5.5-2.5L14.7 3.3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    この記事を編集する
+                </a>
+            {% endif %}
+        </div>
+
+        {# 関連記事セクション（最大4件）。サムネイルは _macros.html の post_thumbnail で描画。 #}
+        {% if related_posts %}
+            <section class="related-section">
+
+                <h2 class="related-heading">
+                    <span class="related-heading-icon">🔗</span>
+                    関連記事
+                </h2>
+
+                <ul class="related-list">
+                    {% for rel in related_posts %}
+                        <li class="related-item">
+                            <a href="{{ url_for('blog.detail', id=rel.id) }}" class="related-card">
+                                <div class="related-thumb">
+                                    {# 関連記事サムネイルはデスクトップ基準で 120 x 85 #}
+                                    {{ post_thumbnail(rel, width=120, height=85) }}
+                                </div>
+                                <div class="related-body">
+                                    <p class="related-title">{{ rel.title }}</p>
+                                    <p class="related-date">{{ rel.created_at.strftime('%Y年%m月%d日') }}</p>
+                                </div>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+            </section>
+        {% endif %}
+    </div>
+
+    {# 右カラム：常時表示のサイドバー目次（PC のみ）。中身は本文見出しから JS が組み立て、
+       見出しが無い記事では .detail-no-toc を付けてサイドバーを隠し 1 カラムに戻す。 #}
+    <aside class="detail-toc-sidebar" id="tocSidebar" aria-label="目次">
+        <div class="toc-sidebar-inner">
+            <p class="toc-sidebar-title">目次</p>
+            <nav class="toc-sidebar-nav" id="tocSidebarNav"></nav>
+        </div>
+    </aside>
+
+</div>
+
+{# スマホ用「記事タイトルへ戻る」フローティングボタン。タップで記事タイトル（#articleTop）へ戻る。
+   スタイルは pagetop.css、表示/非表示は下の JS が制御する（PC 幅は非表示、スマホ幅でも
+   少し下へスクロールしたときだけ .is-visible を付けて出す。初期は aria-hidden="true"）。 #}
+<button type="button" class="page-top-btn" id="pageTopBtn"
+        aria-label="記事タイトルへ戻る" aria-hidden="true" title="記事タイトルへ戻る">
+    <svg class="page-top-btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 19V6M12 6L6 12M12 6l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="page-top-btn-label">TOP</span>
+</button>
+
+<script>
+/* ============================================================
+   前の画面に戻る
+   ============================================================ */
+function goBack() {
+    const referrer = document.referrer;
+    if (referrer && new URL(referrer).origin === location.origin) {
+        location.href = referrer;
+    } else {
+        history.back();
+    }
+}
+
+/* ============================================================
+   YouTube ファサード再生
+   ============================================================ */
+function ytPlay(facadeEl) {
+    const wrapper  = facadeEl.closest('.post-youtube-wrapper');
+    const embedUrl = wrapper.dataset.embedUrl;
+
+    const iframe = document.createElement('iframe');
+    iframe.src             = embedUrl;
+    iframe.className       = 'post-youtube-iframe';
+    iframe.allow           = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy  = 'strict-origin-when-cross-origin';
+
+    wrapper.appendChild(iframe);
+    facadeEl.style.display = 'none';
+}
+
+/* ============================================================
+   YouTube サムネイルの高画質 → 通常画質フォールバック
+
+   サムネイルは最初に高画質版（maxresdefault.jpg・1280x720）を読み込む。
+   ただし動画によっては高画質版が存在しない。その場合は次の 2 通りになる。
+     (1) 404 を返す                → onerror で検知
+     (2) 120x90 の小さな代替画像を返す → onload で画像の幅を見て検知
+   どちらの場合も、data-fallback に入っている通常画質版
+   （hqdefault.jpg・必ず存在する）へ差し替える。
+
+   @param img    : サムネイルの <img> 要素
+   @param isLoad : onload から呼ばれたとき true（画像サイズの検査を行う）
+   ============================================================ */
+function ytThumbFallback(img, isLoad) {
+    const fallback = img.dataset.fallback;
+    if (!fallback) return;                           // 差し替え済み（または不要）
+    if (isLoad && img.naturalWidth >= 320) return;   // 高画質版が正常に読めた
+    img.removeAttribute('data-fallback');            // 差し替えは 1 回だけ（無限ループ防止）
+    img.src = fallback;
+}
+
+/* ============================================================
+   サイドバー目次（PC の右カラムに常時表示する目次）
+
+   本文（.detail-article-body）の見出し（h2 / h3）から目次を組み立て、
+   #tocSidebarNav に挿入する。見出しには Markdown の toc 拡張が付けた
+   id があるので、その id へのリンクを作るだけでジャンプできる。
+
+   さらにスクロール位置を監視し、いま読んでいる見出しに対応する
+   目次項目をハイライト（.is-active）する「スクロールスパイ」も行う。
+
+   ・サーバー側（rendering.py / DB）には手を加えない
+   ・[toc] マーカーで本文中に目次を展開した記事でも同じ仕組みで動く
+   ・見出しが無い記事では .detail-container に .detail-no-toc を付けて
+     サイドバーを隠し、本文を 1 カラムに戻す
+   ============================================================ */
+(function () {
+    const body      = document.querySelector('.detail-article-body');
+    const sidebar   = document.getElementById('tocSidebar');
+    const nav       = document.getElementById('tocSidebarNav');
+    const container = document.querySelector('.detail-container');
+    if (!body || !sidebar || !nav) return;
+
+    // 本文中の見出し（id 付きの h2 / h3 のみ）を収集する
+    const headings = Array.prototype.slice.call(
+        body.querySelectorAll('h2[id], h3[id]')
+    );
+
+    // 見出しが無い記事はサイドバー目次を作らず 1 カラムに戻す
+    if (headings.length === 0) {
+        if (container) container.classList.add('detail-no-toc');
+        sidebar.hidden = true;
+        return;
+    }
+
+    // ---- 目次リストを組み立てる（h2 を親、h3 を子として入れ子にする） ----
+    const rootUl = document.createElement('ul');
+    rootUl.className = 'toc-sidebar-list';
+
+    const linkMap = [];   // { id, link, el } の配列（スクロールスパイ用）
+
+    headings.forEach(function (h) {
+        const level = h.tagName.toLowerCase();   // 'h2' または 'h3'
+        const id    = h.id;
+        const text  = (h.textContent || '').trim();
+
+        const li = document.createElement('li');
+        li.className = 'toc-sidebar-item toc-' + level;
+
+        const a = document.createElement('a');
+        a.className = 'toc-sidebar-link';
+        a.href = '#' + id;
+        a.textContent = text;
+        a.setAttribute('data-target', id);
+        li.appendChild(a);
+
+        if (level === 'h3' && rootUl.lastElementChild) {
+            // 直前の h2 の下にぶら下げる
+            const parentLi = rootUl.lastElementChild;
+            let sub = parentLi.querySelector(':scope > ul.toc-sidebar-sublist');
+            if (!sub) {
+                sub = document.createElement('ul');
+                sub.className = 'toc-sidebar-sublist';
+                parentLi.appendChild(sub);
+            }
+            sub.appendChild(li);
+        } else {
+            rootUl.appendChild(li);
+        }
+
+        linkMap.push({ id: id, link: a, el: h });
+    });
+
+    nav.appendChild(rootUl);
+
+    // ---- クリックでスムーズスクロール（固定ヘッダー分は scroll-margin-top で吸収） ----
+    nav.addEventListener('click', function (e) {
+        const a = e.target.closest('a.toc-sidebar-link');
+        if (!a) return;
+        const target = document.getElementById(a.getAttribute('data-target'));
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (history.replaceState) {
+            history.replaceState(null, '', '#' + a.getAttribute('data-target'));
+        }
+    });
+
+    // ---- スクロールスパイ（いま読んでいる見出しをハイライト） ----
+    let activeLink = null;
+
+    function setActive(link) {
+        if (link === activeLink) return;
+        if (activeLink) activeLink.classList.remove('is-active');
+        if (link) {
+            link.classList.add('is-active');
+            // 目次が長くスクロールする場合、ハイライト項目を枠内に収める
+            const navRect  = nav.getBoundingClientRect();
+            const linkRect = link.getBoundingClientRect();
+            if (linkRect.top < navRect.top) {
+                nav.scrollTop -= (navRect.top - linkRect.top) + 12;
+            } else if (linkRect.bottom > navRect.bottom) {
+                nav.scrollTop += (linkRect.bottom - navRect.bottom) + 12;
+            }
+        }
+        activeLink = link;
+    }
+
+    let ticking = false;
+    function updateActive() {
+        ticking = false;
+        // 固定ヘッダー（85px）＋余白のぶん下げた位置を「読んでいる基準線」にする
+        const offset = 120;
+        let current = linkMap[0];
+        for (let i = 0; i < linkMap.length; i++) {
+            if (linkMap[i].el.getBoundingClientRect().top - offset <= 0) {
+                current = linkMap[i];
+            } else {
+                break;
+            }
+        }
+        setActive(current ? current.link : null);
+    }
+
+    function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(updateActive);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateActive();   // 初期表示時のハイライト
+})();
+
+/* ============================================================
+   スマホ用「記事タイトルへ戻る」ボタンの表示制御
+   ------------------------------------------------------------
+   ・クリックで記事タイトル（#articleTop）までスムーズに戻る。
+   ・少し下へスクロールしたときだけ .is-visible を付けて表示する
+     （最上部では非表示にして、読み始めの画面を邪魔しない）。
+   ・PC 幅（1024px 以上）では pagetop.css が display:none にするため、
+     この JS が .is-visible を付けても見た目には出てこない。
+   ・scroll イベントは requestAnimationFrame でバッチ処理し、
+     既存のヘッダー制御やスクロールスパイと同じく過剰発火を防ぐ。
+   ・prefers-reduced-motion を好むユーザーには即時スクロール（auto）にする。
+   ============================================================ */
+(function () {
+    const btn = document.getElementById('pageTopBtn');
+    if (!btn) return;
+
+    // このスクロール量（px）を超えて下げたらボタンを出す
+    const SHOW_AFTER = 400;
+    let shown   = false;
+    let ticking = false;
+
+    function setShown(next) {
+        if (next === shown) return;
+        shown = next;
+        btn.classList.toggle('is-visible', next);
+        btn.setAttribute('aria-hidden', next ? 'false' : 'true');
+    }
+
+    function update() {
+        ticking = false;
+        const atTopZone = window.scrollY <= SHOW_AFTER;
+        setShown(!atTopZone);
+        // 記事の最上部まで戻ったら、タップ中フィードバック（濃い青）を解除し
+        // ボタンを水色（初期色）に戻す。
+        if (atTopZone) {
+            btn.classList.remove('is-pressed');
+        }
+    }
+
+    window.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(update);
+    }, { passive: true });
+
+    // クリックで記事タイトルへ戻る（見出しへジャンプする既存 UX と揃える）
+    btn.addEventListener('click', function () {
+        // タップの反応として濃い青にする（.is-pressed）。
+        // 最上部まで戻ると上の update() が .is-pressed を外し、水色に戻る。
+        // blur() でフォーカス由来の残留状態も解除しておく。
+        btn.classList.add('is-pressed');
+        btn.blur();
+
+        const prefersReduced = window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const target = document.getElementById('articleTop');
+
+        if (target && target.scrollIntoView) {
+            target.scrollIntoView({
+                behavior: prefersReduced ? 'auto' : 'smooth',
+                block: 'start'
+            });
+        } else {
+            // 念のためのフォールバック（タイトル要素が無い場合はページ最上部へ）
+            window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+        }
+
+        // URL にハッシュが残らないようにしておく（任意）
+        if (history.replaceState) {
+            history.replaceState(null, '', location.pathname + location.search);
+        }
+    });
+
+    update();   // 初期表示時の状態を反映
+})();
+</script>
+
+{% endblock %}
+</file>
+
+<file path="static/css/link_card.css">
+/* ============================================================
+   link_card.css — 記事本文の [link:...] タグが変換されるリンクカードの見た目
+   detail.html（実表示）/ create.html・update.html（挿入モーダルのプレビュー）で読み込む。
+   配色は地図/YouTube 埋め込み（detail.css）と同じアクセントブルー系にそろえる。
+   ダークモードは html[data-theme="dark"] を前置して上書き（読み込み順に非依存）。
+   ============================================================ */
+
+
+/* ============================================================
+   [1] リンクカード本体（詳細ページで表示される実カード）
+   ============================================================ */
+.post-link-card {
+    display: flex;
+    align-items: stretch;
+    margin: 24px 0;
+    border: 1px solid #7dd3fa;
+    border-left: 4px solid #0ea5e9;
+    border-radius: 0 10px 10px 0;
+    background: #ffffff;
+    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
+    text-decoration: none;
+    overflow: hidden;
+    transition: box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+
+.post-link-card:hover {
+    background: #f0f9ff;
+    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.20);
+    transform: translateY(-1px);
+}
+
+.post-link-card-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;  /* 右画像より背が低いとき縦中央にそろえる */
+    gap: 6px;
+    padding: 14px 16px;
+    min-width: 0;             /* 子要素の省略（…）を効かせるため */
+    flex: 1 1 auto;           /* 残りの幅（右のファビコンパネル以外）を占有 */
+}
+
+.post-link-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #0369a1;
+    /* タイトルは最大 2 行で省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+}
+
+.post-link-card-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #555555;
+    /* 説明文は最大 2 行で省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+}
+
+/* ドメイン名（.com）は左カラムの最下段にテキストだけで表示する */
+.post-link-card-domain {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #0ea5e9;
+    word-break: break-all;
+}
+
+/* ------------------------------------------------------------
+   右側のファビコン表示パネル（大きく表示）
+   ------------------------------------------------------------
+   左の body（テキスト）の隣に固定幅で置く。親 .post-link-card の
+   align-items: stretch により、このパネルはカードの高さいっぱいに伸びる。
+   薄いアクセント背景の上に、ファビコンを中央で大きく表示する。 */
+.post-link-card-thumb {
+    flex: 0 0 120px;          /* 幅 120px 固定（伸び縮みしない） */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: #f0f9ff;      /* 薄いアクセント背景 */
+    border-left: 1px solid #e0f2fe;
+}
+
+/* ファビコン本体。右パネル内で大きく（最大 72px 角）中央表示する。
+   favicon は正方形のロゴ画像なので、引き伸ばさず contain で全体を見せる。 */
+.post-link-card-favicon {
+    width: 72px;
+    height: 72px;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #ffffff;      /* 透過ファビコンでも見えるよう白地を敷く */
+    padding: 6px;
+    box-sizing: border-box;
+    box-shadow: 0 1px 3px rgba(12, 31, 53, 0.12);
+}
+
+
+/* ============================================================
+   [2] モーダル内プレビュー用の微調整
+   ============================================================
+   プレビューはクリックできないダミーカードのため、
+   ホバーの浮き上がりを無効化する。 */
+.post-link-card--preview {
+    margin: 0;
+    width: 100%;
+    cursor: default;
+}
+.post-link-card--preview:hover {
+    background: #ffffff;
+    transform: none;
+    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
+}
+
+/* ------------------------------------------------------------
+   モーダル全体のサイズ調整（画面外へのはみ出し防止）
+   ------------------------------------------------------------
+   流用元の .map-modal は「入力1つ＋プレビュー」前提で、デスクトップでは
+   高さ上限も内部スクロールも持たない（モバイルのみ max-height + スクロール）。
+   リンクモーダルは入力欄が3つ＋説明＋注記＋プレビューと要素が多く、
+   そのままだと縦に伸びて画面外へはみ出す。そこでリンクモーダルだけ
+   高さに上限を設け、ヘッダー／フッターは固定のまま本文部分だけを
+   内部スクロールさせる。 */
+#link-modal {
+    max-height: 90vh;          /* ビューポートを超えない */
+}
+#link-modal .map-modal-body {
+    overflow-y: auto;          /* 本文が長いときは本文だけスクロール */
+    flex: 1 1 auto;
+    min-height: 0;             /* flex 子要素がスクロールできるように */
+}
+
+/* プレビュー表示エリア（_link_modal.html の #link-preview-area）。
+   地図/YouTube のプレビュー枠（.map-preview-area）は中央寄せ＆高さ固定だが、
+   リンクカードは高さが可変なので、左寄せ・パディング付きに上書きする。
+   縦の高さは内容ぶんだけに抑え、固定の 260px を使わない。 */
+.link-preview-area {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: 12px;
+    text-align: left;
+}
+
+/* モーダルの各入力欄の間隔（2 つ目以降のラベル上に余白を足す） */
+.link-modal-label-gap {
+    margin-top: 10px;
+}
+
+/* 入力欄の下余白を少し詰めて、全体の縦幅を圧縮する */
+#link-modal .map-modal-input {
+    margin-bottom: 10px;
+}
+
+/* 説明文は textarea。他の入力欄（.map-modal-input）と見た目をそろえつつ
+   複数行入力できるように高さと折り返しだけ調整する。 */
+.link-modal-textarea {
+    resize: vertical;
+    min-height: 46px;
+    line-height: 1.5;
+    font-family: inherit;
+}
+
+.link-modal-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+
+/* ============================================================
+   [3] レスポンシブ（スマホ）
+   ============================================================ */
+@media (max-width: 767px) {
+    .post-link-card {
+        margin: 16px 0;
+    }
+    .post-link-card-body {
+        padding: 12px 14px;
+    }
+    .post-link-card-title {
+        font-size: 14px;
+    }
+    /* スマホでは右パネルとファビコンを少し小さくする */
+    .post-link-card-thumb {
+        flex-basis: 92px;
+        padding: 10px;
+    }
+    .post-link-card-favicon {
+        width: 56px;
+        height: 56px;
+    }
+}
+
+
+/* ============================================================
+   [4] ダークモード（html[data-theme="dark"] で上書き）
+   ============================================================ */
+html[data-theme="dark"] .post-link-card {
+    background: #1b2b3a;
+    border-color: #2a6f97;
+    border-left-color: #38bdf8;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .post-link-card:hover {
+    background: #22384a;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+html[data-theme="dark"] .post-link-card-title {
+    color: #7dd3fc;
+}
+html[data-theme="dark"] .post-link-card-desc {
+    color: #c7d2da;
+}
+html[data-theme="dark"] .post-link-card-domain {
+    color: #56c2f0;
+}
+html[data-theme="dark"] .post-link-card-thumb {
+    background: #15222f;
+    border-left-color: #2a6f97;
+}
+html[data-theme="dark"] .post-link-card-favicon {
+    background: #e8eef3;      /* 透過ファビコンが暗所でも見えるよう明るい地を残す */
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* モーダル内プレビュー（ダーク時） */
+html[data-theme="dark"] .post-link-card--preview:hover {
+    background: #1b2b3a;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .link-modal-hint {
+    color: #94a3b8;
+}
 </file>
 
 <file path="templates/base.html">
@@ -13305,7 +13305,7 @@ a[role="button"]:hover {
     border-left: 5px solid #0ea5e9;
     border-radius: 0 12px 12px 0;
     padding: 16px 22px;
-    margin-bottom: 20px;
+    margin-bottom: 19px;
     box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
     transition: transform 0.22s ease, box-shadow 0.22s ease,
                 border-left-color 0.22s ease, border-color 0.22s ease,

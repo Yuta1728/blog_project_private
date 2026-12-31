@@ -8,7 +8,17 @@
 {% block content %}
 
 <div class="auth-container">
-    <h2>管理者画面</h2>
+    {# 見出し「管理者画面」の左隣に、施錠された南京錠（ロック）アイコンを置く。
+       絵文字（🔒）は環境によってカラー表示になるため、単色の inline SVG を使い、
+       fill="currentColor" で h2 の文字色（ライト: インク色 / ダーク: 明色）を継承させる。
+       装飾目的なので aria-hidden="true" でスクリーンリーダーからは隠す。 #}
+    <h2>
+        <svg class="auth-lock-icon" viewBox="0 0 24 24" width="20" height="20"
+             fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3zm0 10a1.75 1.75 0 0 1 1 3.19V18.5a1 1 0 0 1-2 0v-1.31A1.75 1.75 0 0 1 12 14z"/>
+        </svg>
+        <span>管理者画面</span>
+    </h2>
 
     <form action="{{ url_for('auth.secret_login') }}" method="post" class="login-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
