@@ -501,14 +501,14 @@ a:hover {
     }
 
     .header-logo a {
-        font-size: 26px;
-        gap: 9px;
+        font-size: 25px;
+        gap: 10px;
     }
 
     /* スマホはヘッダー高さが 63px になるため、ロゴアイコンも一回り小さくする */
     .header-logo-icon {
-        width: 28px;
-        height: 28px;
+        width: 27px;
+        height: 27px;
     }
 
     /* スマホでは PC ナビを隠し、ハンバーガー＋ドロワーに切り替える */
