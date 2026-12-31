@@ -9,7 +9,7 @@ h1 {
     font-weight: 700;
     text-align: center;
     margin: 36px 0 20px;
-    color: #0c1f35;
+    color: #10415c;
     letter-spacing: -0.01em;
 }
 
@@ -18,10 +18,10 @@ h1 {
     max-width: 480px;
     margin: 0 auto 60px;
     background: #fff;
-    border: 1.5px solid #7dd3fa;
+    border: 1.5px solid #8adcfb;
     border-radius: 12px;
     overflow: hidden;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    box-shadow: 0 4px 16px rgba(25, 167, 224, 0.12);
 }
 
 .genre-list, .sub-genre-list {
@@ -36,15 +36,15 @@ h1 {
     padding: 16px 24px;
     font-size: 15px !important;
     font-weight: 700;
-    color: #0369a1;
+    color: #0b7cb8;
     text-decoration: none;
-    border-bottom: 1px solid #e0f2fe;
+    border-bottom: 1px solid #e5f7ff;
     transition: background 0.15s;
 }
 
 .genre-item-all a:hover {
-    background: #dbeafe;
-    color: #0c1f35;
+    background: #d8effd;
+    color: #10415c;
     text-decoration: none;
 }
 
@@ -58,7 +58,7 @@ h1 {
 
 /* グループ全体の外枠（<details>要素） */
 .genre-group {
-    border-bottom: 1px solid #e0f2fe;
+    border-bottom: 1px solid #e5f7ff;
 }
 
 .genre-group:last-child {
@@ -73,7 +73,7 @@ h1 {
     padding: 15px 24px;
     font-size: 15px;
     font-weight: 600;
-    color: #0c1f35;
+    color: #10415c;
     cursor: pointer;
     user-select: none;
     outline: none;
@@ -84,7 +84,7 @@ h1 {
 }
 
 .group-title:hover {
-    background: #f0f9ff;
+    background: #f1fbff;
 }
 
 .group-title::-webkit-details-marker {
@@ -110,7 +110,7 @@ h1 {
 /* 開閉状態を示す矢印アイコン（▶ → 開くと90度回転して▼向きになる） */
 .group-title .arrow {
     font-size: 10px;
-    color: #38bdf8;
+    color: #4cc6f6;
     display: inline-block;
     transition: transform 0.22s ease, color 0.22s;
     flex-shrink: 0;
@@ -118,18 +118,18 @@ h1 {
 
 details[open] .group-title .arrow {
     transform: rotate(90deg);
-    color: #0ea5e9;
+    color: #19a7e0;
 }
 
 details[open] .group-title {
-    color: #0c1f35;
-    background: #f0f9ff;
-    border-bottom: 1px solid #e0f2fe;
+    color: #10415c;
+    background: #f1fbff;
+    border-bottom: 1px solid #e5f7ff;
 }
 
 /* 【genre.html】展開時に表示されるサブジャンルのリンク一覧 */
 .sub-genre-list {
-    background: #f8fdff;
+    background: #f6feff;
     padding: 4px 0;
 }
 
@@ -139,7 +139,7 @@ details[open] .group-title {
     align-items: center;
     padding: 12px 24px 12px 36px;
     font-size: 14px !important;
-    color: #0369a1;
+    color: #0b7cb8;
     text-decoration: none;
     transition: background 0.15s, color 0.15s;
     min-height: 44px;
@@ -149,13 +149,13 @@ details[open] .group-title {
 .sub-genre-list li a::before {
     content: "–";
     margin-right: 8px;
-    color: #38bdf8;
+    color: #4cc6f6;
     flex-shrink: 0;
 }
 
 .sub-genre-list li a:hover {
-    background: #dbeafe;
-    color: #0c1f35;
+    background: #d8effd;
+    color: #10415c;
     text-decoration: none;
 }
 
@@ -184,9 +184,9 @@ details[open] .group-title {
     min-width: 24px;
     padding: 2px 8px;
     border-radius: 999px;       /* 丸いピル形状 */
-    background: #e0f2fe;
-    border: 1px solid #bae6fd;
-    color: #0369a1;
+    background: #e5f7ff;
+    border: 1px solid #c4ecfe;
+    color: #0b7cb8;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.4;
@@ -202,26 +202,26 @@ details[open] .group-title {
     padding: 1px 7px;
     font-size: 11px;
     background: #ffffff;
-    border-color: #7dd3fa;
+    border-color: #8adcfb;
 }
 
 /* ホバー時は行の背景色に合わせてバッジも少し濃くする */
 .group-title:hover .genre-count,
 details[open] .group-title .genre-count {
     background: #ffffff;
-    border-color: #7dd3fa;
+    border-color: #8adcfb;
 }
 
 .sub-genre-list li a:hover .genre-count {
-    background: #e0f2fe;
-    border-color: #38bdf8;
-    color: #0c1f35;
+    background: #e5f7ff;
+    border-color: #4cc6f6;
+    color: #10415c;
 }
 
 /* 【genre.html】ジャンルが1件もないときの空メッセージ */
 .genre-empty-message {
     padding: 24px;
-    color: #aaa;
+    color: #9bbccd;
     text-align: center;
 }
 
@@ -233,10 +233,10 @@ details[open] .group-title .genre-count {
 
 .genre-footer a {
     font-size: 14px;
-    color: #0369a1;
+    color: #0b7cb8;
     text-decoration: none;
     padding: 10px 22px;
-    border: 1px solid #7dd3fa;
+    border: 1px solid #8adcfb;
     border-radius: 20px;
     display: inline-block;
     transition: all 0.18s;
@@ -244,9 +244,9 @@ details[open] .group-title .genre-count {
 }
 
 .genre-footer a:hover {
-    border-color: #0ea5e9;
-    color: #0c1f35;
-    background: #dbeafe;
+    border-color: #19a7e0;
+    color: #10415c;
+    background: #d8effd;
 }
 
 /* 【genre.html】レスポンシブ（スマホ） */

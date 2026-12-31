@@ -13,7 +13,7 @@
 
 /* 【共通レイアウト】ページ背景（html要素） */
 html {
-    background-color: #f0f9ff;
+    background-color: #f1fbff;
 }
 
 
@@ -27,8 +27,8 @@ html {
    ------------------------------------------------------------ */
 body {
     font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    color: #2a4a5e;
-    background-color: #f0f9ff;
+    color: #2d6480;
+    background-color: #f1fbff;
     line-height: 1.7;
     font-weight: 500;
     margin: 0;
@@ -47,17 +47,17 @@ h2 {
     letter-spacing: 0.02em;
     margin: 24px 0;
     text-align: center;
-    color: #0c1f35;
+    color: #10415c;
 }
 
 /* 【共通】リンクの基本スタイル */
 a {
-    color: #0369a1;
+    color: #0b7cb8;
     text-decoration: none;
 }
 
 a:hover {
-    color: #0ea5e9;
+    color: #19a7e0;
     text-decoration: underline;
 }
 
@@ -78,8 +78,8 @@ a:hover {
 .flash-messages li {
     font-size: 14px;
     color: #033f5f;
-    background-color: #f4fbff;
-    border: 1px solid #7dd3fa;
+    background-color: #f3fdff;
+    border: 1px solid #8adcfb;
     padding: 10px 16px;
     margin-bottom: 8px;
     border-radius: 6px;
@@ -101,7 +101,7 @@ a:hover {
    ============================================================ */
 .main-header {
     background-color: #ffffff;
-    border-bottom: 3px solid #0ea5e9;
+    border-bottom: 3px solid #19a7e0;
     width: 100%;
     position: fixed;
     top: 0;
@@ -153,14 +153,14 @@ a:hover {
 /* ------------------------------------------------------------
    【共通ヘッダー】ロゴ（「MIT Blog」）
    ------------------------------------------------------------
-   白背景の上でくっきり読めるよう、インク色（#0c1f35）で表示する。
+   白背景の上でくっきり読めるよう、インク色（#10415c）で表示する。
    ------------------------------------------------------------ */
 .header-logo {
     flex: 0 0 auto;
 }
 
 .header-logo a {
-    color: #0c1f35 !important;
+    color: #10415c !important;
     text-decoration: none !important;
     font-size: 35px;
     font-weight: 700;
@@ -170,7 +170,7 @@ a:hover {
 }
 
 .header-logo a:hover {
-    color: #0369a1 !important;
+    color: #0b7cb8 !important;
     text-decoration: none !important;
 }
 
@@ -198,7 +198,7 @@ a:hover {
 }
 
 .header-nav ul li a {
-    color: #0369a1;
+    color: #0b7cb8;
     text-decoration: none;
     font-size: 15px;
     font-weight: 600;
@@ -212,7 +212,7 @@ a:hover {
 }
 
 .header-nav ul li a:hover {
-    color: #0ea5e9;
+    color: #19a7e0;
     text-decoration: none;
 }
 
@@ -236,8 +236,8 @@ a:hover {
     height: 40px;
     padding: 0;
     border-radius: 50%;
-    border: 1.5px solid #38bdf8;
-    background-color: #e0f2fe;
+    border: 1.5px solid #4cc6f6;
+    background-color: #e5f7ff;
     cursor: pointer;
     font-size: 18px;
     line-height: 1;
@@ -246,14 +246,14 @@ a:hover {
 }
 
 .theme-toggle-btn:hover {
-    background-color: #bae6fd;
-    border-color: #0ea5e9;
+    background-color: #c4ecfe;
+    border-color: #19a7e0;
     transform: translateY(-1px);
 }
 
 .theme-toggle-btn:active {
     transform: translateY(0);
-    background-color: #7dd3fa;
+    background-color: #8adcfb;
 }
 
 .theme-toggle-icon {
@@ -270,7 +270,7 @@ a:hover {
 .hamburger-btn {
     display: none;
     background: none;
-    border: 1.5px solid #bae6fd;
+    border: 1.5px solid #c4ecfe;
     border-radius: 8px;
     padding: 10px 12px;
     cursor: pointer;
@@ -283,7 +283,7 @@ a:hover {
     display: block;
     width: 20px;
     height: 2px;
-    background-color: #0369a1;
+    background-color: #0b7cb8;
     border-radius: 2px;
     transition: all 0.25s ease;
 }
@@ -301,7 +301,7 @@ a:hover {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(12, 31, 53, 0.45);
+    background: rgba(16, 65, 92, 0.45);
     z-index: 999;
 }
 
@@ -317,7 +317,7 @@ a:hover {
     width: 270px;
     height: 100dvh;
     background: #ffffff;
-    box-shadow: -4px 0 20px rgba(14, 165, 233, 0.15);
+    box-shadow: -4px 0 20px rgba(25, 167, 224, 0.15);
     z-index: 1000;
     transition: right 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     padding: 0;
@@ -335,7 +335,7 @@ a:hover {
     align-items: center;
     justify-content: space-between;
     padding: 20px;
-    border-bottom: 3px solid #0ea5e9;
+    border-bottom: 3px solid #19a7e0;
     background: #ffffff;
 }
 
@@ -343,7 +343,7 @@ a:hover {
     font-size: 22px;
     font-weight: 700;
     letter-spacing: -0.04em;
-    color: #0c1f35;
+    color: #10415c;
 }
 
 .mobile-nav-close {
@@ -351,7 +351,7 @@ a:hover {
     border: none;
     font-size: 24px;
     cursor: pointer;
-    color: #5a8ba8;
+    color: #6198b4;
     padding: 4px;
     line-height: 1;
     display: flex;
@@ -365,7 +365,7 @@ a:hover {
 
 .mobile-nav-close:hover,
 .mobile-nav-close:active {
-    background: #e0f2fe;
+    background: #e5f7ff;
 }
 
 /* ドロワー内のメニュー項目（アイコンなしの文字だけのリンクボタン） */
@@ -384,7 +384,7 @@ a:hover {
 .mobile-nav-drawer ul li a {
     display: block;
     padding: 14px 16px;
-    color: #0369a1;
+    color: #0b7cb8;
     text-decoration: none;
     font-size: 16px;
     font-weight: 500;
@@ -396,8 +396,8 @@ a:hover {
 
 .mobile-nav-drawer ul li a:hover,
 .mobile-nav-drawer ul li a:active {
-    background: #e0f2fe;
-    border-left-color: #0ea5e9;
+    background: #e5f7ff;
+    border-left-color: #19a7e0;
 }
 
 /* 英語表記のドロワーリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
@@ -413,7 +413,7 @@ a:hover {
    （base.html のドロワー内リンクに付与）で指定する。これにより Search / Home /
    About は背景なしの素のテキストリンクで統一される。 */
 .mobile-nav-drawer ul li a.nav-link-primary {
-    background-color: #0ea5e9;
+    background-color: #19a7e0;
     color: #fff;
     margin-bottom: 12px;
     text-align: center;
@@ -423,7 +423,7 @@ a:hover {
 
 .mobile-nav-drawer ul li a.nav-link-primary:hover,
 .mobile-nav-drawer ul li a.nav-link-primary:active {
-    background-color: #0369a1;
+    background-color: #0b7cb8;
 }
 
 /* 【共通】floatクリア用ユーティリティ */

@@ -15,7 +15,7 @@
     font-weight: 700;
     line-height: 1;
     letter-spacing: -0.03em;
-    color: #0ea5e9;
+    color: #19a7e0;
     margin: 4px 0 10px;
 }
 
@@ -23,7 +23,7 @@
 .error-title {
     font-size: 20px;
     font-weight: 700;
-    color: #0c1f35;
+    color: #10415c;
     margin: 0 0 16px;
     letter-spacing: -0.01em;
 }
@@ -31,7 +31,7 @@
 /* 説明文 */
 .error-message {
     font-size: 15px;
-    color: #2a4a5e;
+    color: #2d6480;
     line-height: 1.85;
     margin: 0 0 28px;
     font-weight: 500;
