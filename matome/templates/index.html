@@ -28,18 +28,12 @@
 
 <div class="page-wrapper">
 
-    {# サイト統計（絞り込みなしトップの1ページ目だけビューが stats を渡す）。
-       ページ最上部に置き、総投稿数・タグ数・最終更新を1枚の面で見せる。 #}
-    {% if stats %}
-        {% include 'stats.html' %}
-    {% endif %}
-
     {# インページ検索エリア（常に表示） #}
     {% include 'search_area.html' %}
 
     {% if selected_genre or search_word or selected_hashtag %}
         <p class="filter-label">
-            <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+            🔍
             {% if search_word %}「{{ search_word }}」{% endif %}
             {% if selected_genre %}ジャンル「{{ selected_genre }}」{% endif %}
             {% if selected_hashtag %}ハッシュタグ「#{{ selected_hashtag }}」{% endif %}
@@ -50,7 +44,7 @@
     {# ハッシュタグ絞り込みバー（ジャンル選択中のみ表示） #}
     {% if selected_genre and hashtags_in_genre %}
         <div class="hashtag-filter-bar">
-            <span class="hashtag-filter-label">タグで絞り込む</span>
+            <span class="hashtag-filter-label">🏷️ タグで絞り込む：</span>
             <div class="hashtag-filter-list">
                 {% for tag in hashtags_in_genre %}
                     <a href="{{ url_for('blog.index', genre=selected_genre, hashtag=tag.name) }}"
@@ -60,7 +54,7 @@
                 {% endfor %}
                 {% if selected_hashtag %}
                     <a href="{{ url_for('blog.index', genre=selected_genre) }}"
-                       class="hashtag-filter-clear">タグ解除</a>
+                       class="hashtag-filter-clear">✕ タグ解除</a>
                 {% endif %}
             </div>
         </div>
@@ -71,7 +65,7 @@
 
     {# 記事一覧の見出し（トップの 1 ページ目のみ表示） #}
     {% if show_top_sections %}
-        <h3 class="posts-section-title"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg> 最新の記事</h3>
+        <h3 class="posts-section-title">最新の記事一覧</h3>
     {% endif %}
 
     {# 記事カードは _macros.html の post_card マクロで描画（mypage.html と共通） #}

@@ -1,118 +1,103 @@
 /* ============================================================
-   genre.css — genre.html（ジャンル一覧）
-   ============================================================
-   ・白い面1枚に「行」を積む構成。枠の中の枠を作らない
-   ・区切りは細線1本、ホバーは行全体を淡い水色でハイライト
-   ・件数バッジは等幅数字で右端にそろえる
+   genre.css — genre.html（ジャンル一覧）専用
+   「全て表示」リンク・カテゴリのアコーディオン開閉・サブジャンルのリンク一覧。
    ============================================================ */
 
-/* ------------------------------------------------------------
-   一覧の横幅
-   ------------------------------------------------------------
-   ジャンル名は短いので、ページ幅いっぱいに広げると行が間延びして
-   名前と件数バッジが遠く離れてしまう。修正前と同じ 480px の
-   細い1カラムに戻し、画面中央に置く。
-   ------------------------------------------------------------ */
-.genre-container {
-    width: 100%;
-    max-width: 480px;
-    margin: 0 auto;
-    padding: 0 var(--page-pad);
-    box-sizing: border-box;
-}
-
-/* ページ見出し（一覧と同じ幅の中で中央に置く） */
+/* 【genre.html】ページ見出し「ジャンル一覧」 */
 h1 {
-    width: 100%;
-    max-width: 480px;
-    margin: var(--s6) auto var(--s4);
-    padding: 0 var(--page-pad);
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
-    color: var(--ink);
     text-align: center;
-    letter-spacing: 0.01em;
-    box-sizing: border-box;
+    margin: 36px 0 20px;
+    color: #0c1f35;
+    letter-spacing: -0.01em;
 }
 
-/* 一覧カード本体 */
-.genre-list {
-    list-style: none;
-    margin: 0;
-    padding: var(--s2);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
+/* 【genre.html】カード全体(ジャンル一覧を囲む枠) */
+.genre-container {
+    max-width: 480px;
+    margin: 0 auto 60px;
+    background: #fff;
+    border: 1.5px solid #7dd3fa;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
 }
 
-.sub-genre-list {
+.genre-list, .sub-genre-list {
     list-style: none;
-    margin: 0;
     padding: 0;
+    margin: 0;
 }
 
-/* ---- 「全て表示」行 ---- */
+/* 【genre.html】「📁 全て表示」リンク（一覧最上部） */
 .genre-item-all a {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    padding: 13px var(--s4);
-    border-radius: var(--r-sm);
-    color: var(--ink);
-    font-size: 15px;
-    font-weight: 600;
+    display: block;
+    padding: 16px 24px;
+    font-size: 15px !important;
+    font-weight: 700;
+    color: #0369a1;
     text-decoration: none;
-    transition: background-color var(--t-fast), color var(--t-fast);
-}
-
-.genre-item-all .ic,
-.group-title-label .ic {
-    color: var(--accent);
+    border-bottom: 1px solid #e0f2fe;
+    transition: background 0.15s;
 }
 
 .genre-item-all a:hover {
-    background: var(--accent-sheer);
-    color: var(--accent-strong);
+    background: #dbeafe;
+    color: #0c1f35;
     text-decoration: none;
 }
 
-/* ---- グループ（大ジャンル） ---- */
+/* ============================================================
+   【genre.html】アコーディオン形式のカテゴリグループ
+   （ライフスタイル／社会経済／技術学習／スポーツ／娯楽／仕事）
+   ============================================================
+   <details> / <summary> を使い、見出し（summary）をクリックすると
+   サブジャンルのリンク一覧（sub-genre-list）が開閉する。
+   ============================================================ */
+
+/* グループ全体の外枠（<details>要素） */
 .genre-group {
-    border-top: 1px solid var(--line);
+    border-bottom: 1px solid #e0f2fe;
 }
 
 .genre-group:last-child {
     border-bottom: none;
 }
 
+/* グループの見出し行（<summary>要素、クリックで開閉） */
 .group-title {
     display: flex;
-    align-items: center;
     justify-content: space-between;
-    gap: var(--s3);
-    padding: 13px var(--s4);
-    border-radius: var(--r-sm);
-    cursor: pointer;
-    list-style: none;
+    align-items: center;
+    padding: 15px 24px;
     font-size: 15px;
     font-weight: 600;
-    color: var(--ink);
-    transition: background-color var(--t-fast), color var(--t-fast);
+    color: #0c1f35;
+    cursor: pointer;
+    user-select: none;
+    outline: none;
+    list-style: none;
+    transition: background 0.15s;
+    min-height: 52px;
+    box-sizing: border-box;
 }
 
 .group-title:hover {
-    background: var(--accent-sheer);
-    color: var(--accent-strong);
+    background: #f0f9ff;
 }
 
 .group-title::-webkit-details-marker {
     display: none;
 }
 
+/* グループ名と件数バッジをひとまとまりにする。
+   .group-title は justify-content: space-between なので、この要素が左、
+   .arrow が右に配置され、件数は大ジャンル名のすぐ横に並ぶ。 */
 .group-title-label {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: var(--s3);
+    gap: 8px;
     min-width: 0;
 }
 
@@ -122,160 +107,158 @@ h1 {
     white-space: nowrap;
 }
 
-/* 開閉の矢印。開いたら 90 度回して下向きにする */
+/* 開閉状態を示す矢印アイコン（▶ → 開くと90度回転して▼向きになる） */
 .group-title .arrow {
-    flex: 0 0 auto;
-    display: inline-flex;
-    align-items: center;
-    color: var(--muted);
-    transition: transform var(--t-base), color var(--t-fast);
+    font-size: 10px;
+    color: #38bdf8;
+    display: inline-block;
+    transition: transform 0.22s ease, color 0.22s;
+    flex-shrink: 0;
 }
 
 details[open] .group-title .arrow {
-    transform: rotate(90deg);   /* 開いたら下向きにする */
-    color: var(--accent);
+    transform: rotate(90deg);
+    color: #0ea5e9;
 }
 
 details[open] .group-title {
-    color: var(--ink);
+    color: #0c1f35;
+    background: #f0f9ff;
+    border-bottom: 1px solid #e0f2fe;
 }
 
-/* ---- 小ジャンル ---- */
+/* 【genre.html】展開時に表示されるサブジャンルのリンク一覧 */
 .sub-genre-list {
-    padding: 2px 0 var(--s2);
+    background: #f8fdff;
+    padding: 4px 0;
 }
 
 .sub-genre-list li a {
+    font-weight: 500;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
-    padding: 10px var(--s4) 10px 46px;
-    border-radius: var(--r-sm);
-    color: var(--sub);
-    font-size: 14px;
-    font-weight: 500;
+    padding: 12px 24px 12px 36px;
+    font-size: 14px !important;
+    color: #0369a1;
     text-decoration: none;
-    transition: background-color var(--t-fast), color var(--t-fast);
+    transition: background 0.15s, color 0.15s;
+    min-height: 44px;
+    box-sizing: border-box;
 }
 
-/* 以前あった行頭の装飾記号は出さない（インデントだけで階層を示す） */
 .sub-genre-list li a::before {
-    content: none;
+    content: "–";
+    margin-right: 8px;
+    color: #38bdf8;
+    flex-shrink: 0;
 }
 
 .sub-genre-list li a:hover {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
+    background: #dbeafe;
+    color: #0c1f35;
     text-decoration: none;
 }
 
+/* 小ジャンル名（長い名前は省略記号にして件数バッジを押し出さない） */
 .sub-genre-name {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-/* ---- 件数バッジ ---- */
+
+/* ============================================================
+   【genre.html】投稿記事数バッジ（.genre-count）
+   ============================================================
+   大ジャンル名・小ジャンル名の横に、そのジャンルの投稿件数を表示する。
+   大ジャンルの数字は配下の小ジャンルの合計件数。
+   件数が 0 のジャンルでは genre.html 側がこの要素自体を出力しないため、
+   「記事が無ければ数字を表示しない」挙動になる。
+   PC・スマホ共通のスタイル（スマホ側はサイズのみ下のメディアクエリで微調整）。
+   ============================================================ */
 .genre-count {
-    flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;             /* 名前が長くてもバッジは潰さない */
     min-width: 24px;
-    height: 20px;
-    padding: 0 6px;
-    font-size: 11.5px;
+    padding: 2px 8px;
+    border-radius: 999px;       /* 丸いピル形状 */
+    background: #e0f2fe;
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+    font-size: 12px;
     font-weight: 700;
-    color: var(--muted);
-    background: var(--surface-sunk);
-    border-radius: var(--r-pill);
-    font-variant-numeric: tabular-nums;
-}
-
-.sub-genre-list .genre-count,
-details[open] .group-title .genre-count {
-    background: var(--surface-sunk);
-    color: var(--muted);
-}
-
-.sub-genre-list li a:hover .genre-count {
-    background: var(--surface);
-    color: var(--accent-strong);
-}
-
-/* ---- 空のとき ---- */
-.genre-empty-message {
-    margin: 0;
-    padding: var(--s7) var(--s5);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    text-align: center;
-    color: var(--muted);
-    font-size: 14px;
-}
-
-/* ---- 戻るボタン ----
-   修正前と同じく、ジャンル一覧カードの真下・中央に置く。 */
-.genre-footer {
-    width: 100%;
-    max-width: 480px;
-    margin: var(--s5) auto var(--s7);
-    padding: 0 var(--page-pad);
-    text-align: center;
+    line-height: 1.4;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;  /* 桁が変わっても横幅がブレない */
     box-sizing: border-box;
 }
 
+/* 小ジャンル側は階層が下なのでひと回り控えめにする */
+.sub-genre-list .genre-count {
+    margin-left: 8px;
+    min-width: 22px;
+    padding: 1px 7px;
+    font-size: 11px;
+    background: #ffffff;
+    border-color: #7dd3fa;
+}
+
+/* ホバー時は行の背景色に合わせてバッジも少し濃くする */
+.group-title:hover .genre-count,
+details[open] .group-title .genre-count {
+    background: #ffffff;
+    border-color: #7dd3fa;
+}
+
+.sub-genre-list li a:hover .genre-count {
+    background: #e0f2fe;
+    border-color: #38bdf8;
+    color: #0c1f35;
+}
+
+/* 【genre.html】ジャンルが1件もないときの空メッセージ */
+.genre-empty-message {
+    padding: 24px;
+    color: #aaa;
+    text-align: center;
+}
+
+/* 【genre.html】カード下部の「一覧画面に戻る」フッターリンク */
+.genre-footer {
+    text-align: center;
+    margin: 20px 0 48px;
+}
+
 .genre-footer a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--s2);
-    padding: 11px var(--s5);
     font-size: 14px;
-    font-weight: 600;
-    color: var(--sub);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    color: #0369a1;
     text-decoration: none;
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    padding: 10px 22px;
+    border: 1px solid #7dd3fa;
+    border-radius: 20px;
+    display: inline-block;
+    transition: all 0.18s;
+    background: #ffffff;
 }
 
 .genre-footer a:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-    color: var(--accent-strong);
-    text-decoration: none;
+    border-color: #0ea5e9;
+    color: #0c1f35;
+    background: #dbeafe;
 }
 
-
-/* ============================================================
-   レスポンシブ（スマホ）
-   ============================================================ */
+/* 【genre.html】レスポンシブ（スマホ） */
 @media (max-width: 767px) {
-
-    h1 {
-        font-size: 20px;
-        margin: var(--s5) auto var(--s3);
-    }
-
-    .genre-list {
-        border-radius: var(--r-md);
-    }
-
-    .genre-item-all a,
-    .group-title {
-        padding: 13px var(--s3);
-        font-size: 14.5px;
-    }
-
+    h1 { font-size: 18px; margin: 24px 0 16px; }
+    .genre-container { margin: 0 16px 48px; border-radius: 10px; }
+    .genre-item-all a { padding: 16px 18px; font-size: 14px !important; }
+    .group-title { padding: 14px 18px; font-size: 14px; min-height: 50px; }
     .sub-genre-list li a {
-        padding-left: 40px;
-        font-size: 14px;
-    }
+    font-weight: 500; padding: 12px 18px 12px 30px; font-size: 14px !important; min-height: 48px; }
 
-    .genre-footer a {
-        padding: 11px var(--s5);
-    }
+    /* 記事数バッジ（スマホ）: 横幅が狭いので余白をわずかに詰める */
+    .genre-count { min-width: 22px; padding: 2px 7px; font-size: 11px; }
+    .sub-genre-list .genre-count { margin-left: 6px; min-width: 20px; padding: 1px 6px; font-size: 11px; }
 }

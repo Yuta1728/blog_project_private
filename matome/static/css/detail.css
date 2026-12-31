@@ -1,743 +1,673 @@
 /* ============================================================
-   detail.css — detail.html（記事詳細）
-   ============================================================
-   ・記事は白い面1枚にまとめ、区切りは細線だけで表す
-   ・目次は面＋番号（01, 02 …）で整列させる
-   ・画像／地図／YouTube は先に表示枠を確保して読み込み時のズレを防ぐ
-   ・PC（1024px 以上）は右に常時表示の目次サイドバーを置く
+   detail.css — detail.html（記事詳細）専用
+   記事本文カード・目次・本文（見出し/画像/地図/YouTube）・関連記事セクション。
    ============================================================ */
 
-
-/* ============================================================
-   [1] 記事カード本体
-   ============================================================ */
+/* 【detail.html】ページ全体のコンテナ */
 .detail-container {
-    width: 100%;
-    max-width: 860px;
+    max-width: 860px !important;
     margin: 0 auto;
-    padding: var(--s6) var(--page-pad) var(--s7);
+    padding: 36px 32px 60px;
+    box-sizing: border-box;
 }
 
-.detail-main article {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: var(--s6) var(--s6) var(--s5);
+/* 【detail.html】記事本文カード（一覧カードと左アクセントラインで統一） */
+article {
+    background: #fff;
+    padding: 52px 60px;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    margin-bottom: 32px;
+    box-sizing: border-box;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
 }
 
-.detail-container h1 {
-    margin: 0 0 var(--s4);
-    font-size: 26px;
+/* 【detail.html】記事タイトル */
+h1 {
+    font-size: 25.5px;
     font-weight: 700;
-    line-height: 1.5;
-    color: var(--ink);
-    letter-spacing: 0.01em;
+    color: #0c1f35;
+    margin: 0 0 20px;
     text-align: left;
+    line-height: 1.4;
+    letter-spacing: -0.02em;
 }
 
+/* 【detail.html】ジャンルバッジ（クリックでジャンル絞り込みへ遷移するリンク） */
+.genre-badge {
+    display: inline-block;
+    background-color: #dbeafe;
+    color: #0369a1;
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 8px;
+    font-weight: 600;
+    border: 1px solid #38bdf8;
+    text-decoration: none;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.genre-badge:hover {
+    background-color: #bae6fd;
+    border-color: #0ea5e9;
+    color: #0c1f35;
+    text-decoration: none;
+}
 
 /* ------------------------------------------------------------
-   メタ情報（ジャンル・タグ・著者・日付）
+   【detail.html】ジャンルバッジ＋ハッシュタグを1行に並べる行
+   ------------------------------------------------------------
+   ジャンルバッジを左端に、その右にハッシュタグを横並びで配置する。
    ------------------------------------------------------------ */
-.post-meta {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-    padding-bottom: var(--s4);
-    border-bottom: 1px solid var(--line);
-    margin-bottom: var(--s5);
-}
-
 .detail-tag-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--s2);
+    gap: 6px;
+    margin-bottom: 5px;
 }
 
-/* ジャンルバッジ（index のカードと同じ見た目にそろえる） */
-.genre-badge,
+/* 行内に並べるジャンルバッジは、単体表示用の下マージン（margin-bottom: 8px）を
+   打ち消して、ハッシュタグと高さ・縦位置をそろえる */
 .detail-tag-row .genre-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--sub);
-    background: var(--surface-sunk);
-    border: 1px solid var(--line);
-    border-radius: var(--r-xs);
-    text-decoration: none;
-    line-height: 1.6;
-    transition: background-color var(--t-fast), color var(--t-fast);
-}
-
-.genre-badge:hover {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-    text-decoration: none;
-}
-
-.post-user-info {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ink);
-}
-
-.post-user-info img {
-    width: 28px;
-    height: 28px;
-    padding: 4px;
-    border-radius: var(--r-xs);
-    background: var(--accent-sheer);
-    display: block;
-}
-
-.post-time {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    color: var(--muted);
-}
-
-
-/* ============================================================
-   [2] 目次（記事冒頭の .post-toc と、本文中の [toc]）
-   ------------------------------------------------------------
-   淡い面に収め、項目には CSS カウンタで 01, 02 … の番号を振る。
-   番号を等幅にすることで、文字数が違っても見出しの開始位置が揃う。
-   ============================================================ */
-.post-toc,
-.detail-article-body .toc {
-    background: var(--surface-soft);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    padding: var(--s4) var(--s5);
-    margin: 0 0 var(--s5);
-}
-
-.detail-article-body .toc {
-    margin: var(--s5) 0;
-}
-
-/* 本文中 [toc] 用の見出し（.post-toc 側はテンプレートが .toc-title を出す） */
-.detail-article-body .toc::before {
-    content: "目次";
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--sub);
-    margin-bottom: var(--s2);
-}
-
-.post-toc .toc-title,
-.toc-fixed .toc-title,
-.toc-sticky .toc-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 0 0 var(--s2);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--sub);
-}
-
-.post-toc > ul,
-.post-toc .toc > ul,
-.detail-article-body .toc > ul {
-    list-style: none;
-    counter-reset: toc-h2;
-    margin: 0;
-    padding: 0;
-}
-
-.post-toc > ul > li,
-.post-toc .toc > ul > li,
-.detail-article-body .toc > ul > li {
-    counter-increment: toc-h2;
-    position: relative;
-    padding: 5px 0 5px 34px;
-    font-size: 14px;
-}
-
-.post-toc > ul > li::before,
-.post-toc .toc > ul > li::before,
-.detail-article-body .toc > ul > li::before {
-    content: counter(toc-h2, decimal-leading-zero);
-    position: absolute;
-    left: 0;
-    top: 5px;
-    width: 26px;
-    font-size: 11.5px;
-    font-weight: 700;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-    text-align: left;
-}
-
-/* 入れ子（h3）側はさらに1段下げ、小さめの番号を振る */
-.post-toc ul ul,
-.post-toc .toc ul ul,
-.detail-article-body .toc ul ul {
-    list-style: none;
-    counter-reset: toc-h3;
-    margin: 2px 0 0;
-    padding: 0 0 0 var(--s4);
-}
-
-.post-toc ul ul li,
-.post-toc .toc ul ul li,
-.detail-article-body .toc ul ul li {
-    counter-increment: toc-h3;
-    position: relative;
-    padding: 4px 0 4px 30px;
-    font-size: 13.5px;
-}
-
-.post-toc ul ul li::before,
-.post-toc .toc ul ul li::before,
-.detail-article-body .toc ul ul li::before {
-    content: counter(toc-h3, decimal-leading-zero);
-    position: absolute;
-    left: 0;
-    top: 4px;
-    width: 24px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--muted);
-    font-variant-numeric: tabular-nums;
-}
-
-.post-toc a,
-.detail-article-body .toc a {
-    color: var(--sub);
-    text-decoration: none;
-    transition: color var(--t-fast);
-}
-
-.post-toc a:hover,
-.detail-article-body .toc a:hover {
-    color: var(--accent-strong);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-
-/* ============================================================
-   [3] 本文のタイポグラフィ
-   ============================================================ */
-.detail-article-body {
-    font-size: 15.5px;
-    line-height: 2;
-    color: var(--ink);
-    word-wrap: break-word;
-    overflow-wrap: break-word;
-}
-
-.detail-article-body p {
-    margin: 0 0 var(--s5);
-}
-
-.detail-article-body strong {
-    font-weight: 700;
-    color: var(--ink);
-}
-
-/* H2：下に細線を1本だけ引いて区切る（背景色や色帯は使わない） */
-.detail-article-body h2 {
-    margin: var(--s7) 0 var(--s4);
-    padding-bottom: var(--s2);
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--ink);
-    text-align: left;
-    border-bottom: 1px solid var(--line);
-    scroll-margin-top: calc(var(--header-h) + var(--s4));
-}
-
-.detail-article-body h3 {
-    margin: var(--s6) 0 var(--s3);
-    font-size: 16.5px;
-    font-weight: 700;
-    color: var(--ink);
-    text-align: left;
-    scroll-margin-top: calc(var(--header-h) + var(--s4));
-}
-
-.detail-article-body ul,
-.detail-article-body ol {
-    margin: 0 0 var(--s5);
-    padding-left: 1.4em;
-}
-
-.detail-article-body li {
-    margin-bottom: 6px;
-}
-
-/* 引用：左の線だけで示す（線に意味があるので色を使う） */
-.detail-article-body blockquote {
-    margin: 0 0 var(--s5);
-    padding: 2px 0 2px var(--s4);
-    border-left: 2px solid var(--accent);
-    color: var(--sub);
-    font-size: 14.5px;
-}
-
-.detail-article-body blockquote p:last-child {
     margin-bottom: 0;
 }
 
-.detail-article-body code {
-    padding: 2px 6px;
-    font-family: var(--font-mono);
-    font-size: 0.9em;
-    background: var(--surface-sunk);
-    border: 1px solid var(--line);
-    border-radius: var(--r-xs);
-    color: var(--ink);
-}
-
-.detail-article-body pre {
-    margin: 0 0 var(--s5);
-    padding: var(--s4);
-    background: var(--surface-sunk);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    overflow-x: auto;
-}
-
-.detail-article-body pre code {
-    padding: 0;
-    background: none;
-    border: none;
-}
-
-.detail-article-body table {
+/* 【detail.html】メタ情報エリア（ジャンル・投稿者・日時・ハッシュタグをまとめる領域） */
+.post-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+    font-size: 13px;
+    color: #4a7a96;
+    margin-bottom: 35px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e0f2fe;
     width: 100%;
-    border-collapse: collapse;
-    margin: 0 0 var(--s5);
-    font-size: 14px;
 }
 
-.detail-article-body th,
-.detail-article-body td {
-    padding: 9px var(--s3);
-    border-bottom: 1px solid var(--line);
-    text-align: left;
-}
-
-.detail-article-body th {
-    color: var(--sub);
-    font-weight: 700;
-    background: var(--surface-soft);
-}
-
-
-/* ------------------------------------------------------------
-   本文中の画像（figure）
+/* 投稿者アイコン＋ニックネーム表示
    ------------------------------------------------------------
-   枠の高さをあらかじめ確保し、読み込みでページが跳ねないようにする。
-   ------------------------------------------------------------ */
-article img {
-    max-width: 100%;
-    height: auto;
-}
-
-.post-figure {
-    margin: 0 0 var(--s5);
-}
-
-.post-figure img {
-    display: block;
-    width: 100%;
-    height: auto;
-    border-radius: var(--r-md);
-    background: var(--surface-sunk);
-    border: 1px solid var(--line);
-}
-
-.post-figcaption {
-    margin-top: var(--s2);
-    font-size: 12.5px;
-    color: var(--muted);
-    text-align: center;
-    line-height: 1.7;
-}
-
-.post-figure + p {
-    margin-top: 0;
-}
-
-
-/* ------------------------------------------------------------
-   地図の埋め込み
-   ------------------------------------------------------------ */
-.post-map-wrapper {
-    margin: 0 0 var(--s5);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    overflow: hidden;
-    background: var(--surface-soft);
-}
-
-.post-map-label {
+   【PCのみ・フォントサイズ微調整】
+   ハッシュタグ下の投稿者名を少しだけ読みやすくするため、
+   12px → 13px に拡大する（+1px）。
+   ※ スマホ側は下部のメディアクエリが 13px に上書きするため、
+     この変更でも PC・スマホともに 13px にそろう。 */
+.post-user-info {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 9px var(--s4);
-    font-size: 12.5px;
+    gap: 8px;
+    color: #0369a1;
     font-weight: 600;
-    color: var(--sub);
-    background: var(--surface-soft);
-    border-bottom: 1px solid var(--line);
+    font-size: 13px;
 }
 
-.post-map-iframe {
-    width: 100%;
-    height: 360px;
-    border: none;
-    display: block;
-    background: var(--surface-sunk);
+/* 投稿者アイコン本体。
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整に合わせたサイズ調整】
+   名前のフォントを少し大きくしたぶん、アイコンも 21px → 22px に
+   わずかに拡大して縦位置のバランスを保つ。 */
+.post-user-info img {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #dbeafe;
+    border: 1px solid #7dd3fa;
+    margin: 0 !important;
 }
 
-
-/* ------------------------------------------------------------
-   YouTube（サムネイル→クリックで再生するファサード）
-   ------------------------------------------------------------ */
-.post-youtube-wrapper {
-    margin: 0 0 var(--s5);
-    border-radius: var(--r-md);
-    overflow: hidden;
-    border: 1px solid var(--line);
-    position: relative;
-    width: 100%;
-    aspect-ratio: 16 / 9;
-    background: var(--surface-sunk);
-}
-
-.post-youtube-facade {
-    position: absolute;
-    inset: 0;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.post-youtube-thumb {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: filter var(--t-base);
-}
-
-.post-youtube-facade:hover .post-youtube-thumb {
-    filter: brightness(0.88);
-}
-
-.post-youtube-play-btn {
-    position: absolute;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    transition: transform var(--t-fast);
-}
-
-.post-youtube-facade:hover .post-youtube-play-btn {
-    transform: scale(1.08);
-}
-
-/* 再生ボタンは YouTube の識別色をそのまま使う（意味のある色） */
-.yt-btn-bg {
-    fill: #ff0000;
-    fill-opacity: 0.9;
-    transition: fill-opacity var(--t-fast);
-}
-
-.post-youtube-facade:hover .yt-btn-bg {
-    fill-opacity: 1;
-}
-
-.yt-btn-icon {
-    fill: #fff;
-}
-
-.post-youtube-iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border: none;
-    display: block;
-}
-
+/* 投稿日時・更新日時テキスト
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整】
+   投稿・更新日時を少しだけ読みやすくするため、
+   12px → 13px に拡大する（+1px）。
+   ※ スマホ側は下部のメディアクエリで 12px のまま（この行は上書きされない）
+     ため、この変更は PC 表示にのみ効く。 */
+.post-time { color: #4a7a96; font-size: 13px; }
 
 /* ============================================================
-   [4] 記事下の操作ボタン
+   【detail.html】目次（本文中の [toc] マーカーから自動生成）
    ============================================================ */
-.detail-main hr {
-    border: none;
-    border-top: 1px solid var(--line);
-    margin: var(--s5) 0 var(--s4);
+.post-toc,
+.detail-article-body .toc {
+    background-color: #f0f9ff !important;
+    border: 1px solid #7dd3fa !important;
+    border-left: 4px solid #0ea5e9 !important;
+    border-radius: 0 8px 8px 0;
+    padding: 20px 24px;
+    margin: 35px 0;
+    box-sizing: border-box;
 }
 
-.detail-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s3);
-    margin: 0 0 var(--s5);
+/* 本文中の[toc]位置に挿入された目次の見出しラベル */
+.detail-article-body .toc::before {
+    content: "目次" !important;
+    display: block !important;
+    font-weight: 700 !important;
+    font-size: 16px !important;
+    margin: 0 0 14px !important;
+    color: #1f5a99 !important;
+    text-align: left !important;
+    letter-spacing: 0.05em !important;
+    text-transform: none !important;
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
 }
+
+/* 記事先頭に自動表示される目次の見出しラベル（[toc]未使用時） */
+.post-toc .toc-title, .toc-fixed .toc-title, .toc-sticky .toc-title {
+    display: block !important;
+    font-weight: 700 !important;
+    font-size: 16px !important;
+    margin: 0 0 14px !important;
+    color: #1f5a99 !important;
+    text-align: left !important;
+    letter-spacing: 0.05em !important;
+    text-transform: none !important;
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+}
+
+.post-toc > ul, .post-toc .toc > ul, .detail-article-body .toc > ul {
+    list-style-type: none !important;
+    padding-left: 0 !important;
+    margin: 0 !important;
+    text-align: left !important;
+    display: block !important;
+}
+
+/* 本文中の見出し（H1〜H3）に、固定ヘッダー分のスクロール余白を確保 */
+.detail-article-body h1,
+.detail-article-body h2,
+.detail-article-body h3 { scroll-margin-top: 100px; }
+
+/* 目次トップレベル項目（H2 相当）
+   ------------------------------------------------------------
+   【フォントサイズ調整】15px → 16px に拡大して読みやすくする。
+   色はライトモードで、背景と同系統の青みのある濃紺（#1f5a99）にして
+   目次全体の色をそろえる（ほぼ黒だが青寄り）。 */
+.post-toc > ul > li, .post-toc .toc > ul > li, .detail-article-body .toc > ul > li {
+    text-align: left !important;
+    margin-bottom: 0 !important;
+    padding: 11px 0 !important;
+    font-size: 16px !important;
+    font-weight: bold !important;
+    display: block !important;
+    background: none !important;
+    border: none !important;
+    border-bottom: 1px solid #bae6fd !important;
+    color: #1f5a99 !important;
+}
+
+.post-toc ul ul, .post-toc .toc ul ul, .detail-article-body .toc ul ul {
+    list-style-type: none !important;
+    padding-left: 20px !important;
+    margin: 6px 0 0 !important;
+    display: block !important;
+}
+
+/* 目次サブ項目（H3 相当）1 行分。
+   display: flex で記号とテキスト（<a>）を横並びにし、折り返した2行目以降も
+   1行目のテキストに揃える（ぶら下げインデント）。align-items: baseline で
+   記号と文字のベースラインを合わせる。 */
+.post-toc ul ul li, .post-toc .toc ul ul li, .detail-article-body .toc ul ul li {
+    font-size: 15px !important;
+    font-weight: normal !important;
+    padding: 4px 0 !important;
+    border-bottom: none !important;
+    display: flex !important;
+    align-items: baseline !important;
+    color: #1f5a99 !important;
+}
+
+.post-toc ul ul li::before, .post-toc .toc ul ul li::before, .detail-article-body .toc ul ul li::before {
+    content: "•" !important;
+    color: #38bdf8 !important;
+    margin-right: 6px !important;
+    font-size: 13px !important;
+    flex: 0 0 auto !important;   /* 記号は縮まない固定項目にする */
+}
+
+.post-toc > ul > li:last-child, .post-toc .toc > ul > li:last-child, .detail-article-body .toc > ul > li:last-child {
+    margin-bottom: 0 !important;
+    border-bottom: none !important;
+    padding-bottom: 0 !important;
+}
+
+.post-toc > ul > li:first-child, .post-toc .toc > ul > li:first-child, .detail-article-body .toc > ul > li:first-child {
+    padding-top: 4px !important;
+}
+
+/* 目次のリンク（各項目の遷移リンク）
+   ------------------------------------------------------------
+   【色調整】従来は #0369a1（セルリアン）で、目次パネルの淡い水色背景
+   （#f0f9ff）と同系統のため、背景をいくら濃くしても文字が沈んで
+   見づらかった。ライトモードでは背景と同じ青系統の、黒に近いが青みのある
+   濃紺（#1f5a99）にして、落ち着いた見た目を保ちつつ背景とのコントラストを
+   確保する（見出し・各項目テキストと色がそろう）。
+   ホバー時はアクセント色（#0ea5e9）＋下線で「押せる」ことを示す。
+   ※ ダークモードの目次リンク色は dark-mode.css が !important で
+     上書きするため、この変更はライトモードにのみ効く。 */
+.post-toc a, .detail-article-body .toc a {
+    color: #1f5a99 !important;
+    text-decoration: none !important;
+    transition: color 0.15s !important;
+    display: inline-block !important;
+}
+
+.post-toc a:hover, .detail-article-body .toc a:hover {
+    color: #0ea5e9 !important;
+    text-decoration: underline !important;
+}
+
+/* ============================================================
+   【detail.html】記事本文（Markdown→HTML変換後のテキスト）
+   ============================================================ */
+
+/* 記事本文のベースフォント（リスト・表など p 以外の要素にも効く）
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整】
+   本文を少しだけ読みやすくするため、17px → 18px に拡大する（+1px）。
+   ※ スマホ側は下部のメディアクエリが 15px !important で上書きするため、
+     この変更は PC 表示（768px 以上）にのみ効く。 */
+.detail-article-body {
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.8;
+    word-break: break-word;
+    text-align: left;
+    white-space: normal;
+    color: #1e3a4f;
+}
+
+.detail-article-body strong { font-weight: 700 !important; color: #0c1f35; }
+
+/* 本文の段落（本文テキストの大半はここ）
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整】
+   上の .detail-article-body とそろえて 17px → 18px に拡大する（+1px）。
+   ※ スマホ側は下部のメディアクエリ（16px）が上書きするため、
+     この変更は PC 表示にのみ効く。 */
+.detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 18px; font-weight: 400; }
+
+.detail-article-body h2 {
+    font-size: 23px;
+    font-weight: 700;
+    border-bottom: 2px solid #7dd3fa;
+    padding-bottom: 6px;
+    margin: 40px 0 16px;
+    text-align: left;
+    color: #0c1f35;
+}
+
+/* 本文内の小見出し H3
+   ------------------------------------------------------------
+   【PCのみ・フォントサイズ微調整】
+   本文の拡大に合わせ、19px → 20px に拡大する（+1px）。
+   H2（23px）との差は保たれるため、見出しの階層感は変わらない。
+   ※ スマホ側は下部のメディアクエリ（17px）が上書きするため、
+     この変更は PC 表示にのみ効く。 */
+.detail-article-body h3 {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 30px 0 0;
+    text-align: left;
+    color: #0c1f35;
+    border-left: 4px solid #0ea5e9;
+    padding-left: 10px;
+}
+
+/* 本文内の画像共通スタイル */
+article img { max-width: 100%; height: auto; display: block; margin: 25px auto; border-radius: 5px; }
+
+/* ------------------------------------------------------------
+   【detail.html】本文内の画像キャプション（[imgN]＋キャプション文）
+   ------------------------------------------------------------
+   【フォントサイズ・色調整】
+   フォントサイズを 15px → 16px に拡大。色はライトモードで黒く
+   はっきり読めるよう #0369a1（セルリアン）→ #1a1a1a（黒）に変更する。
+   ※ ダークモードのキャプション色は dark-mode.css が指定するため、
+     この変更はライトモードにのみ効く。
+   ------------------------------------------------------------ */
+.post-figure { display: block; margin: 16px auto 8px; text-align: center; }
+.post-figure img { max-width: 100% !important; height: auto !important; display: block !important; margin: 0 auto !important; border-radius: 5px; }
+.post-figcaption { margin-top: 6px; text-align: center !important; font-size: 16px; color: #1a1a1a; line-height: 1.5; display: block; width: 100%; }
+.post-figure + p { margin-top: 0.6em; }
+
+/* 【detail.html】本文内の地図埋め込み（[map:場所名]タグから生成） */
+.post-map-wrapper { margin: 24px 0; border-radius: 0 10px 10px 0; overflow: hidden; border: 1.5px solid #7dd3fa; border-left: 4px solid #0ea5e9; box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10); }
+.post-map-label { padding: 8px 14px; font-size: 13px; font-weight: 600; color: #0369a1; background: #f0f9ff; border-bottom: 1px solid #7dd3fa; }
+.post-map-iframe { width: 100%; height: 380px; border: none; display: block; }
+
+/* ------------------------------------------------------------
+   【detail.html】本文内のYouTube埋め込み（[youtube:URL]タグから生成、
+   サムネイルをタップすると再生が始まる「ファサード」形式）
+   ------------------------------------------------------------ */
+.post-youtube-wrapper { margin: 24px 0; border-radius: 10px; overflow: hidden; border: 1px solid #7dd3fa; box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10); position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; }
+.post-youtube-facade { position: absolute; inset: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.post-youtube-thumb { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter 0.2s ease; }
+.post-youtube-facade:hover .post-youtube-thumb { filter: brightness(0.85); }
+.post-youtube-play-btn { position: absolute; background: none; border: none; cursor: pointer; padding: 0; transition: transform 0.15s ease; }
+.post-youtube-facade:hover .post-youtube-play-btn { transform: scale(1.1); }
+.yt-btn-bg { fill: #ff0000; fill-opacity: 0.9; transition: fill-opacity 0.15s ease; }
+.post-youtube-facade:hover .yt-btn-bg { fill-opacity: 1; }
+.yt-btn-icon { fill: #fff; }
+.post-youtube-iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: none; display: block; }
+
+/* 【detail.html】本文下の区切り線 */
+hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
+
+/* 【detail.html】「前の画面に戻る」「この記事を編集する」ボタン行。
+   下 padding を 20px に詰めて関連記事見出しとの間延びを抑える（PC のみ。
+   スマホは下部のメディアクエリが上書きする）。 */
+.detail-actions { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 4px 0 20px; flex-wrap: wrap; }
 
 .detail-btn {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
     gap: 7px;
-    padding: 11px var(--s5);
+    padding: 11px 24px;
     font-size: 14px;
     font-weight: 600;
-    font-family: inherit;
-    border-radius: var(--r-sm);
+    border-radius: 8px;
     cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.02em;
     text-decoration: none;
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    transition: background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s, transform 0.13s;
+    white-space: nowrap;
+    min-height: 44px;
+    line-height: 1;
 }
 
-.detail-btn-icon {
-    width: 16px;
-    height: 16px;
-    flex: 0 0 auto;
-}
+.detail-btn-icon { width: 17px; height: 17px; flex-shrink: 0; }
 
-/* 戻る＝副次操作：面＋細線 */
+/* 「前の画面に戻る」ボタン（白背景） */
 .detail-btn-back {
-    color: var(--sub);
-    background: var(--surface);
-    border: 1px solid var(--line);
+    background-color: #ffffff;
+    color: #4a7a96;
+    border: 1px solid #7dd3fa;
+    box-shadow: 0 1px 4px rgba(14, 165, 233, 0.08);
 }
 
 .detail-btn-back:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-    color: var(--accent-strong);
+    background-color: #f0f9ff;
+    border-color: #38bdf8;
+    color: #0c1f35;
+    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.14);
+    transform: translateY(-1px);
 }
 
-.detail-btn-back:active {
-    background: var(--accent-soft);
-}
+.detail-btn-back:active { transform: translateY(0); box-shadow: none; background-color: #dbeafe; }
 
-/* 編集＝このページの主要操作：塗り */
+/* 「この記事を編集する」ボタン（セルリアン塗りつぶし・投稿者本人のみ表示） */
 .detail-btn-edit {
-    color: var(--on-accent);
-    background: var(--accent);
-    border: 1px solid var(--accent);
+    background-color: #0ea5e9;
+    color: #ffffff;
+    border: 1px solid #0ea5e9;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
 }
 
 .detail-btn-edit:hover {
-    background: var(--accent-strong);
-    border-color: var(--accent-strong);
-    color: var(--on-accent);
+    background-color: #0369a1;
+    border-color: #0369a1;
+    color: #ffffff;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.30);
+    transform: translateY(-1px);
     text-decoration: none;
 }
 
-.detail-btn-edit:active {
-    background: #276a7c;
-}
-
+.detail-btn-edit:active { transform: translateY(0); box-shadow: none; background-color: #075985; }
 
 /* ============================================================
-   [5] 関連記事
+   【detail.html】関連記事セクション（記事末尾、最大4件表示）
    ============================================================ */
-.related-section {
-    margin-top: var(--s5);
-}
+.related-section { margin-top: 20px; padding-top: 8px; }
 
+/* ------------------------------------------------------------
+   関連記事セクションの見出し
+   ------------------------------------------------------------
+   【PCのみ・余白微調整】
+   「前の画面に戻る」ボタン行との距離を詰めるため、
+   上 margin を 32px → 20px に縮小する（下記ボタン行側の
+   padding 短縮とあわせて、PC 表示での間延びを解消する）。
+   ※ スマホ側は下部のメディアクエリ（margin: 24px 0 12px）が
+     上書きするため、この変更は PC 表示にのみ効く。
+   ------------------------------------------------------------ */
 .related-heading {
     display: flex;
     align-items: center;
-    gap: var(--s2);
-    margin: 0 0 var(--s3);
-    font-size: 14px;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 20px;
     font-weight: 700;
-    color: var(--sub);
+    color: #0c1f35;
+    border-bottom: 2px solid #0ea5e9;
+    padding-bottom: 10px;
+    margin: 20px 0 14px;
     text-align: left;
+    letter-spacing: 0.02em;
 }
 
-.related-heading-icon {
-    color: var(--accent);
-    display: inline-flex;
-    align-items: center;
-}
+.related-heading-icon { font-size: 16px; flex-shrink: 0; }
 
-.related-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-}
+/* ------------------------------------------------------------
+   関連記事リスト（カードを隙間なく縦に連結する）
+   ------------------------------------------------------------
+   以前は gap: 10px でカードの間に隙間が空いていた。gap を 0 にしたうえで、
+   隣り合うカードを枠線の太さ（1.5px）ぶんだけ負のマージンで重ね、
+   境界線が二重に見えないようにして 1 枚の表のように連結させる。
+   ------------------------------------------------------------ */
+.related-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0; }
 
-.related-item + .related-item {
-    margin: 0;
-}
+/* 2件目以降を枠線1本ぶん上に重ねる（隙間ゼロ＋線の二重化を解消） */
+.related-item + .related-item { margin-top: -1.5px; }
 
-/* 1件＝1行。行ホバーで面をハイライトする */
+/* 関連記事カード（一覧カードと同じ左アクセントラインデザイン、ホバーでゴールドに変化） */
 .related-card {
-    display: grid;
-    grid-template-columns: 120px minmax(0, 1fr);
+    display: flex;
     align-items: center;
-    gap: var(--s4);
-    padding: var(--s3);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
+    gap: 18px;
+    background: #fff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 4px solid #0ea5e9;
+    border-radius: 0;                 /* 角丸は連結した塊の上下端だけに付ける（下記） */
+    padding: 14px 18px 14px 14px;
     text-decoration: none;
-    transition: background-color var(--t-fast), border-color var(--t-fast);
+    color: inherit;
+    transition: box-shadow 0.18s, border-color 0.18s, background 0.18s;
+    overflow: hidden;
+    position: relative;               /* ホバー時に枠線を隣のカードより前面へ出すため */
 }
 
+/* 連結した一塊の上下端だけ角を丸める（1件だけのときは上下とも丸める） */
+.related-item:first-child .related-card { border-radius: 0 10px 0 0; }
+.related-item:last-child  .related-card { border-radius: 0 0 10px 0; }
+.related-item:only-child  .related-card { border-radius: 0 10px 10px 0; }
+
+/* ホバー: カードを連結したので translateY で浮かせると隙間が生じる。
+   浮き上がりはやめ、z-index でゴールドの枠線を隣のカードより前面に出す。 */
 .related-card:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
+    border-left-color: #f59e0b;
+    border-color: #fbbf24;
+    background: #fffbeb;
+    box-shadow: 0 6px 20px rgba(245, 158, 11, 0.15);
     text-decoration: none;
+    color: inherit;
+    z-index: 1;
 }
 
 .related-thumb {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--r-sm);
+    flex: 0 0 120px;
+    width: 120px;
+    height: 85px;
+    border-radius: 6px;
     overflow: hidden;
-    background: var(--surface-sunk);
+    background: #dbeafe;
+    border: 1px solid #7dd3fa;
+    transition: border-color 0.18s;
 }
 
-.related-thumb img {
-    width: 100%;
-    height: 100%;
-    display: block;
+.related-card:hover .related-thumb { border-color: #fbbf24; background: #fef3c7; }
+
+.related-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; margin: 0 !important; border-radius: 0; }
+
+.related-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+.related-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #0c1f35;
+    line-height: 1.45;
+    margin: 0;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
 }
 
-.related-body {
+.related-card:hover .related-title { color: #0369a1; }
+.related-date { font-size: 12px; color: #0369a1; margin: 0; font-weight: 500; }
+
+/* 【detail.html】旧ボタンデザインの予備クラス（現在どこからも参照されていない） */
+.detail-ul { display: flex; justify-content: center; gap: 16px; padding: 0; margin: 0; list-style: none; flex-wrap: wrap; }
+.detail-ul-li { background: none; border: none; padding: 0; }
+.detail-ul-li-a { font-size: 14px; color: #0369a1; text-decoration: none; padding: 10px 22px; border: 1px solid #7dd3fa; border-radius: 20px; display: inline-block; transition: all 0.18s; background: none; cursor: pointer; font-family: inherit; }
+.detail-ul-li-a:hover { border-color: #0ea5e9; color: #0c1f35; background: #dbeafe; text-decoration: none; }
+
+/* 【detail.html】レスポンシブ（スマホ） */
+@media (max-width: 767px) {
+    .detail-container { padding: 16px 0 48px !important; width: 100% !important; overflow-x: hidden; }
+    article { padding: 28px 16px; border-radius: 0 10px 10px 0; border-left: none; border-right: none; margin-bottom: 16px; }
+    h1 { font-size: 21px; letter-spacing: -0.01em; line-height: 1.45; }
+    .post-meta { font-size: 12px; margin-bottom: 24px; padding-bottom: 16px; }
+    .post-user-info { font-size: 13px; }
+    .detail-article-body {
+    font-weight: 500; font-size: 15px !important; line-height: 1.75 !important; word-break: break-all; }
+    .detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 16px; }
+    .detail-article-body pre, .detail-article-body code, .detail-article-body table { max-width: 100% !important; overflow-x: auto !important; display: block; word-break: normal; }
+    .detail-article-body h2 { font-size: 19px; margin: 32px 0 12px; }
+    .detail-article-body h3 { font-size: 17px; margin: 26px 0 0; padding-left: 8px; }
+    .post-toc, .detail-article-body .toc { padding: 16px !important; border-radius: 0 6px 6px 0 !important; margin: 24px 0 !important; }
+    /* 目次トップレベル項目（スマホ）: 14px → 15px に拡大 */
+    .post-toc > ul > li, .post-toc .toc > ul > li, .detail-article-body .toc > ul > li { font-size: 15px !important; padding: 10px 0 !important; }
+    .post-toc ul ul, .post-toc .toc ul ul { padding-left: 16px !important; margin: 4px 0 0 !important; }
+    /* 目次サブ項目（スマホ）: 13px → 14px に拡大 */
+    .post-toc ul ul li, .post-toc .toc ul ul li, .detail-article-body .toc ul ul li { font-size: 14px !important; padding: 5px 0 !important; }
+    .post-map-iframe { height: 260px; }
+    .post-youtube-wrapper { border-radius: 6px; margin: 16px 0; }
+    hr { margin: 0 16px 20px; }
+    .detail-actions { flex-direction: column; gap: 10px; padding: 0 16px 28px; }
+    .detail-btn { width: 100%; justify-content: center; padding: 13px 24px; font-size: 15px; border-radius: 8px; box-sizing: border-box; }
+    .detail-ul { flex-direction: column; align-items: center; gap: 12px; padding: 0 16px 12px; box-sizing: border-box; }
+    .detail-ul-li { width: 100%; }
+    .detail-ul-li-a { font-size: 15px; padding: 13px 24px; display: block; text-align: center; width: 100%; box-sizing: border-box; min-height: 48px; }
+    .post-figure { margin: 12px auto 6px; }
+    /* 画像キャプション（スマホ）: 12px → 13px に拡大 */
+    .post-figcaption { font-size: 13px; }
+    .related-section { margin-top: 28px; padding: 0 0 8px; }
+    .related-heading { font-size: 16px; margin: 24px 0 12px; padding-bottom: 8px; }
+    /* スマホでも関連記事カードを隙間なく連結する */
+    .related-list { gap: 0; }
+    .related-card { gap: 14px; padding: 12px 14px 12px 12px; border-radius: 0; }
+    .related-item:first-child .related-card { border-radius: 0 8px 0 0; }
+    .related-item:last-child  .related-card { border-radius: 0 0 8px 0; }
+    .related-item:only-child  .related-card { border-radius: 0 8px 8px 0; }
+    .related-thumb { flex: 0 0 100px; width: 100px; height: 70px; }
+    .related-title { font-size: 14px; }
+    .related-date { font-size: 12px; }
+}
+
+/* ============================================================
+   【detail.html】PC 2カラムレイアウト ＋ 常時表示のサイドバー目次
+   ============================================================
+   PC 幅（1024px 以上）では .detail-container をグリッドにし、左：記事カード本体
+   （.detail-main）／右：サイドバー目次（.detail-toc-sidebar）の2カラムにする。
+   サイドバー目次は position: sticky でスクロール中も画面内に残る（中身は
+   detail.html の JS が本文見出し h2/h3 から生成）。1024px 未満では従来どおり
+   1カラムで、記事カード冒頭の目次（.post-toc）を使う（サイドバーは非表示）。
+   ============================================================ */
+
+/* 左カラムのラッパ。グリッドの子がはみ出さないよう min-width: 0 を付ける。
+   1024px 未満では単なる透過ラッパとして機能し、見た目は変わらない。 */
+.detail-main {
     min-width: 0;
 }
 
-.related-title {
-    margin: 0 0 3px;
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--ink);
-    line-height: 1.55;
-}
-
-.related-card:hover .related-title {
-    color: var(--accent-strong);
-}
-
-.related-date {
-    margin: 0;
-    font-size: 12px;
-    color: var(--muted);
-}
-
-
-/* ============================================================
-   [6] 汎用リスト（.detail-ul）
-   ============================================================ */
-.detail-ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-}
-
-.detail-ul-li {
-    border-top: 1px solid var(--line);
-}
-
-.detail-ul-li:first-child {
-    border-top: none;
-}
-
-.detail-ul-li-a {
-    display: block;
-    padding: 11px var(--s3);
-    color: var(--ink);
-    text-decoration: none;
-    border-radius: var(--r-sm);
-    transition: background-color var(--t-fast), color var(--t-fast);
-}
-
-.detail-ul-li-a:hover {
-    background: var(--accent-sheer);
-    color: var(--accent-strong);
-    text-decoration: none;
-}
-
-
-/* ============================================================
-   [7] サイドバー目次（PC のみ）
-   ============================================================ */
+/* サイドバー目次は既定で非表示。PC 幅（下の @media）でのみ表示する。 */
 .detail-toc-sidebar {
     display: none;
 }
 
+/* PC 幅（1024px 以上）：2カラム化してサイドバー目次を出す */
 @media (min-width: 1024px) {
 
-    /* 左＝本文 / 右＝目次 の2カラム。外枠の幅は共通トークンに合わせる */
+    /* コンテナを広めに取り、左 1fr（本文）＋右 300px（目次）のグリッドにする。
+       全体幅（最大 1240px）と目次幅（300px）のぶん、本文側（1fr）も
+       あわせて広がる。 */
     .detail-container {
-        max-width: var(--page-wide);
+        max-width: 1240px !important;
         display: grid;
-        grid-template-columns: minmax(0, 1fr) 272px;
-        column-gap: var(--s7);
-        align-items: start;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        column-gap: 46px;
+        align-items: start;   /* 目次を上端に合わせ、sticky を効かせる */
     }
 
-    /* 見出しが無い記事は JS が .detail-no-toc を付けるので1カラムへ戻す */
+    /* 見出しの無い記事では JS が .detail-no-toc を付ける → 1 カラム中央寄せに戻す */
     .detail-container.detail-no-toc {
         display: block;
-        max-width: 860px;
+        max-width: 860px !important;
     }
 
-    /* PC では記事冒頭の目次を隠し、サイドバーに役割を譲る */
+    /* PC では記事カード冒頭の目次は右サイドバーに役割を譲るので隠す */
     .detail-main .post-toc {
-        display: none;
+        display: none !important;
     }
 
+    /* サイドバー目次を表示。固定ヘッダー（85px）の下に貼り付かせる */
     .detail-toc-sidebar {
         display: block;
         position: sticky;
-        top: calc(var(--header-h) + var(--s4));
+        top: 100px;                         /* 固定ヘッダー 85px ＋ 余白 */
         align-self: start;
-        max-height: calc(100vh - var(--header-h) - var(--s7));
+        max-height: calc(100vh - 124px);    /* 画面に収まらない長い目次は内部スクロール */
     }
 }
 
+/* サイドバー目次カード本体（白に近い極淡い水色で、本文カードとなじませる） */
 .toc-sidebar-inner {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    padding: var(--s4);
-    overflow: hidden;
+    background-color: #fafdff;
+    border: 1px solid #7dd3fa;
+    border-left: 4px solid #0ea5e9;
+    border-radius: 0 8px 8px 0;
+    padding: 18px 20px;
+    box-shadow: 0 2px 10px rgba(14, 165, 233, 0.10);
+    box-sizing: border-box;
 }
 
+/* 目次見出しラベル「目次」 */
 .toc-sidebar-title {
-    margin: 0 0 var(--s2);
-    font-size: 12.5px;
     font-weight: 700;
-    color: var(--muted);
-    letter-spacing: 0.04em;
+    font-size: 15px;
+    margin: 0 0 12px;
+    color: #1f5a99;
+    letter-spacing: 0.05em;
+    border-bottom: 1px solid #bae6fd;
+    padding-bottom: 10px;
 }
 
+/* 目次の内部スクロール領域（長い目次のとき） */
 .toc-sidebar-nav {
-    max-height: calc(100vh - var(--header-h) - 140px);
+    max-height: calc(100vh - 200px);
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
+/* 目次リスト（JS が生成） */
 .toc-sidebar-list,
 .toc-sidebar-sublist {
     list-style: none;
@@ -745,118 +675,84 @@ article img {
     padding: 0;
 }
 
+/* h3 のぶら下げ（h2 の下に少しインデントして並べる） */
 .toc-sidebar-sublist {
-    padding-left: var(--s3);
+    padding-left: 12px;
+    margin: 4px 0 2px;
+    border-left: 1px solid #cdeafd;
 }
 
 .toc-sidebar-item {
     margin: 0;
 }
 
-/* 目次リンクは「行」として扱い、現在地だけ左線＋濃い文字で示す */
+/* 目次リンク 1 行分。左の 2px ラインが現在地ハイライトのベースになる */
 .toc-sidebar-link {
     display: block;
-    padding: 6px var(--s2) 6px 11px;
+    padding: 6px 10px;
+    margin: 1px 0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: #1f5a99 !important;
+    text-decoration: none !important;
     border-left: 2px solid transparent;
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--sub);
-    text-decoration: none;
-    transition: color var(--t-fast), background-color var(--t-fast), border-color var(--t-fast);
+    border-radius: 0 4px 4px 0;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
 }
 
+/* h2（トップレベル）項目は少し強調 */
 .toc-sidebar-item.toc-h2 > .toc-sidebar-link {
-    font-weight: 600;
-    color: var(--ink);
+    font-weight: 700;
+    font-size: 14px;
 }
 
 .toc-sidebar-link:hover {
-    background: var(--accent-sheer);
-    color: var(--accent-strong);
-    text-decoration: none;
+    background-color: #dbeafe;
+    color: #0c1f35 !important;
+    text-decoration: none !important;
 }
 
+/* いま読んでいる見出し（JS が .is-active を付与） */
 .toc-sidebar-link.is-active {
-    border-left-color: var(--accent);
-    background: var(--accent-sheer);
-    color: var(--accent-strong);
+    background-color: #e0f2fe;
+    color: #0369a1 !important;
+    border-left-color: #0ea5e9;
     font-weight: 700;
 }
 
+/* ------------------------------------------------------------
+   サイドバー目次 ダークモード対応
+   ------------------------------------------------------------
+   detail.css は base.html で dark-mode.css より後に読み込まれるため、
+   ここでの html[data-theme="dark"] 指定が有効になる（error.css と同じ方式）。
+   ------------------------------------------------------------ */
+html[data-theme="dark"] .toc-sidebar-inner {
+    background-color: var(--dk-surface-2);
+    border-color: var(--dk-border-strong);
+    border-left-color: var(--dk-accent-strong);
+    box-shadow: var(--dk-shadow);
+}
 
-/* ============================================================
-   レスポンシブ（スマホ）
-   ============================================================ */
-@media (max-width: 767px) {
+html[data-theme="dark"] .toc-sidebar-title {
+    color: var(--dk-text);
+    border-bottom-color: var(--dk-border);
+}
 
-    .detail-container {
-        padding: var(--s4) var(--page-pad) var(--s6);
-    }
+html[data-theme="dark"] .toc-sidebar-sublist {
+    border-left-color: var(--dk-border);
+}
 
-    .detail-main article {
-        padding: var(--s5) var(--s4) var(--s4);
-        border-radius: var(--r-md);
-    }
+html[data-theme="dark"] .toc-sidebar-link {
+    color: var(--dk-text-body) !important;
+}
 
-    .detail-container h1 {
-        font-size: 21px;
-        margin-bottom: var(--s3);
-    }
+html[data-theme="dark"] .toc-sidebar-link:hover {
+    background-color: var(--dk-surface-3);
+    color: var(--dk-text) !important;
+}
 
-    .post-meta {
-        gap: var(--s2);
-        margin-bottom: var(--s4);
-    }
-
-    .detail-article-body {
-        font-size: 15px;
-        line-height: 1.95;
-    }
-
-    .detail-article-body h2 {
-        font-size: 18px;
-        margin: var(--s6) 0 var(--s3);
-    }
-
-    .detail-article-body h3 {
-        font-size: 15.5px;
-        margin: var(--s5) 0 var(--s2);
-    }
-
-    .detail-article-body pre,
-    .detail-article-body code,
-    .detail-article-body table {
-        font-size: 13px;
-    }
-
-    .post-toc,
-    .detail-article-body .toc {
-        padding: var(--s3) var(--s4);
-    }
-
-    .post-map-iframe {
-        height: 240px;
-    }
-
-    .detail-actions {
-        gap: var(--s2);
-    }
-
-    .detail-btn {
-        flex: 1 1 0;
-        padding: 11px var(--s3);
-        font-size: 13px;
-        text-align: center;
-    }
-
-    /* 関連記事：サムネイルを小さくして1行に収める */
-    .related-card {
-        grid-template-columns: 96px minmax(0, 1fr);
-        gap: var(--s3);
-        padding: var(--s2);
-    }
-
-    .related-title {
-        font-size: 13.5px;
-    }
+html[data-theme="dark"] .toc-sidebar-link.is-active {
+    background-color: var(--dk-surface-3);
+    color: var(--dk-text) !important;
+    border-left-color: var(--dk-accent);
 }

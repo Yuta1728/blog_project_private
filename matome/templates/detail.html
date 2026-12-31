@@ -57,7 +57,7 @@
             <div class="post-meta">
                 <div class="detail-tag-row">
                     <a href="{{ url_for('blog.index', genre=genre_display) }}" class="genre-badge">
-                        <svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>{{ genre_display }}
+                        📂 {{ genre_display }}
                     </a>
 
                     {% if post.hashtags %}
@@ -77,13 +77,11 @@
                     <span>{{ post.user.nickname if post.user.nickname else '管理者' }}</span>
                 </div>
 
-                {# 日付は全ページ共通の 2026.06.14 形式（等幅数字は CSS 側） #}
                 <div class="post-time">
-                    <svg class="ic" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></svg>
-                    <span>投稿 {{ post.created_at.strftime('%Y.%m.%d') }}</span>
+                    投稿日時: {{ post.created_at.strftime('%Y年%m月%d日') }}
+                    &nbsp;
                     {% if post.updated_at %}
-                        <span>/</span>
-                        <span>更新 {{ post.updated_at.strftime('%Y.%m.%d') }}</span>
+                        更新日時: {{ post.updated_at.strftime('%Y年%m月%d日') }}
                     {% endif %}
                 </div>
             </div>
@@ -92,7 +90,7 @@
                役割を譲るため detail.css で非表示にし、1024px 未満でのみ表示する。 #}
             {% if toc_html and '<li>' in toc_html %}
                 <div class="post-toc">
-                    <p class="toc-title"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01"/></svg> 目次</p>
+                    <p class="toc-title">目次</p>
                     {{ toc_html | safe }}
                 </div>
             {% endif %}
@@ -123,7 +121,7 @@
             <section class="related-section">
 
                 <h2 class="related-heading">
-                    <span class="related-heading-icon"><svg class="ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13.5a4 4 0 0 0 5.7 0l2.6-2.6a4 4 0 0 0-5.7-5.7L11.5 6.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0l-2.6 2.6a4 4 0 0 0 5.7 5.7l1.1-1.1"/></svg></span>
+                    <span class="related-heading-icon">🔗</span>
                     関連記事
                 </h2>
 
@@ -137,7 +135,7 @@
                                 </div>
                                 <div class="related-body">
                                     <p class="related-title">{{ rel.title }}</p>
-                                    <p class="related-date">{{ rel.created_at.strftime('%Y.%m.%d') }}</p>
+                                    <p class="related-date">{{ rel.created_at.strftime('%Y年%m月%d日') }}</p>
                                 </div>
                             </a>
                         </li>

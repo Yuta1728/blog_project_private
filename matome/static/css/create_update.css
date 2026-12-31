@@ -1,228 +1,220 @@
 /* ============================================================
-   create_update.css — create.html（新規投稿）/ update.html（編集）
-   ============================================================
-   ★ 配置（挿入ツールバー・画像プレビュー・サムネイル選択の並び順や
-     大きさ・スティッキー動作）は従来のまま変更していない。
-     変更したのは配色・枠線・角丸・余白など「見た目の質感」だけ。
-
-   ・フォームカード左の色帯（border-left: 5px）は廃止し、細線1本に統一
-   ・入力欄は白い面＋細線、フォーカス時だけ水色のリングで示す
-   ・公開設定は「非公開＝茶／全体公開＝緑」の意味色で区別する
+   create_update.css — create.html（新規投稿）/ update.html（編集）専用
+   フォーム本体・Markdown ツールバー・画像プレビュー・地図/YouTube 挿入モーダル。
    ============================================================ */
 
-/* ページ見出し（「新規投稿作成」「編集」） */
+/* 【create.html / update.html】ページ見出し（「新規投稿作成」「編集」） */
 h1 {
-    font-size: 24px;
+    font-size: 20px;
     font-weight: 700;
-    text-align: left;
-    max-width: 800px;
-    margin: var(--s6) auto var(--s4);
-    padding: 0 var(--page-pad);
-    color: var(--ink);
-    letter-spacing: 0.01em;
+    text-align: center;
+    margin: 36px 0 24px;
+    color: #0c1f35;
+    letter-spacing: -0.01em;
 }
 
-/* ------------------------------------------------------------
-   フォームカード全体
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】フォームカード全体 */
 .post-form {
     max-width: 800px;
-    margin: 0 auto var(--s7);
-    background: var(--surface);
-    padding: var(--s6);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
+    margin: 0 auto 60px;
+    background: #fff;
+    padding: 40px 44px;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
     box-sizing: border-box;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
 }
 
 .post-form label {
     display: block;
     font-weight: 700;
-    font-size: 13px;
-    margin-bottom: 7px;
-    color: var(--sub);
+    font-size: 14px;
+    margin-bottom: 8px;
+    color: #0c1f35;
     letter-spacing: 0.02em;
 }
 
-/* タイトル入力欄・ジャンル選択セレクト */
+/* 【create.html / update.html】タイトル入力欄・ジャンル選択セレクト */
 .post-form input[type="text"],
 .post-form select {
     width: 100% !important;
-    padding: 12px var(--s4);
+    padding: 10px 14px;
     font-size: 15px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
     box-sizing: border-box;
-    margin-bottom: var(--s5);
+    margin-bottom: 22px;
     outline: none;
-    background-color: var(--surface);
-    color: var(--ink);
-    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+    background-color: #f0f9ff;
+    color: #0c1f35;
+    transition: border-color 0.18s, background 0.18s, box-shadow 0.18s;
     font-family: inherit;
 }
 
 .post-form input[type="text"]:focus,
 .post-form select:focus {
-    border-color: var(--accent);
-    background-color: var(--surface);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    border-color: #0ea5e9;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
 }
 
-/* 「+ 新しいジャンルを作成する」入力欄（初期非表示／JS が表示する） */
+/* ------------------------------------------------------------
+   【create.html / update.html】「+ 新しいジャンルを作成する」入力欄
+   ------------------------------------------------------------
+   初期状態は非表示。セレクトで「__NEW__」が選ばれたときに
+   JS（toggleNewGenreInput）が style.display を書き換えて表示する。
+   ------------------------------------------------------------ */
 #new_genre_wrapper {
     display: none;
 }
 
-/* 本文（Markdown）入力欄 */
+/* 【create.html / update.html】本文（Markdown）入力用テキストエリア */
 .post-form textarea {
     width: 100% !important;
-    padding: var(--s4) !important;
-    font-size: 16px !important;
+    padding: 18px !important;
+    font-size: 20px !important;
     line-height: 1.9 !important;
-    font-family: var(--font-mono) !important;
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace !important;
     letter-spacing: normal !important;
-    border: 1px solid var(--line) !important;
-    border-radius: var(--r-sm) !important;
+    border: 1px solid #7dd3fa !important;
+    border-radius: 8px !important;
     box-sizing: border-box !important;
-    margin-bottom: var(--s5) !important;
+    margin-bottom: 22px !important;
     outline: none !important;
-    background-color: var(--surface) !important;
-    color: var(--ink) !important;
+    background-color: #f0f9ff !important;
+    color: #0c1f35 !important;
     min-height: 520px !important;
     resize: vertical !important;
-    transition: border-color var(--t-fast), box-shadow var(--t-fast) !important;
+    transition: border-color 0.18s, background 0.18s !important;
 }
 
 .post-form textarea:focus {
-    border-color: var(--accent) !important;
-    background-color: var(--surface) !important;
-    box-shadow: 0 0 0 3px var(--accent-soft) !important;
+    border-color: #0ea5e9 !important;
+    background-color: #fff !important;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12) !important;
 }
 
-/* フォーム内の補足テキスト */
-.post-form p {
-    font-size: 13px;
-    color: var(--sub);
-    margin: 0 0 var(--s2);
-    line-height: 1.7;
-    font-weight: 500;
-}
+/* フォーム内の補足説明テキスト（各項目のヘルプ文） */
+.post-form p { font-size: 15px; color: #2a4a5e; margin: 0 0 8px; line-height: 1.5; font-weight: 500; }
 
-.post-form input[type="file"] {
-    display: block;
-    margin-bottom: var(--s5);
-    font-size: 13px;
-    color: var(--ink);
-    width: 100%;
-}
+/* 画像アップロード用のネイティブ input[type=file] */
+.post-form input[type="file"] { display: block; margin-bottom: 24px; font-size: 13px; color: #0c1f35; width: 100%; }
 
-/* 画像選択用の隠し input（ボタンから JS が click する） */
+/* ------------------------------------------------------------
+   【create.html / update.html】画像選択用の隠し input[type=file]
+   ------------------------------------------------------------
+   「📂 複数まとめて選択」「＋ 1枚追加」ボタンから JS の .click() で
+   間接的に起動するため、input 自体は常に非表示にする。
+   ------------------------------------------------------------ */
 .post-form input[type="file"].img-input-hidden {
     display: none;
 }
 
-
-/* ------------------------------------------------------------
-   画像アップロードのボタン行（配置は従来どおり）
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】「複数まとめて選択」「＋1枚追加」ボタンの行 */
 .img-upload-btn-row {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s2);
-    margin-bottom: var(--s4);
+    gap: 10px;
+    margin-bottom: 16px;
 }
 
+/* 【create.html / update.html】画像アップロードボタン */
 .img-upload-btn {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 9px var(--s4);
+    padding: 9px 18px;
     font-size: 13px;
     font-weight: 600;
-    border-radius: var(--r-sm);
+    border-radius: 8px;
     cursor: pointer;
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--sub);
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    border: 1.5px solid transparent;
+    transition: all 0.18s;
     font-family: inherit;
     line-height: 1;
-    min-height: 40px;
+    min-height: 38px;
 }
 
-.img-upload-btn:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-    color: var(--accent-strong);
+/* 「📂 複数まとめて選択」ボタン */
+.img-upload-btn--bulk {
+    background: #f5f9fd;
+    color: #1a5f85;
+    border-color: #c5dff0;
 }
 
-/* 2種類のボタンは役割が同じなので配色も統一し、色の意味を薄めない */
-.img-upload-btn--bulk,
+.img-upload-btn--bulk:hover {
+    background: #dff0fb;
+    border-color: #5aaedc;
+}
+
+/* 「＋ 1枚追加」ボタン */
 .img-upload-btn--one {
-    background: var(--surface);
-    color: var(--sub);
-    border-color: var(--line);
+    background: #e7f7ff;
+    color: #1a5f85;
+    border-color: #8cc8e8;
 }
 
-.img-upload-btn--bulk:hover,
 .img-upload-btn--one:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-    color: var(--accent-strong);
+    background: #c5dff0;
+    border-color: #1a7aad;
 }
-
 
 /* ------------------------------------------------------------
-   画像プレビューエリア（表示位置・大きさは従来どおり）
+   【create.html / update.html】画像プレビューエリア
+   ------------------------------------------------------------
+   #preview-area は初期非表示。画像が選択されたときに
+   JS（renderPreviews）が style.display を書き換えて表示する。
    ------------------------------------------------------------ */
 #preview-area {
     display: none;
 }
 
+/* 【update.html】既存画像エリアとの間隔調整用モディファイア */
 .preview-area--spaced {
-    margin-top: var(--s3);
+    margin-top: 14px;
 }
 
+/* プレビューエリアの見出し（「📸 アップロード画像プレビュー」等） */
 .preview-area-title {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-weight: 700;
-    font-size: 13px;
-    color: var(--sub);
-    margin-bottom: var(--s2);
+    font-weight: bold;
+    font-size: 14px;
+    color: #444;
+    margin-bottom: 10px;
 }
 
+/* プレビューカードを並べるリスト
+   （#preview-list: 新規画像 / #existing-img-list: 【update.html】既存画像） */
 #preview-list,
 #existing-img-list {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s4);
-    margin-bottom: var(--s5);
+    gap: 16px;
+    margin-bottom: 20px;
 }
 
+/* ------------------------------------------------------------
+   【create.html / update.html】画像アップロードのプレビューカード
+   （[imgN]ラベル・ファイル名・削除ボタンを含むカード）
+   ------------------------------------------------------------ */
 .preview-item {
     position: relative;
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
     overflow: hidden;
-    background: var(--surface);
+    background: #f0f9ff;
     width: 150px;
-    margin-bottom: var(--s2);
+    margin-bottom: 8px;
 }
 
-.preview-item img {
-    width: 150px;
-    height: 112px;
-    object-fit: cover;
-    display: block;
-    background: var(--surface-sunk);
-}
+.preview-item img { width: 150px; height: 112px; object-fit: cover; display: block; }
 
+/* 【update.html】既存画像カード（新規プレビューよりひと回り大きい 200px 幅） */
 .preview-item.existing-img-item {
     width: 200px;
 }
 
+/* デフォルトサムネイルのプレビューカード（幅の上限のみ設定） */
 .preview-item--thumb {
     max-width: 200px;
 }
@@ -231,183 +223,173 @@ h1 {
     text-align: center;
     font-size: 11px;
     font-weight: 700;
-    color: var(--sub);
-    padding: 6px 0 4px;
-    background: var(--surface-soft);
-    border-top: 1px solid var(--line);
+    color: #0369a1;
+    padding: 5px 0 3px;
+    background: #dbeafe;
+    border-top: 1px solid #7dd3fa;
     letter-spacing: 0.03em;
 }
 
 .preview-filename {
     text-align: center;
     font-size: 10px;
-    color: var(--muted);
-    padding: 2px 6px 7px;
+    color: #4a7a96;
+    padding: 2px 6px 6px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    background: var(--surface-soft);
 }
 
-/* 削除は取り消せない操作なので意味色（赤） */
+/* 【create.html / update.html】プレビューカード内の削除ボタン */
 .preview-delete-btn {
     display: block;
     width: 100%;
-    padding: 6px 0;
+    padding: 5px 0;
     font-size: 12px;
     font-weight: 700;
     text-align: center;
-    background: var(--danger-soft);
-    color: var(--danger);
+    background: #fff0ee;
+    color: #c0392b;
     border: none;
-    border-top: 1px solid var(--danger-line);
+    border-top: 1px solid #f5b7b1;
     cursor: pointer;
-    transition: background var(--t-fast);
+    transition: background 0.15s;
     font-family: inherit;
 }
 
 .preview-delete-btn:hover {
-    background: #f7ddd9;
+    background: #fddcda;
 }
 
-.img-edit-note,
-.img-change-note {
-    font-size: 12.5px;
-    color: var(--muted);
-}
-
+/* 【update.html】既存画像・画像変更エリアの注意書きテキスト */
+/* 「現在の画像・キャプション」直下の注意書き */
 .img-edit-note {
-    margin: -6px 0 var(--s3);
+    font-size: 13px;
+    color: #555;
+    margin: -8px 0 12px;
 }
 
+/* 「画像を変更する」直下の注意書き */
 .img-change-note {
-    margin: var(--s1) 0 var(--s3);
+    font-size: 13px;
+    color: #555;
+    margin: 4px 0 10px;
 }
-
 
 /* ------------------------------------------------------------
-   デフォルトサムネイルのプレビュー枠（従来どおり初期非表示）
+   【create.html / update.html】デフォルトサムネイルのプレビュー枠
+   ------------------------------------------------------------
+   初期非表示。セレクトで画像が選ばれたときに
+   JS（previewDefaultThumb）が style.display を書き換えて表示する。
+   【update.html】保存済みのサムネイルがある場合は
+   Jinja 側で .is-visible を付与して初期表示にする。
    ------------------------------------------------------------ */
 #default-thumb-preview-area {
     display: none;
-    margin-bottom: var(--s5);
+    margin-bottom: 20px;
 }
 
 #default-thumb-preview-area.is-visible {
     display: block;
 }
 
+/* プレビュー画像本体 */
 #default-thumb-preview-img {
     width: 100%;
-    border-radius: var(--r-xs);
+    border-radius: 6px;
 }
 
-
-/* ------------------------------------------------------------
-   公開設定トグル（非公開＝茶 / 全体公開＝緑）
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】公開設定トグルボタン（🔒非公開／🔓全体公開） */
 .toggle-status-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: var(--s2);
-    padding: 10px var(--s5);
-    font-size: 13.5px;
+    gap: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
     font-weight: 700;
-    border-radius: var(--r-sm);
+    border-radius: 20px;
     cursor: pointer;
     border: 1px solid transparent;
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    transition: all 0.2s ease;
     font-family: inherit;
-    margin-bottom: var(--s5);
+    margin-bottom: 22px;
     outline: none;
 }
 
 .toggle-status-btn.private {
-    background-color: var(--private-soft);
-    color: var(--private);
-    border-color: var(--private-line);
+    background-color: #f0f9ff;
+    color: #0369a1;
+    border-color: #7dd3fa;
 }
 
-.toggle-status-btn.private:hover {
-    background-color: #f1e5d4;
-}
+.toggle-status-btn.private:hover { background-color: #dbeafe; border-color: #38bdf8; }
 
 .toggle-status-btn.published {
-    background-color: var(--published-soft);
-    color: var(--published);
-    border-color: var(--published-line);
+    background-color: #dbeafe;
+    color: #0369a1;
+    border-color: #38bdf8;
 }
 
-.toggle-status-btn.published:hover {
-    background-color: #d9ecdf;
-}
+.toggle-status-btn.published:hover { background-color: #bae6fd; border-color: #0ea5e9; }
 
-
-/* ------------------------------------------------------------
-   送信ボタン
-   ------------------------------------------------------------ */
+/* 【create.html / update.html】「投稿する」「更新」送信ボタン */
 .post-form input[type="submit"] {
     display: block;
     width: 100%;
     padding: 14px;
-    background-color: var(--accent);
-    color: var(--on-accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--r-sm);
+    background-color: #0ea5e9;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
     font-size: 15px;
     font-weight: 700;
     cursor: pointer;
-    transition: background-color var(--t-fast), border-color var(--t-fast);
+    transition: background-color 0.18s;
     font-family: inherit;
     letter-spacing: 0.02em;
 }
 
-.post-form input[type="submit"]:hover {
-    background-color: var(--accent-strong);
-    border-color: var(--accent-strong);
-}
-
+.post-form input[type="submit"]:hover { background-color: #0369a1; }
 
 /* ============================================================
-   Markdown 編集ツールバー
-   ------------------------------------------------------------
-   並び・折り返し・スティッキー動作は従来どおり。配色だけ変更。
+   【create.html / update.html】Markdown編集ツールバー
+   （H2/H3見出し・太字・目次・リスト・地図・YouTubeの各挿入ボタン）
    ============================================================ */
-.md-toolbar-wrapper {
-    position: relative;
-}
+.md-toolbar-wrapper { position: relative; }
 
+/* ツールバー本体：本文欄の上に張り付くスティッキーバー */
 .md-toolbar {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 10px var(--s3);
-    background: var(--surface-soft);
-    border: 1px solid var(--line);
+    padding: 10px 12px;
+    background: #e0f2fe;
+    border: 1px solid #7dd3fa;
     border-bottom: none;
-    border-radius: var(--r-sm) var(--r-sm) 0 0;
+    border-radius: 8px 8px 0 0;
     margin-bottom: 0 !important;
     position: sticky;
-    top: var(--header-h);
+    top: 85px;
     z-index: 50;
-    transition: border-color var(--t-base);
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.12);
+    transition: box-shadow 0.2s ease;
 }
 
-.md-toolbar.is-sticky {
-    border-color: var(--line-strong);
-}
+/* スクロールでツールバーが本文上部に貼り付いた際の強調影 */
+.md-toolbar.is-sticky { box-shadow: 0 6px 20px rgba(14, 165, 233, 0.18); border-color: #38bdf8; }
 
+/* ツールバー内の各ボタン共通スタイル（H2見出し・太字・[toc]目次など） */
 .md-btn {
-    padding: 8px 13px;
-    font-size: 12.5px;
+    padding: 7px 13px;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-xs);
+    color: #0c1f35;
+    background: #fff;
+    border: 1px solid #7dd3fa;
+    border-radius: 6px;
     cursor: pointer;
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    transition: all 0.15s;
     font-family: inherit;
     line-height: 1;
     min-width: 44px;
@@ -415,445 +397,224 @@ h1 {
     text-align: center;
 }
 
-.md-btn:hover,
-.md-btn:active {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-    color: var(--accent-strong);
-}
+.md-btn:hover, .md-btn:active { background: #dbeafe; border-color: #38bdf8; color: #0c1f35; }
 
-/* 末尾（または先頭）に来た区切り線は、折り返したときに
-   空の行のように見えてしまうため表示しない */
-.md-btn-separator:first-child,
-.md-btn-separator:last-child {
-    display: none;
-}
-
+/* ツールバー内のボタン間の区切り線 */
 .md-btn-separator {
     display: inline-block;
     width: 1px;
     height: 24px;
-    background: var(--line);
-    margin: 0 var(--s1);
+    background: #7dd3fa;
+    margin: 0 4px;
     vertical-align: middle;
     flex-shrink: 0;
 }
 
-/* [imgN] 画像挿入ボタン（挿入できる状態を示すため淡い水色） */
-.md-btn-img {
-    color: var(--accent-strong);
-    background: var(--accent-sheer);
-    border-color: var(--accent-soft);
-}
+/* [imgN] 画像挿入ボタン（アップロード枚数に応じて動的に生成） */
+.md-btn-img { color: #0369a1; background: #dbeafe; border-color: #38bdf8; }
+.md-btn-img:hover, .md-btn-img:active { background: #bae6fd; border-color: #0ea5e9; color: #0c1f35; }
 
-.md-btn-img:hover,
-.md-btn-img:active {
-    background: var(--accent-soft);
-    border-color: var(--accent-soft);
-    color: var(--accent-strong);
-}
+/* 🗺️ 地図挿入ボタン */
+.md-btn-map { color: #166534; background: #dcfce7; border-color: #86efac; }
+.md-btn-map:hover, .md-btn-map:active { background: #bbf7d0; border-color: #4ade80; color: #14532d; }
 
-/* 地図・YouTube・リンクは「何を挿入するか」を示す記号色だけを文字に使う */
-.md-btn-map {
-    color: var(--published);
-}
+/* ▶ YouTube挿入ボタン */
+.md-btn-youtube { color: #fff; background: rgba(220,38,38,0.75); border-color: rgba(185,28,28,0.6); font-weight: 700; }
+.md-btn-youtube:hover, .md-btn-youtube:active { background: rgba(185,28,28,0.85); color: #fff; }
 
-.md-btn-map:hover,
-.md-btn-map:active {
-    background: var(--published-soft);
-    border-color: var(--published-line);
-    color: var(--published);
-}
+/* 箇条書きリスト挿入ボタン（SVGアイコン付き） */
+.md-btn-list { display: inline-flex; align-items: center; gap: 5px; color: #0c1f35; }
+.md-btn-list:hover, .md-btn-list:active { background: #dbeafe; border-color: #38bdf8; }
 
-.md-btn-youtube {
-    color: #c62828;
-    font-weight: 700;
-}
-
-.md-btn-youtube:hover,
-.md-btn-youtube:active {
-    background: #fdeceb;
-    border-color: #f2d2cf;
-    color: #c62828;
-}
-
-.md-btn-link {
-    color: var(--sub);
-}
-
-.md-btn-list {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: var(--ink);
-}
-
-.md-btn-list:hover,
-.md-btn-list:active {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-}
-
-/* ツールバー直下に接続する本文テキストエリア（高さ等は従来どおり） */
+/* ツールバー直下に接続する本文テキストエリアの角丸調整 */
 #bodyTextarea {
-    border-radius: 0 0 var(--r-sm) var(--r-sm) !important;
+    border-radius: 0 0 8px 8px !important;
     border-top: none !important;
+    /* 本文入力欄の縦幅を下方向に広げる。
+       上端はツールバー直下に固定されたまま、min-height で下端だけを押し下げる。
+       rows="17"（約680px相当）より大きい値にすることで、元の上部の見た目は
+       変えずに下へ伸びる。共通の .post-form textarea の 520px を上書き。 */
     min-height: 840px !important;
-    scroll-margin-top: calc(var(--header-h) + 48px + 8px);
+    scroll-margin-top: calc(85px + 48px + 8px);
 }
-
 
 /* ============================================================
-   挿入モーダル（地図 / YouTube / リンクで共用）
-   ------------------------------------------------------------
-   画面に出るのは常に1枚だけ。重ねて開かない。
+   【create.html / update.html】🗺️ 地図挿入モーダル
+   （md-btn-map クリックで開くポップアップ）
+   ============================================================
+   同じ .map-modal 系クラスは、下部の ▶ YouTube挿入モーダル
+   （youtube-modal-overlay / youtube-modal）でも共用している。
    ============================================================ */
-.map-modal-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(34, 59, 67, 0.38);
-    z-index: 1100;
-}
-
-.map-modal-overlay.open {
-    display: block;
-}
+.map-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(12,31,53,0.45); z-index: 1100; }
+.map-modal-overlay.open { display: block; }
 
 .map-modal {
     display: none;
     position: fixed;
     top: 50%;
     left: 50%;
-    transform: translate(-50%, -50%);
+    transform: translate(-50%, -48%);
     width: min(560px, calc(100vw - 32px));
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    box-shadow: 0 12px 36px rgba(34, 59, 67, 0.16);
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 32px rgba(14,165,233,0.18);
     z-index: 1200;
     overflow: hidden;
     flex-direction: column;
 }
 
-.map-modal.open {
-    display: flex;
-}
+.map-modal.open { display: flex; }
 
 .map-modal-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--s4) var(--s5);
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
+    padding: 16px 20px;
+    border-bottom: 1px solid #e0f2fe;
+    background: #f0f9ff;
 }
 
-.map-modal-title {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    margin: 0;
-    font-size: 15px;
-    font-weight: 700;
-    color: var(--ink);
-}
 
 .map-modal-close {
     background: none;
     border: none;
-    font-size: 17px;
+    font-size: 20px;
     cursor: pointer;
-    color: var(--muted);
-    width: 34px;
-    height: 34px;
-    border-radius: var(--r-xs);
+    color: #4a7a96;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: background var(--t-fast), color var(--t-fast);
+    transition: background 0.15s;
     padding: 0;
 }
 
-.map-modal-close:hover {
-    background: var(--accent-sheer);
-    color: var(--ink);
-}
+.map-modal-close:hover { background: #dbeafe; color: #0c1f35; }
+.map-modal-body { padding: 20px 20px 8px; }
+.map-modal-label { display: block; font-size: 13px; font-weight: 700; color: #0369a1; margin-bottom: 8px; }
 
-.map-modal-body {
-    padding: var(--s5) var(--s5) var(--s2);
-}
-
-.map-modal-label {
-    display: block;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-    margin-bottom: 7px;
-}
-
+/* モーダル内の場所・URL入力欄（地図／YouTube共通デザイン） */
 .map-modal-input {
     width: 100%;
-    padding: 11px var(--s4);
-    font-size: 14px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    padding: 10px 14px;
+    font-size: 15px;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
     box-sizing: border-box;
     outline: none;
-    background: var(--surface);
-    color: var(--ink);
+    background: #f0f9ff;
+    color: #0c1f35;
     font-family: inherit;
-    transition: border-color var(--t-fast), box-shadow var(--t-fast);
-    margin-bottom: var(--s3);
+    transition: border-color 0.18s, background 0.18s;
+    margin-bottom: 14px;
 }
 
-.map-modal-input::placeholder {
-    color: var(--muted);
-}
+.map-modal-input:focus { border-color: #0ea5e9; background: #fff; box-shadow: 0 0 0 3px rgba(14,165,233,0.12); }
 
-.map-modal-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
-}
-
+/* モーダル内プレビュー領域（地図iframe／YouTubeサムネイル共通の枠） */
 .map-preview-area {
     width: 100%;
-    height: 220px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    height: 260px;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
     overflow: hidden;
-    background: var(--surface-soft);
+    background: #f0f9ff;
     display: flex;
     align-items: center;
     justify-content: center;
 }
 
+/* YouTube挿入モーダルのプレビュー枠（サムネイルが映える黒背景） */
 .map-preview-area--dark {
-    background: #16242a;
+    background: #111;
 }
 
-.map-preview-placeholder {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--muted);
-    font-size: 13px;
-    text-align: center;
-    margin: 0;
-    padding: 0 var(--s5);
-}
+.map-preview-placeholder { color: #4a7a96; font-size: 14px; text-align: center; margin: 0; padding: 0 20px; }
+.map-preview-iframe { width: 100%; height: 100%; border: none; display: block; }
 
-.map-preview-iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
-    display: block;
-}
-
+/* モーダル下部のキャンセル／挿入ボタン行 */
 .map-modal-footer {
     display: flex;
     justify-content: flex-end;
-    gap: var(--s2);
-    padding: var(--s3) var(--s5) var(--s4);
-    border-top: 1px solid var(--line);
+    gap: 10px;
+    padding: 14px 20px 18px;
+    border-top: 1px solid #e0f2fe;
 }
 
 .map-modal-cancel {
-    padding: 10px var(--s5);
-    font-size: 13.5px;
+    padding: 9px 20px;
+    font-size: 14px;
     font-weight: 600;
-    background: var(--surface);
-    color: var(--sub);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    background: #fff;
+    color: #4a7a96;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
     cursor: pointer;
     font-family: inherit;
-    transition: background var(--t-fast), border-color var(--t-fast);
+    transition: background 0.15s;
 }
 
-.map-modal-cancel:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-}
+.map-modal-cancel:hover { background: #f0f9ff; }
 
 .map-modal-insert {
-    padding: 10px var(--s5);
-    font-size: 13.5px;
+    padding: 9px 22px;
+    font-size: 14px;
     font-weight: 700;
-    background: var(--accent);
-    color: var(--on-accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--r-sm);
+    background: #0ea5e9;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
     cursor: pointer;
     font-family: inherit;
-    transition: background var(--t-fast), border-color var(--t-fast);
+    transition: background 0.18s;
 }
 
-.map-modal-insert:hover:not(:disabled) {
-    background: var(--accent-strong);
-    border-color: var(--accent-strong);
-}
+.map-modal-insert:hover:not(:disabled) { background: #0369a1; }
+.map-modal-insert:disabled { background: #bae6fd; cursor: not-allowed; }
 
-.map-modal-insert:disabled {
-    background: var(--accent-soft);
-    border-color: var(--accent-soft);
-    color: #8fb9c3;
-    cursor: not-allowed;
-}
-
-
-/* ------------------------------------------------------------
-   画像プレビューのキャプション入力欄
-   ------------------------------------------------------------ */
-.preview-caption-wrapper {
-    padding: var(--s2) var(--s2) 6px;
-    background: var(--surface-soft);
-    border-top: 1px solid var(--line);
-}
+/* 【create.html / update.html】画像プレビューのキャプション入力欄 */
+.preview-caption-wrapper { padding: 8px 8px 2px; background: #dbeafe; border-top: 1px solid #7dd3fa; }
 
 .preview-caption-input {
     width: 100%;
-    padding: 6px 10px;
+    padding: 5px 10px;
     font-size: 12px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-xs);
+    border: 1px solid #38bdf8;
+    border-radius: 6px;
     box-sizing: border-box;
     outline: none;
-    background: var(--surface);
-    color: var(--ink);
+    background: #fff;
+    color: #0c1f35;
     font-family: inherit;
-    transition: border-color var(--t-fast);
+    transition: border-color 0.18s;
 }
 
-.preview-caption-input:focus {
-    border-color: var(--accent);
-}
+.preview-caption-input:focus { border-color: #0ea5e9; }
+.preview-caption-input::placeholder { color: #7dd3fa; font-size: 11px; }
 
-.preview-caption-input::placeholder {
-    color: var(--muted);
-    font-size: 11px;
-}
-
-
-/* ============================================================
-   レスポンシブ（スマホ）※配置は従来どおり
-   ============================================================ */
+/* 【create.html / update.html】レスポンシブ（スマホ） */
 @media (max-width: 767px) {
-
-    h1 {
-        font-size: 20px;
-        margin: var(--s5) auto var(--s3);
-    }
-
-    .post-form {
-        padding: var(--s4);
-        border-radius: var(--r-md);
-        margin-bottom: var(--s5);
-        width: 100% !important;
-        box-sizing: border-box;
-    }
-
-    .post-form p {
-        font-size: 12.5px;
-        margin: 0 0 6px;
-        line-height: 1.6;
-    }
-
-    .post-form label {
-        font-size: 12.5px;
-    }
-
-    .post-form input[type="text"],
-    .post-form select {
-        font-size: 16px !important;
-        padding: 12px !important;
-        border-radius: var(--r-sm);
-        margin-bottom: var(--s4);
-    }
-
-    .post-form textarea {
-        font-size: 16px !important;
-        line-height: 1.8 !important;
-        padding: var(--s3) !important;
-        min-height: 320px !important;
-        border-radius: var(--r-sm) !important;
-        margin-bottom: var(--s4) !important;
-    }
-
-    .post-form input[type="submit"] {
-        padding: 14px;
-        font-size: 15px;
-        border-radius: var(--r-sm);
-        min-height: 48px;
-    }
-
-    #preview-list,
-    #existing-img-list,
-    .img-upload-btn-row {
-        gap: var(--s3) !important;
-        justify-content: flex-start;
-    }
-
-    .preview-item {
-        width: calc(50% - 6px);
-        box-sizing: border-box;
-        margin-bottom: var(--s3);
-    }
-
-    .preview-item img {
-        width: 100%;
-        height: 110px;
-    }
-
-    .toggle-status-btn {
-        padding: 12px var(--s5);
-        font-size: 14px;
-        margin-bottom: var(--s4);
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    .md-btn,
-    .md-btn-list {
-        padding: 10px 12px;
-        font-size: 13.5px;
-        min-width: 48px;
-        min-height: 44px;
-    }
-
-    .md-btn-list {
-        gap: 4px;
-    }
-
-    .md-toolbar {
-        top: var(--header-h);
-        padding: var(--s2) 10px;
-        gap: 5px;
-        overflow-x: hidden;
-    }
-
-    #bodyTextarea {
-        scroll-margin-top: calc(var(--header-h) + 56px + 8px);
-        min-height: 600px !important;
-    }
-
-    .map-modal {
-        top: auto;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        transform: none;
-        width: 100%;
-        border-radius: var(--r-lg) var(--r-lg) 0 0;
-        max-height: 90dvh;
-        overflow-y: auto;
-    }
-
-    .map-preview-area {
-        height: 200px;
-    }
-
-    .preview-caption-input {
-        font-size: 14px;
-    }
+    h1 { font-size: 17px; margin: 20px 0 16px; }
+    .post-form { padding: 24px 16px; border-radius: 0 10px 10px 0; border-left: none; border-right: none; margin-bottom: 0; width: 100% !important; box-sizing: border-box; }
+    .post-form p { font-size: 13px; margin: 0 0 6px; line-height: 1.5; }
+    .post-form label { font-size: 13px; }
+    .post-form input[type="text"], .post-form select { font-size: 16px !important; padding: 12px !important; border-radius: 6px; margin-bottom: 16px; }
+    .post-form textarea { font-size: 16px !important; line-height: 1.75 !important; padding: 14px !important; min-height: 320px !important; border-radius: 6px !important; margin-bottom: 16px !important; }
+    .post-form input[type="submit"] { padding: 14px; font-size: 15px; border-radius: 8px; min-height: 48px; }
+    /* プレビューリスト・アップロードボタン行の間隔調整（スマホ）
+       #preview-list（新規画像）/ #existing-img-list（既存画像）/
+       .img-upload-btn-row（ボタン行）をまとめて対象にする。 */
+    #preview-list, #existing-img-list, .img-upload-btn-row { gap: 12px !important; justify-content: flex-start; }
+    .preview-item { width: calc(50% - 6px); box-sizing: border-box; margin-bottom: 12px; }
+    .preview-item img { width: 100%; height: 110px; }
+    .toggle-status-btn { padding: 12px 20px; font-size: 14px; margin-bottom: 16px; width: 100%; box-sizing: border-box; }
+    .md-btn { padding: 10px 12px; font-size: 14px; min-width: 48px; min-height: 44px; }
+    .md-btn-list { padding: 10px 12px; font-size: 14px; min-width: 48px; min-height: 44px; gap: 4px; }
+    .md-toolbar { top: 63px; padding: 8px 10px; gap: 5px; overflow-x: hidden; }
+    #bodyTextarea { scroll-margin-top: calc(63px + 56px + 8px); min-height: 600px !important; }
+    .map-modal { top: auto; bottom: 0; left: 0; right: 0; transform: none; width: 100%; border-radius: 16px 16px 0 0; max-height: 90dvh; overflow-y: auto; }
+    .map-preview-area { height: 200px; }
+    .preview-caption-input { font-size: 14px; }
 }

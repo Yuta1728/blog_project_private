@@ -29,7 +29,7 @@
     {% if genre_groups or extra_genres %}
         <ul class="genre-list">
             <li class="genre-item-all">
-                <a href="{{ url_for('blog.index') }}"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg> 全て表示</a>
+                <a href="{{ url_for('blog.index') }}">📁 全て表示</a>
             </li>
 
             {# プリセットのグループ（constants.GENRE_GROUPS 由来）。
@@ -39,13 +39,12 @@
                     <details>
                         <summary class="group-title">
                             <span class="group-title-label">
-                                <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
                                 <span class="group-title-name">{{ group_name }}</span>
                                 {% if group_total %}
                                     <span class="genre-count" aria-label="記事{{ group_total }}件">{{ group_total }}</span>
                                 {% endif %}
                             </span>
-                            <span class="arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+                            <span class="arrow">▶</span>
                         </summary>
                         <ul class="sub-genre-list">
                             {% for g, g_count in group_genres %}
@@ -69,13 +68,12 @@
                     <details>
                         <summary class="group-title">
                             <span class="group-title-label">
-                                <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
                                 <span class="group-title-name">その他</span>
                                 {% if extra_total %}
                                     <span class="genre-count" aria-label="記事{{ extra_total }}件">{{ extra_total }}</span>
                                 {% endif %}
                             </span>
-                            <span class="arrow"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></span>
+                            <span class="arrow">▶</span>
                         </summary>
                         <ul class="sub-genre-list">
                             {% for g, g_count in extra_genres %}
@@ -99,7 +97,7 @@
 </div>
 
 <div class="genre-footer">
-    <a href="{{ url_for('blog.index') }}"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg> 一覧画面に戻る</a>
+    <a href="{{ url_for('blog.index') }}">一覧画面に戻る</a>
 </div>
 
 {% endblock %}

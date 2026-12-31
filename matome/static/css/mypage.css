@@ -1,255 +1,207 @@
 /* ============================================================
-   mypage.css — mypage.html（マイページ）
-   ============================================================
-   記事カード自体は index.css と共用し、ここではプロフィール欄と
-   ジャンルタグ欄だけを定義する。
+   mypage.css — mypage.html（マイページ）専用
+   プロフィールカード（ニックネーム・投稿数・変更フォーム）・使用ジャンルのタグ一覧・
+   投稿一覧の見出し。記事カードのデザインは index.css を共用するため含めない。
    ============================================================ */
 
+/* 【mypage.html】ページ全体のレイアウト */
 .mypage-container {
-    width: 100%;
-    max-width: var(--page-max);
+    max-width: 940px;
     margin: 0 auto;
-    padding: var(--s6) var(--page-pad) var(--s7);
+    padding: 38px 28px 60px;
+    box-sizing: border-box;
 }
-
-#mypage-articles-anchor {
-    scroll-margin-top: calc(var(--header-h) + var(--s4));
-}
-
 
 /* ------------------------------------------------------------
-   プロフィールカード
+   【mypage.html】ページ送り後に投稿一覧の先頭へスクロールさせる目印
+   ------------------------------------------------------------
+   ページ番号リンクは URL 末尾に #mypage-articles-anchor を付けており、
+   遷移後にこの空要素までスクロールする。固定ヘッダーの下に隠れないよう
+   scroll-margin-top をヘッダーの高さ分だけ確保しておく
+   （index.css の #index-articles-anchor と同じ仕組み）。
    ------------------------------------------------------------ */
+#mypage-articles-anchor {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 767px) {
+    #mypage-articles-anchor {
+        scroll-margin-top: 80px;
+    }
+}
+
+/* ============================================================
+   【mypage.html】プロフィールカード（ニックネーム・投稿数・変更フォーム）
+   ============================================================ */
 .profile-header {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: var(--s5);
-    margin-bottom: var(--s5);
+    background: #fff;
+    padding: 28px 28px 24px;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
 }
 
 .profile-title {
-    display: flex;
-    align-items: center;
-    gap: var(--s3);
-    margin: 0 0 2px;
-    font-size: 19px;
+    font-size: 20px;
     font-weight: 700;
-    color: var(--ink);
-    text-align: left;
+    margin: 0 0 8px 0;
+    color: #0c1f35;
+    letter-spacing: -0.01em;
 }
 
 .profile-username {
-    color: var(--ink);
+    margin: 4px 0 0;
+    color: #4a7a96;
+    font-size: 13px;
 }
 
 .profile-post-count {
-    margin: 0 0 var(--s4);
-    font-size: 13.5px;
-    color: var(--sub);
+    font-weight: 500;
+    margin: 10px 0 0;
+    color: #2a4a5e;
+    font-size: 14px;
 }
 
 .profile-post-count strong {
-    color: var(--ink);
+    color: #0369a1;
     font-weight: 700;
-    font-size: 15px;
 }
 
-/* ---- ニックネーム変更フォーム ---- */
+/* 【mypage.html】ニックネーム変更フォーム */
 .nickname-form-wrapper {
-    padding-top: var(--s4);
-    border-top: 1px solid var(--line);
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e0f2fe;
+}
+
+.nickname-form-wrapper > p,
+.nickname-form label {
+    font-size: 13px;
+    color: #4a7a96;
+    margin: 0 0 8px;
+    font-weight: 500;
 }
 
 .nickname-form {
     display: flex;
+    gap: 8px;
     align-items: center;
-    gap: var(--s3);
-    flex-wrap: wrap;
-}
-
-.nickname-form label {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-    flex: 0 0 auto;
 }
 
 .nickname-input {
-    flex: 1 1 240px;
+    flex: 1;
     min-width: 0;
-    height: 44px;
-    padding: 0 var(--s4);
+    padding: 8px 14px;
+    border: 1px solid #7dd3fa;
+    border-radius: 20px;
     font-size: 14px;
-    font-family: inherit;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
     outline: none;
-    transition: border-color var(--t-fast), box-shadow var(--t-fast);
-}
-
-.nickname-input::placeholder {
-    color: var(--muted);
+    transition: border-color 0.18s, box-shadow 0.18s;
+    background: #f0f9ff;
+    color: #0c1f35;
+    font-family: inherit;
 }
 
 .nickname-input:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px var(--accent-soft);
+    border-color: #0ea5e9;
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
 }
 
 .nickname-submit-btn {
-    flex: 0 0 auto;
-    height: 44px;
-    padding: 0 var(--s5);
-    font-size: 14px;
-    font-weight: 700;
-    font-family: inherit;
-    color: var(--on-accent);
-    background: var(--accent);
-    border: 1px solid var(--accent);
-    border-radius: var(--r-sm);
+    padding: 8px 18px;
+    background-color: #0ea5e9;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
     cursor: pointer;
-    transition: background-color var(--t-fast), border-color var(--t-fast);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background 0.18s;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
 }
 
 .nickname-submit-btn:hover {
-    background: var(--accent-strong);
-    border-color: var(--accent-strong);
+    background-color: #0369a1;
 }
 
-
-/* ------------------------------------------------------------
-   セクション見出し
-   ------------------------------------------------------------ */
-.section-title-genre .ic,
-.section-title-posts .ic,
-.profile-title .ic {
-    color: var(--accent);
-}
-
+/* 【mypage.html】セクション見出し（「📂 使用ジャンル」「📝 投稿一覧」） */
 .section-title-genre,
 .section-title-posts {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    margin: var(--s6) 0 var(--s3);
-    font-size: 14px;
+    font-size: 1.15rem;
     font-weight: 700;
-    color: var(--sub);
+    color: #0c1f35;
+    border-bottom: 2px solid #0ea5e9;
+    padding-bottom: 10px;
+    margin: 36px 0 20px;
     letter-spacing: 0.02em;
-    text-align: left;
 }
 
-
-/* ------------------------------------------------------------
-   使用ジャンル一覧（タグ）
-   ------------------------------------------------------------ */
-.user-genre-list {
-    margin-bottom: var(--s2);
-}
+/* 【mypage.html】使用ジャンルのタグ一覧 */
+.user-genre-list { margin-bottom: 8px; }
 
 .genre-tags {
     list-style: none;
+    padding: 0;
+    margin: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s2);
-    margin: 0;
-    padding: 0;
+    gap: 8px;
 }
 
 .genre-tag-item {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    transition: background-color var(--t-fast), border-color var(--t-fast);
+    background: #dbeafe;
+    border: 1px solid #38bdf8;
+    padding: 4px 14px;
+    border-radius: 15px;
+    display: inline-block;
+    transition: all 0.15s;
 }
 
 .genre-tag-item:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
+    background: #bae6fd;
+    border-color: #0ea5e9;
 }
 
 .genre-tag-link {
-    display: block;
-    padding: 7px var(--s4);
-    font-size: 13.5px;
+    text-decoration: none;
+    color: #0369a1;
+    font-size: 13px;
     font-weight: 600;
-    color: var(--sub);
-    text-decoration: none;
-    transition: color var(--t-fast);
 }
 
-.genre-tag-item:hover .genre-tag-link {
-    color: var(--accent-strong);
-    text-decoration: none;
-}
-
+/* 【mypage.html】ジャンル管理欄にジャンルが1件もないときの注記 */
 .genre-empty-note {
-    margin: 0;
-    font-size: 13.5px;
-    color: var(--muted);
+    color: #aaa;
+    font-size: 14px;
 }
 
-
-/* ------------------------------------------------------------
-   投稿が無いとき
-   ------------------------------------------------------------ */
+/* 【mypage.html】投稿が1件もない場合の案内メッセージ */
 .empty-message {
-    margin: 0;
-    padding: var(--s7) var(--s5);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
+    color: #4a7a96;
     text-align: center;
-    color: var(--muted);
-    font-size: 14px;
+    margin-top: 48px;
+    font-size: 15px;
     line-height: 2;
 }
 
 .empty-message a {
-    color: var(--accent);
-    font-weight: 600;
+    color: #0369a1;
+    text-decoration: underline;
 }
 
-
-/* ============================================================
-   レスポンシブ（スマホ）
-   ============================================================ */
+/* 【mypage.html】レスポンシブ（スマホ） */
 @media (max-width: 767px) {
-
-    .profile-header {
-        padding: var(--s4);
-        border-radius: var(--r-md);
-    }
-
-    .profile-title {
-        font-size: 17px;
-    }
-
-    /* 入力とボタンを縦に積み、どちらも幅いっぱいにする */
-    .nickname-form {
-        flex-direction: column;
-        align-items: stretch;
-        gap: var(--s2);
-    }
-
-    .nickname-form label {
-        display: none;   /* placeholder が同じ役割を果たすため重複を省く */
-    }
-
-    .nickname-input {
-        flex: 1 1 auto;
-        font-size: 16px;   /* iOS の自動ズーム防止 */
-    }
-
-    .nickname-submit-btn {
-        width: 100%;
-    }
-
-    .section-title-genre,
-    .section-title-posts {
-        margin: var(--s5) 0 var(--s3);
-    }
+    .mypage-container { padding: 15px 12px 48px; width: 100% !important; box-sizing: border-box; }
+    .profile-header { padding: 20px 16px 18px; border-radius: 0 10px 10px 0; margin-bottom: 20px; }
+    .profile-title { font-size: 17px; }
+    .nickname-form { flex-direction: column; align-items: stretch; gap: 8px; }
+    .nickname-input { font-size: 16px; width: 100% !important; box-sizing: border-box; }
+    .nickname-submit-btn { text-align: center; margin-top: 4px; padding: 10px; font-size: 14px; width: 100%; min-height: 40px; }
+    .section-title-genre, .section-title-posts { font-size: 15px; margin: 28px 0 16px; }
+    .genre-tag-item { padding: 6px 14px; }
 }

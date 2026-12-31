@@ -1,408 +1,521 @@
 /* ============================================================
-   index.css — index.html（記事一覧）/ mypage.html 共通の記事カード
-   ============================================================
-   ・実在ブログ型のフィード：サムネイルを左、本文情報を右に置いた横並びカード
-   ・カード左の色帯はやめ、「白い面 ＋ 1本の細線」だけで区切る
-   ・ホバーは行（カード）全体を淡い水色でハイライトする
-   ・日付は 2026.06.14 形式＋等幅数字で、どのカードでも桁位置が揃う
+   index.css — index.html（トップ・記事一覧）専用
+   一覧全体レイアウト（.page-wrapper）・記事カード（.post-card 系。mypage と共用）・
+   ページ送り（.index-pagination 系）。
    ============================================================ */
 
 
-/* ------------------------------------------------------------
-   ページ外枠（全ページ共通の幅に合わせる）
-   ------------------------------------------------------------ */
+/* 【index.html】メインレイアウト（記事一覧全体を囲む余白） */
 .page-wrapper {
-    width: 100%;
-    max-width: var(--page-max);
+    max-width: 940px;
     margin: 0 auto;
-    padding: var(--s6) var(--page-pad) var(--s7);
+    padding: 32px 28px 60px;
+    margin-top: 15px;
 }
-
-/* ページ送り後のジャンプ先。固定ヘッダーに隠れないよう余白を確保する */
-#index-articles-anchor {
-    scroll-margin-top: calc(var(--header-h) + var(--s4));
-}
-
 
 /* ------------------------------------------------------------
-   見出し・状態テキスト
+   【index.html】ページ送り後に記事一覧の先頭へスクロールさせる目印
+   ------------------------------------------------------------
+   ページ番号リンクは URL 末尾に #index-articles-anchor を付けており、
+   遷移後にこの空要素までスクロールする。
+   ヘッダーは position: fixed で画面上部に固定されているため、
+   scroll-margin-top をヘッダーの高さぶん確保して、
+   スクロール先がヘッダーの下に隠れないようにしている。
    ------------------------------------------------------------ */
-.posts-section-title,
-.hero-section-title {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
+#index-articles-anchor {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 767px) {
+    #index-articles-anchor {
+        scroll-margin-top: 80px;
+    }
+}
+
+
+/* 【index.html / mypage.html 共通】記事カードの「編集」リンクボタン */
+.btn-edit {
+    display: inline-block;
+    padding: 3px 14px;
     font-size: 14px;
-    font-weight: 700;
-    color: var(--sub);
-    letter-spacing: 0.02em;
-    margin: var(--s6) 0 var(--s3);
-    text-align: left;
+    font-weight: 500;
+    color: #0369a1;
+    border: 1.2px solid #7dd3fa;
+    border-radius: 4px;
+    margin-right: 7px;
+    background: transparent;
+    text-decoration: none;
 }
 
-.posts-section-title:first-child {
-    margin-top: 0;
+a[role="button"]:hover {
+    color: #0c1f35;
+    border-color: #0ea5e9;
+    background: #e0f2fe;
+    text-decoration: none;
 }
 
-/* 見出し横のアイコンだけ水色（＝節の目印という意味を持たせる） */
-.posts-section-title .ic,
-.hero-section-title .ic {
-    color: var(--accent);
-}
 
-.filter-label .ic {
-    color: var(--accent);
-}
-
-/* 絞り込み中の表示（「◯◯ の検索結果」） */
+/* 【index.html】検索・絞り込み結果ラベル（「🔍「◯◯」の検索結果」） */
 .filter-label {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    margin: var(--s5) 0 0;
-    padding: 11px var(--s4);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    font-size: 14px;
+    font-size: 19px;
+    color: #0c1f35;
     font-weight: 600;
-    color: var(--sub);
+    margin-bottom: 10px;
+    display: inline-block;
 }
 
-.index-empty-message {
-    margin: var(--s5) 0;
-    padding: var(--s7) var(--s5);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    text-align: center;
-    color: var(--muted);
-    font-size: 14px;
+
+/* 「最新の記事一覧」セクション見出し。フォント指定はこのファイルが優先
+   （基本デザインは top_sections.css）。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
+.posts-section-title {
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    color: #0c1f35;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+}
+
+
+/* 自己紹介（hero）セクションの見出しのフォント指定。
+   本体レイアウトは top_sections.css。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
+.hero-section-title {
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    color: #0c1f35;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+}
+
+
+/* 【index.html / mypage.html 共通】記事カードのジャンル・非公開バッジ */
+.badge-genre {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0369a1;
+    background: #dbeafe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 2px 10px;
+    white-space: nowrap;
+}
+
+.badge-private {
+    font-size: 12px;
+    font-weight: 700;
+    color: #c0392b;
+    background: #fff0ee;
+    border: 1.2px solid #f5b7b1;
+    border-radius: 12px;
+    padding: 2px 10px;
+    white-space: nowrap;
 }
 
 
 /* ============================================================
-   記事カード本体
+   【index.html / mypage.html 共通】記事カード本体
    ============================================================
-   grid で「サムネイル列（固定幅）＋ 本文列（残り全部）」に分ける。
-   列幅を固定することで、どの記事でもタイトルの開始位置が縦に揃う。
+   左にサムネイル、右に本文（ジャンル・タイトル・日付・操作ボタン）を
+   横並びにしたカード。カード全体がリンクになっており、
+   ホバーするとゴールド系の配色に切り替わって浮き上がる。
    ============================================================ */
 .post-card {
-    display: grid;
-    grid-template-columns: 240px minmax(0, 1fr);
-    gap: var(--s5);
-    align-items: center;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: var(--s4);
-    margin-bottom: var(--s3);
-    transition: background-color var(--t-fast), border-color var(--t-fast);
+    display: flex;
+    gap: 30px;
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    padding: 16px 22px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    transition: transform 0.22s ease, box-shadow 0.22s ease,
+                border-left-color 0.22s ease, border-color 0.22s ease,
+                background-color 0.22s ease;
+    position: relative;
+    cursor: pointer;
 }
 
-/* 行ホバーでハイライト（影で浮かせず、面の色だけを変える） */
 .post-card:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
+    transform: translateY(-3px);
+    background: #fffbeb;
+    border: 1.5px solid #fbbf24;
+    border-left: 5px solid #f59e0b;
+    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.20),
+                0 2px 8px rgba(14, 165, 233, 0.08);
 }
 
-/* ------------------------------------------------------------
-   サムネイル枠
-   ------------------------------------------------------------
-   aspect-ratio で先に表示領域を確保し、画像の読み込み完了で
-   レイアウトがずれない（CLS が起きない）ようにする。
-   ------------------------------------------------------------ */
+/* カード左側のサムネイル画像枠。
+   カード高さは右側コンテンツ（.post-content）だけで決め、サムネイルはその高さに
+   追従させる。そのため内部の画像（.thumb-img）を position: absolute でフローから外し、
+   画像の比率が枠の高さを決めないようにする。
+   - position: relative … 絶対配置する画像の基準枠
+   - align-self: stretch … 右側コンテンツの高さまで伸ばす
+   - min-height: 170px   … 右側が短い記事でサムネイルが潰れないための下限
+   画像の収め方（contain）は後から読み込む thumbnail_fit.css が上書きする。 */
 .post-thumbnail {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--r-md);
+    flex: 0 0 270px;
+    align-self: stretch;     /* カード（＝右側コンテンツ）の高さまで引き伸ばす */
+    min-height: 170px;       /* 右側が短いときの下限（従来の固定値を踏襲） */
+    position: relative;      /* 中の画像（absolute）の位置基準 */
+    border-radius: 8px;
     overflow: hidden;
-    background: var(--surface-sunk);
-    flex-shrink: 0;
+    background-color: #e0f2fe;
+    border: 1.5px solid #7dd3fa;
+    transition: border-color 0.22s ease;
 }
 
+.post-card:hover .post-thumbnail {
+    border-color: #fbbf24;
+    background-color: #fef3c7;
+}
+
+/* サムネイル画像本体。
+   position: absolute + inset: 0 で枠いっぱいに敷き詰め、かつ高さ計算からは
+   外す。これにより「画像の縦横比が枠の高さを押し広げる」ことがなくなり、
+   枠は右側コンテンツの高さにだけ追従する。 */
 .thumb-img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    display: block;
+    object-fit: cover;
+    object-position: center;
 }
 
-/* ------------------------------------------------------------
-   カード本文側
-   ------------------------------------------------------------ */
+/* カード右側のコンテンツ（ジャンル・タイトル・日付・操作ボタン）レイアウト */
 .post-content {
-    min-width: 0;
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: var(--s2);
+    justify-content: space-between;
 }
 
 .post-header-meta {
     display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
     flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s2);
 }
 
-/* ジャンルバッジ：装飾色を持たせず、淡い面＋細線の中立チップ */
-.badge-genre {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--sub);
-    background: var(--surface-sunk);
-    border: 1px solid var(--line);
-    border-radius: var(--r-xs);
-    line-height: 1.6;
-}
-
-/* 非公開バッジだけは意味色（茶）で区別する */
-.badge-private {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--private);
-    background: var(--private-soft);
-    border: 1px solid var(--private-line);
-    border-radius: var(--r-xs);
-    line-height: 1.6;
-}
-
+/* 【index.html / mypage.html 共通】記事タイトルリンク */
 .post-title {
-    margin: 0;
-    font-size: 19px;
-    font-weight: 700;
+    margin: 8px 0 8px 0;
+    font-size: 1.25rem;
+    font-weight: 600;
     line-height: 1.5;
-    text-align: left;
-    letter-spacing: 0.01em;
+    text-align: left !important;
 }
 
 .post-title a {
-    color: var(--ink);
+    color: #0c1f35;
     text-decoration: none;
-    transition: color var(--t-fast);
+    display: inline-block;
+    transition: color 0.22s ease;
 }
 
-.post-card:hover .post-title a,
-.post-title a:hover {
-    color: var(--accent-strong);
-    text-decoration: none;
-}
-
-/* 以前あった、タイトル右の矢印（::after）は意味を持たないので出さない */
+/* カード全域をタップ可能にする透明レイヤー
+   （タイトルリンクを ::after でカード全面に広げ、
+     カードのどこを押しても記事詳細へ遷移できるようにする） */
 .post-title a::after {
-    content: none;
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
 }
 
-.post-date {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 2px 0 0;
-    font-size: 12.5px;
-    color: var(--muted);
-    font-weight: 500;
+.post-card:hover .post-title a {
+    color: #0369a1;
+    font-weight: 700;
 }
 
-.post-date .ic {
-    color: var(--muted);
-}
-
-/* 「投稿 2026.05.30」と「更新 2026.06.02」の間に細い区切りを入れる */
-.post-date .updated-date {
-    color: var(--muted);
-    padding-left: var(--s2);
-    margin-left: var(--s1);
-    border-left: 1px solid var(--line);
-}
-
-.post-card:hover .post-date {
-    color: var(--sub);
-}
-
-
-/* ------------------------------------------------------------
-   編集・削除ボタン（ログイン中の自分の記事のみ）
-   ------------------------------------------------------------ */
+/* 【index.html / mypage.html 共通】「編集」「削除」ボタン行(投稿者本人のみ表示) */
 .post-actions {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    margin-top: var(--s2);
+    position: relative;
+    z-index: 2;
+    margin-top: 8px;
 }
 
+/* 編集・削除ボタンを横並びにするため、削除フォームをインライン表示にする */
 .post-actions form {
-    margin: 0;
-    display: inline-flex;
+    display: inline;
 }
 
-.btn-edit,
 .btn-delete {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 6px 14px;
-    font-size: 12.5px;
-    font-weight: 600;
-    border-radius: var(--r-xs);
+    background: transparent;
+    border: 1.2px solid #f5b7b1;
+    color: #c0392b;
+    padding: 3px 14px;
+    font-size: 14px;
+    border-radius: 4px;
     cursor: pointer;
-    font-family: inherit;
-    line-height: 1.6;
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
-}
-
-/* 編集＝通常操作なのでアクセント（水色） */
-.btn-edit {
-    color: var(--accent-strong);
-    background: var(--accent-soft);
-    border: 1px solid transparent;
-    text-decoration: none;
-}
-
-.btn-edit:hover,
-a[role="button"].btn-edit:hover {
-    background: #cce9ef;
-    color: var(--accent-strong);
-    text-decoration: none;
-}
-
-/* 削除＝取り消せない操作なので意味色（赤） */
-.btn-delete {
-    color: var(--danger);
-    background: var(--danger-soft);
-    border: 1px solid transparent;
+    font-weight: 500;
+    transition: all 0.18s;
 }
 
 .btn-delete:hover {
-    background: #f7ddd9;
+    background-color: #fff0ee;
+    border-color: #e74c3c;
+    color: #a93226;
+}
+
+/* 【index.html / mypage.html 共通】投稿日・更新日の表示 */
+.post-date {
+    margin: 1px 0 0 0;
+    font-size: 0.80rem;
+    color: #0369a1;
+    font-weight: 500;
+    transition: color 0.22s ease;
+}
+
+.post-card:hover .post-date {
+    color: #b45309;
 }
 
 
-/* ============================================================
-   ページ送り
-   ============================================================ */
+/* 【index.html】検索・絞り込みで該当記事がないときの空メッセージ */
+.index-empty-message {
+    text-align: center;
+    color: #aaa;
+    margin-top: 60px;
+}
+
+
+/* 【index.html】ページ番号によるページ送り。
+   Jinja 側がページ数 2 以上のときだけ <nav> を出力するため常に flex 表示。
+   ボタンはページ番号（現在は .active）/ 前へ次へ（.page-btn-arrow）/
+   先頭末尾での無効表示（.page-btn-disabled）の3種類。 */
+
+/* ページ送りナビ全体 */
 .index-pagination {
     display: flex;
-    justify-content: center;
     align-items: center;
-    gap: var(--s2);
-    margin: var(--s6) 0 0;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px 0 40px;
     flex-wrap: wrap;
 }
 
+/* ページ番号・前へ／次へ の共通ボタンデザイン
+   （リンク <a> と、現在ページ・無効状態の <span> で共用する） */
 .page-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 40px;
     height: 40px;
-    padding: 0 var(--s3);
-    border-radius: var(--r-sm);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    color: var(--sub);
+    padding: 0 12px;
+    border-radius: 20px;
     font-size: 14px;
     font-weight: 600;
+    font-family: inherit;
+    color: #0369a1;
+    background-color: #ffffff;
+    border: 1px solid #7dd3fa;
+    cursor: pointer;
     text-decoration: none;
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
+    transition: background-color 0.2s ease, border-color 0.2s ease,
+                color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
 }
 
 .page-btn:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
-    color: var(--accent-strong);
+    background-color: #dbeafe;
+    border-color: #38bdf8;
+    color: #0c1f35;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.16);
+    transform: translateY(-1px);
     text-decoration: none;
 }
 
 .page-btn:active {
-    background: var(--accent-soft);
+    transform: translateY(0);
+    box-shadow: none;
+    background-color: #bae6fd;
 }
 
-/* 現在のページ：塗りで1か所だけ強調する */
-.page-btn.active,
-.page-btn.active:hover {
-    background: var(--accent);
-    border-color: var(--accent);
-    color: var(--on-accent);
+/* 現在表示中のページ番号（塗りつぶし強調、<span> で出力） */
+.page-btn.active {
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
     cursor: default;
 }
 
+/* 現在ページはリンクではないのでホバーで浮かせない */
+.page-btn.active:hover {
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #ffffff;
+    transform: none;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+}
+
+/* 「‹」「›」前へ／次へ ボタン */
 .page-btn-arrow {
     font-size: 16px;
-    padding: 0;
+    font-weight: 700;
 }
 
+/* 先頭・末尾ページで無効化された前へ／次へ（<span> で出力）
+   ------------------------------------------------------------
+   <a> と違い <span> は :disabled を持てないため、専用クラスで
+   見た目を無効化する。pointer-events: none によりホバー効果も
+   無効になる。 */
 .page-btn-disabled {
-    color: var(--line-strong);
-    background: var(--surface);
-    border-color: var(--line);
-    cursor: default;
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
     pointer-events: none;
 }
 
+/* ページ番号の省略記号（…） */
 .page-ellipsis {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 24px;
     height: 40px;
-    color: var(--muted);
+    color: #7dd3fa;
     font-size: 14px;
+    font-weight: 700;
+    user-select: none;
 }
 
 
-/* ============================================================
-   レスポンシブ（スマホ）
-   ------------------------------------------------------------
-   1カラムに畳み、サムネイルを上に置く。
-   ============================================================ */
-@media (max-width: 767px) {
+/* ==========================================================================
+   【index.html / mypage.html 共通】レスポンシブ（スマホ）
+   ==========================================================================
+   スマホは記事カードを縦積み（上:サムネイル / 下:本文）にする（.post-card を
+   flex-direction: column、.post-thumbnail を width 100% の上段枠、.post-content を
+   下段）。カードが縦に伸びすぎないよう、サムネイル高さを抑え、タイトルを 2 行に
+   クランプし、余白を詰めて影を強める。いずれもこの @media 内だけの変更で
+   PC 表示・ダークモードには影響しない。画像の収め方（contain）は thumbnail_fit.css が担当。
+   ========================================================================== */
 
+@media (max-width: 600px) {
+    .page-wrapper {
+        padding: 16px 14px 48px;
+    }
+
+    /* 見出しのスマホ向け文字サイズ（PC は上部で 1.5rem。font-size 以外は上の指定を継承）。 */
+    .posts-section-title,
+    .hero-section-title {
+        font-size: 1.4rem !important;
+    }
+
+    /* 【レイアウト】縦積み（上:サムネイル / 下:本文）にする。
+       flex-direction: column で子要素（サムネイル→本文）を上下に並べ、
+       align-items: stretch で両方ともカード幅いっぱいに広げる。
+
+       【改良 3】内側の余白を広げ（padding 14px）、影を一段強める。
+       淡い水色の背景の上で白いカードがはっきり浮き、記事カードと
+       背景との境目が分かりやすくなる（枠線・左アクセント線は従来どおり）。 */
     .post-card {
-        grid-template-columns: minmax(0, 1fr);
-        gap: var(--s3);
-        padding: var(--s3);
-        border-radius: var(--r-md);
-        margin-bottom: var(--s3);
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 13px;
+        margin-top: 0;
+        margin-bottom: 15px;
+        border-radius: 0 10px 10px 0;
+        box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
     }
 
+    /* サムネイルはカード上段の帯にする。画像は position: absolute で高さ計算から
+       外れているため枠側に height（200px）を明示する。横幅は 90% に狭めて
+       align-self: center で中央寄せし、下の本文とのバランスを取る。
+       画像の収め方（contain）は thumbnail_fit.css が担当。 */
     .post-thumbnail {
-        aspect-ratio: 16 / 10;
-        border-radius: var(--r-sm);
+        flex: 0 0 auto;
+        width: 97%;             
+        align-self: center;      
+        height: 205px;
+        min-height: 0;
     }
 
+    /* 【レイアウト】本文はカード下段で幅いっぱいに広がる。
+       min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
+       きちんと折り返されるようにするための保険。 */
+    .post-content {
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .post-header-meta {
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+
+    /* タイトルはスマホ向けに少し小さめにし、2 行で省略（…）する。
+       【改良 2】クランプを 2 行に抑えることで本文側の高さを詰め、
+       縦積みでもカード 1 枚が高くなりすぎないようにする（＝スクロール減）。
+       縦積みでは本文がカード幅いっぱいに使えるため、2 行でも十分な文字数が入る。 */
     .post-title {
-        font-size: 17px;
+        font-size: 1.15rem;
+        line-height: 1.45;
+        margin: 4px 0 8px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
     }
 
     .post-date {
-        font-size: 12px;
-        flex-wrap: wrap;
+        order: 0;
+        font-size: 0.75rem;
+        margin-top: 3px;
+        margin-bottom: 3px;
     }
 
-    .posts-section-title,
-    .hero-section-title {
-        margin: var(--s5) 0 var(--s3);
+    /* 編集・削除ボタンは右側本文内に配置。横並びのレイアウトに合わせて
+       中央寄せ（従来）から左寄せに変更し、狭い右カラムでも収まりよくする。 */
+    .post-actions {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 10px;
+        margin-top: 7px;
+        margin-bottom: 3px;
+        width: 100%;
+        order: 1;
+    }
+
+    .btn-edit,
+    .btn-delete {
+        padding: 4px 17px;
+        font-size: 13px;
+        min-height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .post-title a::after {
+        inset: 0;
+        z-index: 1;
     }
 
     .index-pagination {
         gap: 6px;
-        margin-top: var(--s5);
+        margin: 8px 0 32px;
     }
 
     .page-btn {
-        min-width: 38px;
-        height: 38px;
-        font-size: 13.5px;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        font-size: 13px;
     }
 
     .page-ellipsis {
-        height: 38px;
+        height: 36px;
+        min-width: 20px;
     }
 }

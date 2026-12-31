@@ -1,14 +1,16 @@
-{# templates/hero.html — 自己紹介セクション（各ページ下部に表示） #}
+{# templates/hero.html #}
 
-<h3 class="hero-section-title"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg> 自己紹介</h3>
+<h3 class="hero-section-title">MITO Blogについて</h3>
 
 <section class="hero-section">
 
+    {# アバター ＋ 自己紹介テキスト（横並び行） #}
     <div class="hero-main">
         <div class="hero-avatar">
-            {# width/height を明示して読み込み時のレイアウトシフトを防ぐ #}
+            {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
+               CSS 上の表示サイズ（80x80）に合わせた値を指定する。 #}
             <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-                 alt="管理者アバター" width="48" height="48">
+                 alt="管理者アバター" width="80" height="80">
         </div>
         <div class="hero-body">
             <h2 class="hero-name">
@@ -18,9 +20,18 @@
                 MITO Blogでは、日々の出来事や趣味・技術メモなどを気ままに発信しています。
             </p>
             <div class="hero-links">
-                <a href="{{ url_for('blog.about') }}" class="hero-link-btn"><svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg> 自己紹介を読む</a>
+                <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
             </div>
         </div>
     </div>
+
+    {# サイト統計。stats は「絞り込みなしトップの 1 ページ目」でのみビューが取得するため、
+       stats が None のページでは描画せず自己紹介テキストのみを表示する（本体は stats.html）。 #}
+    {% if stats %}
+        <div class="hero-stats">
+            <p class="hero-stats-title">📊 MITO Blog統計情報</p>
+            {% include 'stats.html' %}
+        </div>
+    {% endif %}
 
 </section>

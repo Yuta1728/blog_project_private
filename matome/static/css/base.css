@@ -1,239 +1,107 @@
 /* ============================================================
-   base.css — 全ページ共通の土台（デザイントークン／ヘッダー／ドロワー）
-   ============================================================
-   テーマ「透き通る水」
-   ・目にやさしい淡く澄んだ色合い
-   ・浮き出る影（box-shadow）をやめ、「面（surface）＋ 細線（1px）」で構造を作る
-   ・色は意味にだけ使う（水色＝操作・リンク / 茶＝非公開 / 緑＝公開 / 赤＝削除）
-   ・要素幅・余白・角丸・日付書式を全ページで統一する
-
-   ここで定義した CSS 変数（--xxx）を各ページの CSS が参照する。
-   配色を変えたいときは、原則このファイルの :root だけを編集すれば全体に反映される。
-   ダークモードは dark-mode.css が同じ変数名を上書きする仕組み。
+   base.css — base.html（全ページ共通）の土台スタイル
+   リセット／背景／見出し／リンク／フラッシュ、固定ヘッダー
+   （ロゴ・PCナビ・テーマ切替・ハンバーガー）、スマホ用ドロワー、
+   スクロール連動のヘッダー表示／非表示を扱う。
    ============================================================ */
 
-
-/* ============================================================
-   [0] デザイントークン
-   ============================================================ */
-:root {
-    /* ---- 面と線 ------------------------------------------------
-       --bg          ページ背景（水の色。白いカードとの差がはっきり出る明度）
-       --surface     カード・ヘッダーなどの面（基本は白）
-       --surface-soft 入力欄・目次パネルなど一段沈んだ面
-       --line        区切り線（カードの枠線もこの1本だけ）
-       --line-strong フォーカス時などの少し強い線 */
-    --bg:            #e3f2f6;
-    --surface:       #ffffff;
-    --surface-soft:  #f4fafb;
-    --surface-sunk:  #edf5f7;
-    --line:          #e4edf0;
-    --line-strong:   #cfe0e6;
-
-    /* ---- 文字 --------------------------------------------------
-       --ink   本文・見出しの基本色   --sub  補助テキスト   --muted さらに控えめ */
-    --ink:           #223b43;
-    --sub:           #55707a;
-    --muted:         #7e949c;
-
-    /* ---- アクセント（＝操作・リンクの意味を持つ色） ------------- */
-    --accent:        #3f98ad;
-    --accent-strong: #2f7d90;   /* ホバー・押下 */
-    --accent-soft:   #dcf0f4;   /* 淡いホバー背景・選択中の行 */
-    --accent-sheer:  #edf7f9;   /* さらに淡い面 */
-    --on-accent:     #ffffff;
-
-    /* ---- 意味色（装飾では使わない） ----------------------------- */
-    --private:       #9b7b53;   /* 非公開バッジ */
-    --private-soft:  #f6efe4;
-    --private-line:  #e7d8c1;
-    --published:     #4c8a63;   /* 全体公開バッジ */
-    --published-soft:#e6f3ec;
-    --published-line:#c7e3d2;
-    --danger:        #b4524a;   /* 削除 */
-    --danger-soft:   #fbedeb;
-    --danger-line:   #eed6d2;
-
-    /* ---- 角丸 --------------------------------------------------- */
-    --r-xs:  6px;
-    --r-sm:  8px;
-    --r-md:  12px;
-    --r-lg:  16px;
-    --r-pill: 999px;
-
-    /* ---- 余白スケール（4の倍数で統一） --------------------------- */
-    --s1: 4px;
-    --s2: 8px;
-    --s3: 12px;
-    --s4: 16px;
-    --s5: 24px;
-    --s6: 32px;
-    --s7: 48px;
-
-    /* ---- ページ幅（全ページ共通） -------------------------------
-       「要素・ページ幅を統一」のための基準値。各ページはこの値を使う。 */
-    --page-max:  1080px;
-    --page-wide: 1240px;   /* detail の2カラム時だけ使う外枠 */
-    --page-pad:  24px;
-
-    /* ---- ヘッダー高さ（本文の padding-top と sticky 計算に使う） --- */
-    --header-h: 85px;
-
-    /* ---- タイポグラフィ ------------------------------------------ */
-    --font-ui: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP",
-               -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
-                 "Liberation Mono", monospace;
-
-    /* ---- 動き ---------------------------------------------------- */
-    --t-fast: 0.15s ease;
-    --t-base: 0.2s ease;
-}
-
-
-/* ============================================================
-   [1] リセット
-   ============================================================ */
+/* 【共通】グローバルリセット */
 *, *::before, *::after {
     box-sizing: border-box;
 }
 
+
+/* 【共通レイアウト】ページ背景（html要素） */
 html {
-    background-color: var(--bg);
-}
-
-body {
-    font-family: var(--font-ui);
-    color: var(--ink);
-    background-color: var(--bg);
-    line-height: 1.8;
-    font-weight: 500;
-    font-size: 15px;
-    margin: 0;
-    padding: 0;
-    padding-top: var(--header-h);
-    min-height: 100vh;
-    min-height: 100dvh;
-    -webkit-font-smoothing: antialiased;
-    transition: background-color var(--t-base), color var(--t-base);
-}
-
-/* 数字と日付は等幅（tabular）にして、縦に並んだときに桁が揃うようにする。
-   「日付・数値を1形式に統一」「要素と数値を正確に整列」のための土台。 */
-.u-num,
-.post-date,
-.related-date,
-.post-time,
-.stats-number,
-.genre-count,
-.page-btn,
-.profile-post-count strong {
-    font-variant-numeric: tabular-nums;
-    font-feature-settings: "tnum" 1;
-}
-
-
-/* ============================================================
-   [2] 共通の見出し・リンク
-   ============================================================ */
-h1, h2, h3, h4 {
-    color: var(--ink);
-    letter-spacing: 0.01em;
-}
-
-h2 {
-    font-size: 24px;
-    font-weight: 700;
-    margin: var(--s5) 0;
-    text-align: center;
-}
-
-/* リンクは「水色＝操作」の原則どおりアクセント色のみ。
-   下線はホバー時だけ出し、通常時は面と文字で静かに見せる。 */
-a {
-    color: var(--accent);
-    text-decoration: none;
-    transition: color var(--t-fast);
-}
-
-a:hover {
-    color: var(--accent-strong);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-/* キーボード操作時のフォーカスリング（全ページ共通） */
-:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: var(--r-xs);
+    background-color: #f0f9ff;
 }
 
 
 /* ------------------------------------------------------------
-   インラインアイコン（テンプレートが埋め込む <svg class="ic">）
+   【共通レイアウト】ページ背景（body要素）
    ------------------------------------------------------------
-   絵文字の代わりに線画アイコンを使う。色は currentColor なので、
-   置かれた場所の文字色にそのまま従う（＝アイコンに装飾色を持たせない）。
+   padding-top はヘッダーを position: fixed で固定しているぶん、
+   本文がヘッダーの下に潜り込まないよう高さ分（85px）を空けている。
+   transition はダークモード切り替え時に背景・文字色を
+   なめらかに変化させるためのもの。
    ------------------------------------------------------------ */
-.ic {
-    flex: 0 0 auto;
-    display: inline-block;
-    vertical-align: -0.16em;
-    width: 1em;
-    height: 1em;
+body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #2a4a5e;
+    background-color: #f0f9ff;
+    line-height: 1.7;
+    font-weight: 500;
+    margin: 0;
+    padding: 0;
+    padding-top: 85px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
 }
 
-/* 幅・高さ属性が指定されたアイコンはその値を優先する */
-.ic[width] {
-    width: auto;
-    height: auto;
+/* 【共通】見出し（h2）の汎用スタイル */
+h2 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 24px 0;
+    text-align: center;
+    color: #0c1f35;
+}
+
+/* 【共通】リンクの基本スタイル */
+a {
+    color: #0369a1;
+    text-decoration: none;
+}
+
+a:hover {
+    color: #0ea5e9;
+    text-decoration: underline;
 }
 
 
-/* ============================================================
-   [3] フラッシュメッセージ
-   ============================================================ */
+/* ------------------------------------------------------------
+   【共通】フラッシュメッセージ（ログイン成功／エラー通知など）
+   ------------------------------------------------------------
+   .danger を付けたものはエラー用に赤系配色へ切り替わる。
+   ------------------------------------------------------------ */
 .flash-messages {
     list-style: none;
     padding: 0;
-    max-width: var(--page-max);
-    margin: var(--s4) auto 0;
-    padding-inline: var(--page-pad);
+    max-width: 680px;
+    margin: 16px auto;
     text-align: center;
 }
 
 .flash-messages li {
     font-size: 14px;
-    color: var(--ink);
-    background-color: var(--surface);
-    border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
-    padding: 10px var(--s4);
-    margin-bottom: var(--s2);
-    border-radius: var(--r-sm);
-    text-align: left;
+    color: #033f5f;
+    background-color: #f4fbff;
+    border: 1px solid #7dd3fa;
+    padding: 10px 16px;
+    margin-bottom: 8px;
+    border-radius: 6px;
 }
 
-/* エラーだけは意味色（赤）に切り替える */
 .flash-messages li.danger {
-    color: var(--danger);
-    background-color: var(--danger-soft);
-    border-color: var(--danger-line);
-    border-left-color: var(--danger);
+    color: #922b21;
+    background-color: #fff0ee;
+    border: 1px solid #f5b7b1;
 }
 
 
 /* ============================================================
-   [4] 固定ヘッダー
-   ------------------------------------------------------------
-   白い面＋下端の細線1本だけ。以前の3px太線・影はやめ、
-   スクロールしても本文の邪魔にならない静かな帯にする。
-   下スクロール時は JS が .header-hidden を付けて画面外へ退避させる。
+   【共通ヘッダー】ヘッダー本体（画面上部に固定）
+   ============================================================
+   position: fixed で常に画面上部に表示する。
+   下スクロール時は JS が .header-hidden を付与し、
+   transform: translateY(-100%) で画面外へスライドアウトさせる。
    ============================================================ */
 .main-header {
-    background-color: var(--surface);
-    border-bottom: 1px solid var(--line);
+    background-color: #ffffff;
+    border-bottom: 3px solid #0ea5e9;
     width: 100%;
     position: fixed;
     top: 0;
@@ -244,10 +112,11 @@ a:hover {
     visibility: visible;
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
                 visibility 0s linear 0s,
-                background-color var(--t-base),
-                border-color var(--t-base);
+                background-color 0.25s ease,
+                border-color 0.25s ease;
 }
 
+/* 下スクロール時にヘッダーを画面外へスライドアウトさせる状態（JSが付与） */
 .main-header.header-hidden {
     transform: translateY(-100%);
     visibility: hidden;
@@ -255,76 +124,58 @@ a:hover {
                 visibility 0s linear 0.2s;
 }
 
+/* ヘッダー内側のレイアウト（ロゴを左、操作群を右に両端配置） */
 .header-container {
     display: flex;
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    max-width: var(--page-wide);
+    max-width: 1200px;
     margin: 0 auto;
-    padding: 0 var(--page-pad);
-    height: var(--header-h);
-    gap: var(--s5);
+    padding: 0 20px;
+    height: 85px;
+    gap: 24px;
 }
 
+/* ------------------------------------------------------------
+   【共通ヘッダー】ヘッダー右側の操作群
+   ------------------------------------------------------------
+   PCナビ・テーマ切り替えボタン・ハンバーガーを1つの塊にまとめ、
+   ロゴ（左）とこの操作群（右）を親の space-between で両端に配置する。
+   ------------------------------------------------------------ */
 .header-right {
     display: flex;
     align-items: center;
-    gap: var(--s3);
+    gap: 14px;
     flex: 0 0 auto;
 }
 
-
 /* ------------------------------------------------------------
-   ロゴ（アイコンタイル ＋ 「MITO Blog」）
+   【共通ヘッダー】ロゴ（「MIT Blog」）
    ------------------------------------------------------------
-   アイコンは画像を足さずに CSS だけで描く角丸タイル。
-   「Blog」部分だけをアクセント色にするため、テンプレート側の
-   <span class="header-logo-accent"> を使う（無い場合もそのまま動く）。 */
+   白背景の上でくっきり読めるよう、インク色（#0c1f35）で表示する。
+   ------------------------------------------------------------ */
 .header-logo {
     flex: 0 0 auto;
 }
 
 .header-logo a {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    color: var(--ink) !important;
+    color: #0c1f35 !important;
     text-decoration: none !important;
-    font-size: 26px;
+    font-size: 35px;
     font-weight: 700;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.04em;
     line-height: 1;
+    display: block;
 }
 
 .header-logo a:hover {
-    color: var(--ink) !important;
+    color: #0369a1 !important;
     text-decoration: none !important;
 }
 
-/* CSS だけで描くロゴタイル（水面に浮かぶ日の出のイメージ） */
-.header-logo a::before {
-    content: "";
-    flex: 0 0 auto;
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background:
-        radial-gradient(circle at 50% 62%, #ffffff 0 22%, transparent 23%),
-        linear-gradient(160deg, #5ab6d4 0%, #2f84c4 100%);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-}
-
-.header-logo-accent {
-    color: var(--accent);
-}
-
-
-/* ------------------------------------------------------------
-   PC ナビゲーション
-   ------------------------------------------------------------
-   文字リンクを基本にし、ホバーと「現在のページ」だけ淡い面で示す。
-   装飾のための色は置かない。 */
+/* 【共通ヘッダー】PC用ナビゲーション（新規投稿／Search／Home／About／Guide／マイページ／ログアウト）。
+   背景・枠線・丸みを持たない文字だけのリンクで、ホバー時に文字色のみ変化する。 */
 .header-nav {
     flex: 0 0 auto;
     display: flex;
@@ -338,7 +189,7 @@ a:hover {
     padding: 0;
     display: flex;
     align-items: center;
-    gap: var(--s1);
+    gap: 22px;
 }
 
 .header-nav ul li {
@@ -347,36 +198,35 @@ a:hover {
 }
 
 .header-nav ul li a {
-    color: var(--sub);
+    color: #0369a1;
     text-decoration: none;
     font-size: 15px;
     font-weight: 600;
-    padding: 9px 14px;
-    border-radius: var(--r-sm);
-    transition: color var(--t-fast), background-color var(--t-fast);
+    padding: 4px 2px;
+    background: none;
+    border: none;
+    border-radius: 0;
+    transition: color 0.18s ease;
     display: inline-block;
     white-space: nowrap;
 }
 
 .header-nav ul li a:hover {
-    color: var(--accent-strong);
-    background-color: var(--accent-sheer);
+    color: #0ea5e9;
     text-decoration: none;
 }
 
-/* 現在表示中のページ（テンプレートが aria-current="page" を付ける） */
-.header-nav ul li a[aria-current="page"] {
-    color: var(--accent-strong);
-    background-color: var(--accent-soft);
-}
-
+/* 英語表記のナビリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
 .header-nav ul li a.nav-link-en {
-    font-size: 15px;
+    font-size: 17px;
 }
 
 
 /* ------------------------------------------------------------
-   テーマ切り替えボタン（月／太陽）
+   【共通ヘッダー】ダークモード切り替えボタン（🌙 / ☀️）
+   ------------------------------------------------------------
+   PC・スマホ共通で常時表示する。クリックで data-theme を切り替え、
+   選択内容は localStorage に保存される（処理は base.html 側の JS）。
    ------------------------------------------------------------ */
 .theme-toggle-btn {
     display: inline-flex;
@@ -385,25 +235,25 @@ a:hover {
     width: 40px;
     height: 40px;
     padding: 0;
-    border-radius: var(--r-md);
-    border: 1px solid var(--line);
-    background-color: var(--surface);
-    color: var(--sub);
+    border-radius: 50%;
+    border: 1.5px solid #38bdf8;
+    background-color: #e0f2fe;
     cursor: pointer;
-    font-size: 16px;
+    font-size: 18px;
     line-height: 1;
     flex-shrink: 0;
-    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.13s ease;
 }
 
 .theme-toggle-btn:hover {
-    background-color: var(--accent-sheer);
-    border-color: var(--line-strong);
-    color: var(--accent-strong);
+    background-color: #bae6fd;
+    border-color: #0ea5e9;
+    transform: translateY(-1px);
 }
 
 .theme-toggle-btn:active {
-    background-color: var(--accent-soft);
+    transform: translateY(0);
+    background-color: #7dd3fa;
 }
 
 .theme-toggle-icon {
@@ -413,48 +263,45 @@ a:hover {
 
 
 /* ------------------------------------------------------------
-   ハンバーガーボタン（スマホのみ表示）
+   【共通ヘッダー】ハンバーガーボタン（スマホでドロワーを開くボタン）
+   ------------------------------------------------------------
+   PCでは非表示（display: none）。スマホのメディアクエリで表示に切り替える。
    ------------------------------------------------------------ */
 .hamburger-btn {
     display: none;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-md);
-    width: 40px;
-    height: 40px;
-    padding: 0;
+    background: none;
+    border: 1.5px solid #bae6fd;
+    border-radius: 8px;
+    padding: 10px 12px;
     cursor: pointer;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
     gap: 5px;
     flex-shrink: 0;
-    transition: background-color var(--t-fast), border-color var(--t-fast);
-}
-
-.hamburger-btn:hover {
-    background: var(--accent-sheer);
-    border-color: var(--line-strong);
 }
 
 .hamburger-btn span {
     display: block;
-    width: 18px;
-    height: 1.5px;
-    background-color: var(--ink);
+    width: 20px;
+    height: 2px;
+    background-color: #0369a1;
     border-radius: 2px;
-    transition: all var(--t-base);
+    transition: all 0.25s ease;
 }
 
 
 /* ============================================================
-   [5] スマホ用ドロワー
+   【共通ヘッダー】スマホ用ドロワーメニュー（ハンバーガーで開閉）
+   ============================================================
+   .open クラスの付け外し（base.html の JS）で開閉する。
+   背景を覆うオーバーレイと、右からスライドインする本体で構成する。
    ============================================================ */
+
+/* 背景を暗く覆うオーバーレイ */
 .mobile-nav-overlay {
     display: none;
     position: fixed;
     inset: 0;
-    background: rgba(34, 59, 67, 0.38);
+    background: rgba(12, 31, 53, 0.45);
     z-index: 999;
 }
 
@@ -462,14 +309,15 @@ a:hover {
     display: block;
 }
 
+/* 右からスライドインするドロワー本体 */
 .mobile-nav-drawer {
     position: fixed;
     top: 0;
-    right: -300px;
-    width: 280px;
+    right: -290px;
+    width: 270px;
     height: 100dvh;
-    background: var(--surface);
-    border-left: 1px solid var(--line);
+    background: #ffffff;
+    box-shadow: -4px 0 20px rgba(14, 165, 233, 0.15);
     z-index: 1000;
     transition: right 0.28s cubic-bezier(0.4, 0, 0.2, 1);
     padding: 0;
@@ -481,176 +329,153 @@ a:hover {
     right: 0;
 }
 
+/* ドロワー上部（ロゴ＋閉じるボタン） */
 .mobile-nav-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: var(--s4) var(--s4) var(--s4) var(--s5);
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
+    padding: 20px;
+    border-bottom: 3px solid #0ea5e9;
+    background: #ffffff;
 }
 
 .mobile-nav-header-logo {
-    font-size: 19px;
+    font-size: 22px;
     font-weight: 700;
-    letter-spacing: -0.02em;
-    color: var(--ink);
+    letter-spacing: -0.04em;
+    color: #0c1f35;
 }
 
 .mobile-nav-close {
     background: none;
     border: none;
-    font-size: 18px;
+    font-size: 24px;
     cursor: pointer;
-    color: var(--sub);
+    color: #5a8ba8;
     padding: 4px;
     line-height: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: var(--r-sm);
-    transition: background var(--t-fast);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    transition: background 0.15s;
 }
 
 .mobile-nav-close:hover,
 .mobile-nav-close:active {
-    background: var(--accent-sheer);
+    background: #e0f2fe;
 }
 
+/* ドロワー内のメニュー項目（アイコンなしの文字だけのリンクボタン） */
 .mobile-nav-drawer ul {
     list-style: none;
-    margin: var(--s3) 0 0;
-    padding: 0 var(--s3);
+    margin: 12px 0 0;
+    padding: 0 12px;
 }
 
 .mobile-nav-drawer ul li {
-    border-radius: var(--r-sm);
-    margin-bottom: 2px;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 6px;
 }
 
-/* ドロワー項目は「行」として扱い、ホバー／タップで行全体をハイライトする */
 .mobile-nav-drawer ul li a {
     display: block;
-    padding: 13px var(--s4);
-    color: var(--ink);
+    padding: 14px 16px;
+    color: #0369a1;
     text-decoration: none;
-    font-size: 15px;
-    font-weight: 600;
-    transition: background var(--t-fast), color var(--t-fast);
-    border-radius: var(--r-sm);
+    font-size: 16px;
+    font-weight: 500;
+    transition: background 0.15s;
+    border-radius: 8px;
     min-height: 48px;
+    border-left: 3px solid transparent;
 }
 
 .mobile-nav-drawer ul li a:hover,
 .mobile-nav-drawer ul li a:active {
-    background: var(--accent-sheer);
-    color: var(--accent-strong);
+    background: #e0f2fe;
+    border-left-color: #0ea5e9;
 }
 
-.mobile-nav-drawer ul li a[aria-current="page"] {
-    background: var(--accent-soft);
-    color: var(--accent-strong);
-}
-
+/* 英語表記のドロワーリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
 .mobile-nav-drawer ul li a.nav-link-en {
-    font-size: 15px;
+    font-size: 18px;
 }
 
-/* 「新規投稿」だけは主要操作なので塗りボタンにする */
+/* 「新規投稿」リンクだけ塗りつぶしで強調表示する。
+   ------------------------------------------------------------
+   以前は :first-child（ドロワー先頭の項目）を強調していたが、未ログイン時は
+   先頭が Search になるため、Search に水色の塗りマスが付いてしまっていた。
+   強調したいのは「新規投稿」だけなので、専用クラス .nav-link-primary
+   （base.html のドロワー内リンクに付与）で指定する。これにより Search / Home /
+   About は背景なしの素のテキストリンクで統一される。 */
 .mobile-nav-drawer ul li a.nav-link-primary {
-    background-color: var(--accent);
-    color: var(--on-accent);
-    margin-bottom: var(--s3);
+    background-color: #0ea5e9;
+    color: #fff;
+    margin-bottom: 12px;
     text-align: center;
+    border-left-color: transparent;
     font-weight: 700;
 }
 
 .mobile-nav-drawer ul li a.nav-link-primary:hover,
 .mobile-nav-drawer ul li a.nav-link-primary:active {
-    background-color: var(--accent-strong);
-    color: var(--on-accent);
+    background-color: #0369a1;
 }
 
-
-/* ============================================================
-   [6] 共通ユーティリティ
-   ============================================================ */
+/* 【共通】floatクリア用ユーティリティ */
 .clear { clear: both; }
 
-/* ページ共通の外枠。index / mypage / genre などが使う */
-.page-shell {
-    width: 100%;
-    max-width: var(--page-max);
-    margin: 0 auto;
-    padding: var(--s6) var(--page-pad) var(--s7);
-}
 
-/* セクション見出し（アイコン＋ラベルの小見出し）の共通形。
-   ラベルと重複する説明文は置かず、見出し1行で役割を示す。 */
-.section-label {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--sub);
-    margin: 0 0 var(--s3);
-    letter-spacing: 0.02em;
-}
+/* ==========================================================================
+   【共通ヘッダー】レスポンシブ（スマホ）
+   ========================================================================== */
 
-
-/* ============================================================
-   [7] レスポンシブ（スマホ）
-   ============================================================ */
 @media (max-width: 767px) {
 
-    :root {
-        --header-h: 63px;
-        --page-pad: 16px;
-    }
-
-    /* スマホの WebKit では antialiased だと文字が細く見えるため戻す */
+    /* スマホで文字が細く見える問題への対応。
+       WebKit 系の antialiased は線を細く描くため、スマホでは font-smoothing を
+       auto に戻す。html, body に指定するとページ内すべての文字に継承で効く。 */
     html,
     body {
         -webkit-font-smoothing: auto;
         -moz-osx-font-smoothing: auto;
     }
 
-    body {
-        font-size: 14.5px;
+    .header-container {
+        padding: 0 15px;
+        height: 63px;
+        gap: 12px;
     }
 
-    .header-container {
-        padding: 0 var(--page-pad);
-        gap: var(--s3);
+    /* スマホではヘッダー高さが 63px になるため、
+       本文の押し下げ量（padding-top）もそれに合わせて上書きする。 */
+    body {
+        padding-top: 63px;
     }
 
     .header-logo a {
-        font-size: 21px;
-        gap: 8px;
+        font-size: 26px;
     }
 
-    .header-logo a::before {
-        width: 29px;
-        height: 29px;
-        border-radius: 9px;
-    }
-
+    /* スマホでは PC ナビを隠し、ハンバーガー＋ドロワーに切り替える */
     .header-nav {
         display: none;
     }
 
+    /* ナビが消えるぶん、右側の操作群の間隔を詰める */
     .header-right {
-        gap: var(--s2);
+        gap: 10px;
     }
 
-    .theme-toggle-btn,
-    .hamburger-btn {
+    /* テーマ切り替えボタンはスマホでも常時表示（少しだけ小さく） */
+    .theme-toggle-btn {
         width: 38px;
         height: 38px;
-        font-size: 15px;
+        font-size: 17px;
     }
 
     .hamburger-btn {
@@ -658,7 +483,7 @@ a:hover {
     }
 
     .flash-messages {
-        margin-top: var(--s3);
+        margin: 12px 16px;
     }
 
     .flash-messages li {
@@ -666,11 +491,7 @@ a:hover {
     }
 
     h2 {
-        font-size: 19px;
-        margin: var(--s4) 0;
-    }
-
-    .page-shell {
-        padding: var(--s5) var(--page-pad) var(--s6);
+        font-size: 20px;
+        margin: 16px 0;
     }
 }
