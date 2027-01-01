@@ -45,6 +45,25 @@
                 このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
                 開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
             </p>
+
+            {# ---------- 「詳細はこちら」リンクボタン ----------
+               本ブログアプリの開発経緯・開発記録をまとめた紹介記事
+               （constants.ABOUT_POST_ID の記事詳細 = templates/detail.html）へ遷移する。
+               ヘッダー（PC）・ドロワー（スマホ）・フッターの「Blog」ボタンと同じ遷移先で、
+               リンク先 ID の正本は constants.py（app.py が Jinja グローバルとして渡す）。
+
+               ・段落のすぐ下に置きたいので <p> の外、.info-section の中に配置する
+                 （.info-section p は margin: 0 のため、余白は .info-section-actions 側で付ける）。
+               ・見た目は top_sections.css の .info-detail-btn（塗りつぶしの丸ボタン）。
+                 ページ下部の「← トップに戻る」（.info-back-btn＝枠線のみ）とは
+                 役割が違うため、あえて塗りつぶしで主導線だと分かるようにしている。
+               ・記事が非公開／削除されている場合、遷移先は 404 ページになる
+                 （views/blog.py detail() の ABOUT_POST_ID 分岐）。 #}
+            <div class="info-section-actions">
+                <a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="info-detail-btn">
+                    詳細はこちら<span class="info-detail-btn-arrow" aria-hidden="true">→</span>
+                </a>
+            </div>
         </section>
     </div>
 

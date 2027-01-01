@@ -13,18 +13,22 @@
 #   ・統計（stats）は hero（更新状況）セクションとして一覧のどのページでも表示する
 #     ため毎回渡す。統計 3 クエリは _get_site_stats() 内で一定時間キャッシュする。
 #   ・SQL で「常に真」を表すときは Python の True ではなく sqlalchemy.true() を使う。
+#   ・閲覧できない記事への detail() アクセスは原則「トップへリダイレクト＋
+#     フラッシュメッセージ」だが、ナビゲーションの固定リンク（Blog ボタン）が
+#     指す constants.ABOUT_POST_ID の記事だけは 404（templates/404.html）を返す。
 # ======================================================================
 
 import time                                 # 統計キャッシュの有効期限判定に使用
 
 from flask import (Blueprint, render_template, request, redirect, flash,
-                   current_app, url_for, Response)
+                   current_app, url_for, Response, abort)
 from flask_login import current_user
 from sqlalchemy import func, true          # true(): SQL 式としての「常に真」
 from xml.sax.saxutils import escape as xml_escape  # sitemap.xml の URL を XML エスケープ
 from extensions import db
 from models import Post, Hashtag, User
-from constants import DEFAULT_GENRES, GENRE_GROUPS  # GENRE_GROUPS: ジャンル一覧のグループ描画に使用
+from constants import (DEFAULT_GENRES, GENRE_GROUPS,  # GENRE_GROUPS: ジャンル一覧のグループ描画に使用
+                       ABOUT_POST_ID)               # ABOUT_POST_ID: 「Blog」リンク先の紹介記事 ID
 from rendering import render_post_body, RENDER_VERSION  # 本文変換とそのバージョン
 from services.hashtags import sort_hashtags_by_kana  # ジャンル内タグ一覧のあいうえお順並び替え
 import config
@@ -351,6 +355,14 @@ def detail(id):
     非公開記事は投稿者のみ閲覧可。body_html が NULL、または render_version が
     現在の RENDER_VERSION と不一致のときはその場で生成し直し、ベストエフォートで
     保存（遅延バックフィル）してから表示する。
+
+    閲覧できない（存在しない・非公開で投稿者以外）ときの挙動は記事によって違う:
+      ・通常の記事            … トップへリダイレクト＋フラッシュメッセージ
+      ・constants.ABOUT_POST_ID の記事 … 404（templates/404.html）
+    後者はヘッダー・ドロワー・フッターの「Blog」ボタンと about.html の
+    「詳細はこちら」が常に指している固定リンクであり、非公開化や削除のあとに
+    踏まれたときは「サイト内に存在しないページ」として扱うほうが自然なため
+    （毎回トップに飛ばされるより、404 ページのほうが利用者に状況が伝わる）。
     """
     # 記事取得。detail.html は post.user.nickname を参照するため joinedload(Post.user) で
     # 同一クエリ（LEFT JOIN）にまとめ、タグも selectinload で先読みして N+1 を避ける。
@@ -364,15 +376,36 @@ def detail(id):
         .first()
     )
 
-    if not post:
-        flash("指定された記事が見つかりません。")
-        return redirect('/')
+    # ------------------------------------------------------------------
+    # 閲覧可否の判定
+    # ------------------------------------------------------------------
+    # 閲覧できるのは「公開記事」か「非公開でも自分が書いた記事」のどちらか。
+    # 判定を1つの変数にまとめることで、この下の分岐（通常記事＝リダイレクト /
+    # Blog 紹介記事＝404）を記事の有無と非公開で共通化している。
+    is_viewable = bool(post) and (
+        post.is_published
+        or (current_user.is_authenticated and post.user_id == current_user.id)
+    )
 
-    # 非公開記事のアクセス制御
-    if not post.is_published:
-        if not current_user.is_authenticated or post.user_id != current_user.id:
+    if not is_viewable:
+        # 「Blog」リンクボタンが指す紹介記事（constants.ABOUT_POST_ID）は、
+        # 非公開に設定された／記事ごと削除された場合に 404 を表示する。
+        # ヘッダー・ドロワー・フッター・about.html から常時リンクされている
+        # 固定 URL なので、トップへのリダイレクトではなく「存在しないページ」
+        # として扱う（abort(404) → app.py の errorhandler → templates/404.html）。
+        if id == ABOUT_POST_ID:
+            current_app.logger.info(
+                'Blog 紹介記事が閲覧不可のため 404 を返しました '
+                '(post_id=%s, exists=%s)', id, bool(post)
+            )
+            abort(404)
+
+        # 通常の記事は従来どおりトップへ戻す（理由をフラッシュで伝える）。
+        if not post:
+            flash("指定された記事が見つかりません。")
+        else:
             flash("この記事は非公開に設定されているため閲覧できません。")
-            return redirect('/')
+        return redirect('/')
 
     # キャッシュが使えるのは body_html が保存済み かつ render_version が現行値と一致する場合。
     # RENDER_VERSION を上げた後や、仕組み導入前の記事（render_version が NULL）は再生成する。

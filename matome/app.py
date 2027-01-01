@@ -5,8 +5,9 @@
 # extensions.py と組み合わせて循環インポートを避け、テスト時に設定を
 # 変えた別アプリも作りやすくする。
 #
-# 主な構成: ログ設定 / static_url（キャッシュバスティング）/ 管理コマンド
-#   （rerender-posts・clean-orphan-images）/ create_app() 本体。
+# 主な構成: ログ設定 / static_url（キャッシュバスティング）/ テンプレート
+#   グローバル（ABOUT_POST_ID）/ 管理コマンド（rerender-posts・
+#   clean-orphan-images）/ create_app() 本体。
 # ======================================================================
 
 import os
@@ -23,6 +24,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix  # リバースプロキシ�
 from extensions import db, login_manager, migrate
 from models import User, Post
 from rendering import render_post_body, RENDER_VERSION
+from constants import ABOUT_POST_ID   # テンプレートへ渡す「Blog」リンク先の記事 ID
 import config
 
 # Blueprint: 機能ごとにルートをまとめたモジュール（views/ 配下で定義）
@@ -106,6 +108,27 @@ def _register_static_url_helper(app: Flask) -> None:
             # 稀な I/O エラーでもテンプレート描画を止めない
             version = 0
         return url_for('static', filename=filename, v=version)
+
+
+def _register_template_globals(app: Flask) -> None:
+    """全テンプレートから import なしで参照できる定数を Jinja に登録する。
+
+    ここで登録した名前は base.html / _footer.html / about.html など、
+    どのテンプレートからでも `{{ ABOUT_POST_ID }}` のように参照できる。
+
+    ABOUT_POST_ID:
+        ヘッダー（PC）・ドロワー（スマホ）・フッターの「Blog」リンクと、
+        about.html「📝 このブログについて」欄の「詳細はこちら」ボタンが指す
+        紹介記事の投稿 ID。正本は constants.py にあり、リンク先を変えたい
+        ときはそちらの数字だけを書き換える。
+
+        テンプレート側では
+            <a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}">Blog</a>
+        のように使う。context_processor（リクエストごとに辞書を作る仕組み）
+        ではなく jinja_env.globals を使うのは、値がリクエストに依存しない
+        ただの定数で、毎リクエストの辞書生成が不要なため。
+    """
+    app.jinja_env.globals['ABOUT_POST_ID'] = ABOUT_POST_ID
 
 
 def _register_cli_commands(app: Flask) -> None:
@@ -298,6 +321,10 @@ def create_app():
 
     # テンプレートが static_url('...') を呼べるようにする（未登録だと UndefinedError）
     _register_static_url_helper(app)
+
+    # テンプレート共通の定数（ABOUT_POST_ID）を Jinja グローバルに登録する。
+    # base.html / _footer.html / about.html の「Blog」リンクがこれを参照する。
+    _register_template_globals(app)
 
     # 拡張機能の初期化（extensions.py のインスタンスを app に紐付け）
     db.init_app(app)

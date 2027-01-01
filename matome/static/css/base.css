@@ -213,8 +213,11 @@ a:hover {
     text-decoration: none !important;
 }
 
-/* 【共通ヘッダー】PC用ナビゲーション（新規投稿／Search／Home／About／Guide／マイページ／ログアウト）。
-   背景・枠線・丸みを持たない文字だけのリンクで、ホバー時に文字色のみ変化する。 */
+/* 【共通ヘッダー】PC用ナビゲーション
+   （新規投稿／Search／Home／About／Blog／マイページ／ログアウト）。
+   背景・枠線・丸みを持たない文字だけのリンクで、ホバー時に文字色のみ変化する。
+   「Blog」は About の右隣に置く、ブログ紹介記事（constants.ABOUT_POST_ID の
+   記事詳細）への導線。未ログイン時は Search／Home／About／Blog の 4 項目。 */
 .header-nav {
     flex: 0 0 auto;
     display: flex;
@@ -255,9 +258,38 @@ a:hover {
     text-decoration: none;
 }
 
-/* 英語表記のナビリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
+/* 英語表記のナビリンク（Search / Home / About / Blog）。バランス調整で文字サイズだけ少し大きく。 */
 .header-nav ul li a.nav-link-en {
     font-size: 18px;
+}
+
+
+/* タブレット〜小型ノート（768〜1023px）でのナビ詰め。
+   ------------------------------------------------------------
+   ログイン中のナビは「新規投稿／Search／Home／About／Blog／マイページ／
+   ログアウト」の 7 項目になり、gap 22px のままだとロゴ＋ナビ＋テーマ切替
+   ボタンの合計幅が 768px 前後の画面に収まらず、ロゴやナビが潰れて見える。
+   項目の増減ではなく間隔と文字サイズだけを少し詰めて収める（スマホ幅
+   767px 以下ではそもそも .header-nav を display:none にしてドロワーへ
+   切り替えるため、この指定はその手前の帯域だけに効く）。
+   ------------------------------------------------------------ */
+@media (min-width: 768px) and (max-width: 1023px) {
+
+    .header-nav ul {
+        gap: 14px;
+    }
+
+    .header-nav ul li a {
+        font-size: 14px;
+    }
+
+    .header-nav ul li a.nav-link-en {
+        font-size: 16px;
+    }
+
+    .header-container {
+        gap: 14px;
+    }
 }
 
 
@@ -455,7 +487,7 @@ a:hover {
     border-left-color: #0ea5e9;
 }
 
-/* 英語表記のドロワーリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
+/* 英語表記のドロワーリンク（Search / Home / About / Blog）。バランス調整で文字サイズだけ少し大きく。 */
 .mobile-nav-drawer ul li a.nav-link-en {
     font-size: 18px;
 }

@@ -477,6 +477,36 @@ html[data-theme="dark"] .toggle-status-btn.published {
     color: #06131e;
 }
 
+
+/* about.html「このブログについて」の「詳細はこちら」ボタン（アクセント塗り）。
+   ライト側（top_sections.css の .info-detail-btn）は白文字＋セルリアン塗りだが、
+   暗色面の上では明るい水色の塗りに暗い文字を載せたほうがコントラストが取れる
+   （同じ方針の .page-btn.active / .toggle-status-btn.published に揃える）。
+   影もライト側の青い影のままだと暗い面に溶けるため、暗色用の影に差し替える。 */
+html[data-theme="dark"] .info-detail-btn {
+    background: var(--dk-accent);
+    border-color: var(--dk-accent);
+    color: #06131e;
+    box-shadow: 0 2px 10px rgba(2, 8, 16, 0.5);
+}
+
+html[data-theme="dark"] .info-detail-btn:hover {
+    background: var(--dk-link);
+    border-color: var(--dk-link);
+    color: #06131e;
+    box-shadow: 0 4px 14px rgba(2, 8, 16, 0.6);
+}
+
+html[data-theme="dark"] .info-detail-btn:active {
+    background: var(--dk-accent-strong);
+    border-color: var(--dk-accent-strong);
+    color: #06131e;
+}
+
+html[data-theme="dark"] .info-detail-btn:focus-visible {
+    outline-color: var(--dk-link);
+}
+
 /* 危険（削除）系ボタン */
 html[data-theme="dark"] .btn-delete,
 html[data-theme="dark"] .hashtag-filter-clear,

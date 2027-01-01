@@ -1,7 +1,9 @@
 /* ============================================================
    top_sections.css — 複数ページ共用の「セクション単位」パーツ
    index.html（hero・stats・記事一覧見出し・検索エリア）、
-   about.html / howto.html（静的情報ページ共通レイアウト）。
+   about.html / howto.html（静的情報ページ共通レイアウト）、
+   about.html のセクション内リンクボタン（.info-section-actions /
+   .info-detail-btn＝「詳細はこちら」）。
 
    【デザイン変更】hero セクションは自己紹介欄をやめ、サイト統計の
    表示専用（見出し「更新状況」）になった。これに伴いアバター・
@@ -287,6 +289,93 @@
     line-height: 1.8;
     margin: 0;
 }
+
+/* ============================================================
+   【about.html】セクション内のリンクボタン（「詳細はこちら」）
+   ============================================================
+   about.html「📝 このブログについて」欄の末尾に置く、紹介記事
+   （constants.ABOUT_POST_ID の記事詳細）への導線。
+   ヘッダー／ドロワー／フッターの「Blog」ボタンと遷移先は同じだが、
+   本文の流れの中で押してもらう主導線なので、枠線だけの
+   「← トップに戻る」（.info-back-btn）と区別して塗りつぶしにする。
+   ============================================================ */
+
+/* ボタンを載せるラッパー。.info-section p は margin: 0 なので、
+   段落との間隔はこちらの margin-top で作る。将来ボタンが 2 つ以上に
+   増えても並べられるよう flex + wrap にしてある。 */
+.info-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.info-detail-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 22px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #0ea5e9;
+    border: 1px solid #0ea5e9;
+    border-radius: 20px;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.28);
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+                box-shadow 0.18s ease, transform 0.13s ease;
+}
+
+.info-detail-btn:hover {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+    text-decoration: none;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.36);
+    transform: translateY(-1px);
+}
+
+.info-detail-btn:active {
+    background: #0369a1;
+    border-color: #0369a1;
+    transform: translateY(0);
+    box-shadow: 0 1px 4px rgba(14, 165, 233, 0.3);
+}
+
+/* キーボード操作（Tab）でも位置が分かるようにフォーカスリングを出す */
+.info-detail-btn:focus-visible {
+    outline: 3px solid #7dd3fa;
+    outline-offset: 2px;
+}
+
+/* 末尾の矢印（→）。ホバーで少し右へ動かし、遷移することを伝える。
+   装飾なので about.html 側で aria-hidden="true" を付け、読み上げ対象から外す。 */
+.info-detail-btn-arrow {
+    display: inline-block;
+    transition: transform 0.18s ease;
+}
+
+.info-detail-btn:hover .info-detail-btn-arrow {
+    transform: translateX(3px);
+}
+
+/* 「動きを減らす」設定の端末では、浮き上がり・矢印移動を無効にする */
+@media (prefers-reduced-motion: reduce) {
+    .info-detail-btn,
+    .info-detail-btn-arrow {
+        transition: none;
+    }
+
+    .info-detail-btn:hover {
+        transform: none;
+    }
+
+    .info-detail-btn:hover .info-detail-btn-arrow {
+        transform: none;
+    }
+}
+
 
 /* 「← トップに戻る」フッターボタン */
 .info-page-footer {

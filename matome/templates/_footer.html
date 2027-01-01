@@ -15,6 +15,10 @@
    このフッターと内容が重複していたため自己紹介欄ごと廃止した。現在この
    フッターのナビが About・免責事項への唯一の導線になっている。
 
+   ナビ項目は Home / Search / About / Blog / 免責事項 の 5 つ。
+   「Blog」はヘッダー（PC）・ドロワー（スマホ）と同じ紹介記事
+   （constants.ABOUT_POST_ID の記事詳細）への導線で、About の右隣に置く。
+
    【年の更新について】
      コピーライトの年は下の .site-footer-copyright の1か所だけに書いてある。
      年を変えたいときはそこだけ直せばよい。
@@ -50,6 +54,11 @@
                     <li><a href="{{ url_for('blog.index') }}">Home</a></li>
                     <li><a href="{{ url_for('blog.genre_list') }}">Search</a></li>
                     <li><a href="{{ url_for('blog.about') }}">About</a></li>
+                    {# 「Blog」… ヘッダー・ドロワーと同じく、当ブログの開発経緯・
+                       開発記録をまとめた紹介記事（constants.ABOUT_POST_ID）の
+                       詳細ページへ遷移する。リンク先 ID は constants.py が正本で、
+                       app.py が Jinja グローバルとして渡している。 #}
+                    <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}">Blog</a></li>
                     <li><a href="{{ url_for('blog.disclaimer') }}">免責事項</a></li>
                 </ul>
             </nav>

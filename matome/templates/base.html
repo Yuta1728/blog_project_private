@@ -81,6 +81,12 @@
                             <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                             <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            {# 「Blog」… 当ブログの開発経緯・開発記録をまとめた紹介記事
+                               （constants.ABOUT_POST_ID）の詳細ページへ遷移する。
+                               リンク先 ID は constants.py に集約し、app.py が Jinja の
+                               グローバル変数として渡しているため、ここでは import 不要。
+                               記事を差し替えるときは constants.ABOUT_POST_ID だけ直す。 #}
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
                             <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                             <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
                         {% else %}
@@ -88,6 +94,7 @@
                             <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                             <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -128,6 +135,9 @@
                 <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                 <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                {# 「Blog」… PC ヘッダと同じく紹介記事（constants.ABOUT_POST_ID）へ。
+                   スマホでは About のすぐ下に並べる。 #}
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
                 <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                 <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
             {% else %}
@@ -135,6 +145,7 @@
                 <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                 <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
             {% endif %}
         </ul>
     </div>

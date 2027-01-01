@@ -5324,88 +5324,6 @@ document.addEventListener('keydown', function (e) {
 {% endblock %}
 </file>
 
-<file path="templates/disclaimer.html">
-{% extends "base.html" %}
-
-{# ======================================================================
-   disclaimer.html — 免責事項ページ
-   ======================================================================
-   about.html と同じ .info-page-* 系レイアウト（top_sections.css）を使う
-   静的情報ページ。全ページ共通フッターの「免責事項」リンクから遷移する
-   （トップページ hero.html の「📄 免責事項」ボタンは、フッターと内容が
-   重複していた自己紹介欄ごと廃止した）。
-
-   ダークモードは dark-mode.css が .info-page-body / .info-page-title /
-   .info-section-title / .info-section p / .info-page-avatar / .info-back-btn
-   をすべてカバーしているため、このページ用の追記は不要。
-   ====================================================================== #}
-
-{% block title %}免責事項｜MITO Blog{% endblock %}
-
-{# 免責事項は検索結果に出す必要がないため noindex を付ける。
-   ただしリンクはたどってほしいので follow は残す。 #}
-{% block meta %}
-<meta name="description" content="MITO Blog の免責事項・著作権・リンクについてのご案内です。">
-<meta name="robots" content="noindex, follow">
-<meta property="og:type" content="article">
-<meta property="og:site_name" content="MITO Blog">
-<meta property="og:title" content="免責事項｜MITO Blog">
-<meta property="og:description" content="MITO Blog の免責事項・著作権・リンクについてのご案内です。">
-<meta property="og:url" content="{{ request.url }}">
-<meta name="twitter:card" content="summary">
-{% endblock %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。
-   about.html と同じ top_sections.css だけで完結する。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<div class="info-page-container">
-    <div class="info-page-header">
-        {# about.html のアバター枠（.info-page-avatar）をそのまま流用し、
-           中身はサイトロゴにする。タイトルが隣にあるため alt="" の装飾画像扱い。 #}
-        <img src="{{ static_url('favicon/favicon.svg') }}"
-             alt="" class="info-page-avatar" width="72" height="72" decoding="async">
-        <h1 class="info-page-title">免責事項</h1>
-    </div>
-
-    <div class="info-page-body">
-        <section class="info-section">
-            <h2 class="info-section-title">免責事項</h2>
-            <p>
-                当ブログからのリンクやバナーなどで移動したサイトで提供される情報、サービス等について一切の責任を負いません。<br>
-                また当ブログのコンテンツ・情報について、できる限り正確な情報を提供するように努めておりますが、正確性や安全性を保証するものではありません。情報が古くなっていることもございます。<br>
-                当サイトに掲載された内容によって生じた損害等の一切の責任を負いかねますのでご了承ください。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">著作権について</h2>
-            <p>
-                当ブログで掲載している文章や画像などにつきましては、無断転載することを禁止します。<br>
-                当ブログは著作権や肖像権の侵害を目的としたものではありません。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">リンクについて</h2>
-            <p>
-                当ブログは基本的にリンクフリーです。リンクを行う場合の許可や連絡は不要です。
-            </p>
-        </section>
-    </div>
-
-    <div class="info-page-footer">
-        <a href="{{ url_for('blog.index') }}" class="info-back-btn">← トップに戻る</a>
-    </div>
-</div>
-
-{% endblock %}
-</file>
-
 <file path="templates/update.html">
 {% extends "base.html" %}
 
@@ -6568,75 +6486,6 @@ if __name__ == '__main__':
     app.run(debug=debug_mode)
 </file>
 
-<file path="templates/_footer.html">
-{# ======================================================================
-   _footer.html — 全ページ共通フッター
-   ======================================================================
-   base.html の本文（{% block content %}）直後で {% include %} される
-   共通パーツ。全テンプレートが base.html を継承しているため、
-   このファイル1か所を直せば全ページのフッターに反映される。
-
-   構成:
-     ① ブランド行   … ロゴアイコン ＋ サイト名 ＋ ひとこと紹介 ＋ ナビ
-     ② コピーライト … © 2026 MITO Blog
-
-   免責事項の本文はフッターには書かず、独立ページ（disclaimer.html /
-   ルート: blog.disclaimer）へのリンクとしてナビに置く。
-   以前はトップページの hero.html（自己紹介欄）にも同じリンクボタンがあったが、
-   このフッターと内容が重複していたため自己紹介欄ごと廃止した。現在この
-   フッターのナビが About・免責事項への唯一の導線になっている。
-
-   【年の更新について】
-     コピーライトの年は下の .site-footer-copyright の1か所だけに書いてある。
-     年を変えたいときはそこだけ直せばよい。
-
-   【スタイル】static/css/footer.css（ライト／ダーク両方を内包）
-   ====================================================================== #}
-<footer class="site-footer">
-    <div class="site-footer-container">
-
-        {# ---------- ① ブランド行（ロゴ・紹介文・フッターナビ） ---------- #}
-        <div class="site-footer-top">
-            <div class="site-footer-brand-block">
-                {# ロゴはヘッダーと同じ favicon.svg を流用し、サイト名はすぐ隣の
-                   テキストで読めるため img は alt="" の装飾画像扱いにする。
-                   画面下部にあり初期表示では見えないことが多いので loading="lazy"。 #}
-                <div class="site-footer-brand">
-                    <img class="site-footer-logo-icon"
-                         src="{{ static_url('favicon/favicon.svg') }}"
-                         alt="" width="32" height="32"
-                         decoding="async" loading="lazy">
-                    <span class="site-footer-logo-text">MITO Blog</span>
-                </div>
-                <p class="site-footer-tagline">
-                    日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。
-                </p>
-            </div>
-
-            {# 免責事項は以前 .is-notice クラスでドット（・）のマーカーを付けていたが、
-               他のナビ項目と見た目を揃えるため、クラスごと廃止してただのリンクにした
-               （footer.css 側の .is-notice::before も削除済み）。 #}
-            <nav class="site-footer-nav" aria-label="フッターナビゲーション">
-                <ul>
-                    <li><a href="{{ url_for('blog.index') }}">Home</a></li>
-                    <li><a href="{{ url_for('blog.genre_list') }}">Search</a></li>
-                    <li><a href="{{ url_for('blog.about') }}">About</a></li>
-                    <li><a href="{{ url_for('blog.disclaimer') }}">免責事項</a></li>
-                </ul>
-            </nav>
-        </div>
-
-        {# ---------- ② コピーライト ---------- #}
-        <div class="site-footer-bottom">
-            <p class="site-footer-copyright">
-                <small>&copy; 2026 MITO Blog</small>
-            </p>
-        </div>
-
-    </div>
-</footer>
-</file>
-
 <file path="templates/_macros.html">
 {# ============================================================
    templates/_macros.html — 複数テンプレートで共通化したマクロ集
@@ -6783,6 +6632,89 @@ if __name__ == '__main__':
 
     <div class="info-page-footer">
         <a href="/" class="info-back-btn">← トップに戻る</a>
+    </div>
+</div>
+
+{% endblock %}
+</file>
+
+<file path="templates/disclaimer.html">
+{% extends "base.html" %}
+
+{# ======================================================================
+   disclaimer.html — 免責事項ページ
+   ======================================================================
+   about.html と同じ .info-page-* 系レイアウト（top_sections.css）を使う
+   静的情報ページ。全ページ共通フッターの「免責事項」リンクから遷移する
+   （トップページ hero.html の「📄 免責事項」ボタンは、フッターと内容が
+   重複していた自己紹介欄ごと廃止した）。
+
+   ダークモードは dark-mode.css が .info-page-body / .info-page-title /
+   .info-section-title / .info-section p / .info-page-avatar / .info-back-btn
+   をすべてカバーしているため、このページ用の追記は不要。
+   ====================================================================== #}
+
+{% block title %}免責事項｜MITO Blog{% endblock %}
+
+{# 免責事項は検索結果に出す必要がないため noindex を付ける。
+   ただしリンクはたどってほしいので follow は残す。 #}
+{% block meta %}
+<meta name="description" content="MITO Blog の免責事項・著作権・リンクについてのご案内です。">
+<meta name="robots" content="noindex, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MITO Blog">
+<meta property="og:title" content="免責事項｜MITO Blog">
+<meta property="og:description" content="MITO Blog の免責事項・著作権・リンクについてのご案内です。">
+<meta property="og:url" content="{{ request.url }}">
+<meta name="twitter:card" content="summary">
+{% endblock %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。
+   about.html と同じ top_sections.css だけで完結する。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="info-page-container">
+    <div class="info-page-header">
+        {# about.html のアバター枠（.info-page-avatar）をそのまま流用し、
+           中身はサイトロゴにする。タイトルが隣にあるため alt="" の装飾画像扱い。 #}
+        <img src="{{ static_url('favicon/favicon.svg') }}"
+             alt="" class="info-page-avatar" width="72" height="72" decoding="async">
+        <h1 class="info-page-title">免責事項</h1>
+    </div>
+
+    <div class="info-page-body">
+        <section class="info-section">
+            <h2 class="info-section-title">ご利用にあたって</h2>
+            <p>
+                当ブログから移動したサイトで提供される情報、サービス等について一切の責任を負いません。<br>
+                また、当ブログのコンテンツ・情報について、できる限り正確な情報を提供するように努めておりますが、正確性や安全性を保証するものではありません。情報が古くなっていることもございます。<br>
+                当サイトに掲載された内容によって生じた損害等の一切の責任を負いかねますのでご了承ください。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">著作権について</h2>
+            <p>
+                当ブログで掲載している文章や画像などの無断転載は禁止します。<br>
+                当ブログは著作権や肖像権の侵害を目的としたものではありません。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">リンクについて</h2>
+            <p>
+                当ブログは基本的にリンクフリーです。<br>
+                リンクを行う場合の許可や連絡は不要です。
+            </p>
+        </section>
+    </div>
+
+    <div class="info-page-footer">
+        <a href="{{ url_for('blog.index') }}" class="info-back-btn">← トップに戻る</a>
     </div>
 </div>
 
@@ -7034,6 +6966,75 @@ if __name__ == '__main__':
         <span class="stats-label">最終更新日</span>
     </div>
 </section>
+</file>
+
+<file path="templates/_footer.html">
+{# ======================================================================
+   _footer.html — 全ページ共通フッター
+   ======================================================================
+   base.html の本文（{% block content %}）直後で {% include %} される
+   共通パーツ。全テンプレートが base.html を継承しているため、
+   このファイル1か所を直せば全ページのフッターに反映される。
+
+   構成:
+     ① ブランド行   … ロゴアイコン ＋ サイト名 ＋ ひとこと紹介 ＋ ナビ
+     ② コピーライト … © 2026 MITO Blog
+
+   免責事項の本文はフッターには書かず、独立ページ（disclaimer.html /
+   ルート: blog.disclaimer）へのリンクとしてナビに置く。
+   以前はトップページの hero.html（自己紹介欄）にも同じリンクボタンがあったが、
+   このフッターと内容が重複していたため自己紹介欄ごと廃止した。現在この
+   フッターのナビが About・免責事項への唯一の導線になっている。
+
+   【年の更新について】
+     コピーライトの年は下の .site-footer-copyright の1か所だけに書いてある。
+     年を変えたいときはそこだけ直せばよい。
+
+   【スタイル】static/css/footer.css（ライト／ダーク両方を内包）
+   ====================================================================== #}
+<footer class="site-footer">
+    <div class="site-footer-container">
+
+        {# ---------- ① ブランド行（ロゴ・紹介文・フッターナビ） ---------- #}
+        <div class="site-footer-top">
+            <div class="site-footer-brand-block">
+                {# ロゴはヘッダーと同じ favicon.svg を流用し、サイト名はすぐ隣の
+                   テキストで読めるため img は alt="" の装飾画像扱いにする。
+                   画面下部にあり初期表示では見えないことが多いので loading="lazy"。 #}
+                <div class="site-footer-brand">
+                    <img class="site-footer-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="32" height="32"
+                         decoding="async" loading="lazy">
+                    <span class="site-footer-logo-text">MITO Blog</span>
+                </div>
+                <p class="site-footer-tagline">
+                    日々の出来事や趣味・技術メモなどを気ままに発信している個人ブログです。
+                </p>
+            </div>
+
+            {# 免責事項は以前 .is-notice クラスでドット（・）のマーカーを付けていたが、
+               他のナビ項目と見た目を揃えるため、クラスごと廃止してただのリンクにした
+               （footer.css 側の .is-notice::before も削除済み）。 #}
+            <nav class="site-footer-nav" aria-label="フッターナビゲーション">
+                <ul>
+                    <li><a href="{{ url_for('blog.index') }}">Home</a></li>
+                    <li><a href="{{ url_for('blog.genre_list') }}">Search</a></li>
+                    <li><a href="{{ url_for('blog.about') }}">About</a></li>
+                    <li><a href="{{ url_for('blog.disclaimer') }}">免責事項</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        {# ---------- ② コピーライト ---------- #}
+        <div class="site-footer-bottom">
+            <p class="site-footer-copyright">
+                <small>&copy; 2026 MITO Blog</small>
+            </p>
+        </div>
+
+    </div>
+</footer>
 </file>
 
 <file path="templates/genre.html">
@@ -9392,234 +9393,6 @@ h1 {
 }
 </file>
 
-<file path="static/css/pagetop.css">
-/* ============================================================
-   pagetop.css — detail.html（記事詳細）
-   ============================================================
-   スマホ・タブレット幅（1024px 未満）で画面右下に出す「記事タイトルへ戻る」
-   フローティングボタン（#pageTopBtn）のスタイル。タップで記事タイトル
-   （#articleTop）へスムーズに戻る。
-   表示条件: PC 幅（1024px 以上）は右サイドバー目次が同役割のため非表示。
-   スマホ幅は既定非表示で、JS が少し下へスクロールしたとき .is-visible を付けて出す。
-   dark-mode.css より後に読み込むため、ダークモード変数（--dk-*）をそのまま使える。
-   ============================================================ */
-
-/* ============================================================
-   ジャンプ先（記事タイトル）
-   ------------------------------------------------------------
-   固定ヘッダー（.main-header・高さおよそ 85px）の下にタイトルが
-   隠れないよう、scroll-margin-top を確保する。
-   これでボタンや目次リンクから #articleTop へ飛んでも、
-   タイトルがヘッダーの真下にきれいに収まる。
-   ============================================================ */
-#articleTop {
-    scroll-margin-top: 100px;
-}
-
-@media (max-width: 767px) {
-    #articleTop {
-        scroll-margin-top: 80px;
-    }
-}
-
-/* ============================================================
-   フローティングボタン本体
-   ------------------------------------------------------------
-   position: fixed で画面右下に固定する。
-   iPhone などのホームバー領域に被らないよう、safe-area-inset を加味する。
-   既定は非表示（opacity:0 / visibility:hidden）で、わずかに下へずらして
-   おき、.is-visible が付くとふわっと浮き上がって表示される。
-   ============================================================ */
-.page-top-btn {
-    position: fixed;
-    right: calc(16px + env(safe-area-inset-right, 0px));
-    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-    z-index: 90;   /* 固定ヘッダー(100)より下、本文より上 */
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-
-    width: 54px;
-    height: 54px;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-
-    background-color: #0ea5e9;   /* サイト基調のスカイブルー */
-    color: #ffffff;
-    cursor: pointer;
-
-    /* スマホでタップした瞬間に出る OS 標準のタップハイライト（半透明の
-       暗い被膜）を無効化する。これが中の矢印・TOP 文字に被ると
-       タップ中だけ中身が見えづらくなるため透明にしておく。 */
-    -webkit-tap-highlight-color: transparent;
-
-    box-shadow: 0 4px 14px rgba(12, 31, 53, 0.28),
-                0 2px 4px rgba(12, 31, 53, 0.18);
-
-    /* 既定は非表示。少し下げておき、表示時に浮き上がらせる */
-    opacity: 0;
-    visibility: hidden;
-    transform: translateY(12px);
-    transition: opacity 0.22s ease,
-                visibility 0s linear 0.22s,
-                transform 0.22s ease,
-                background-color 0.2s ease,
-                box-shadow 0.2s ease;
-}
-
-/* JS が付与する「表示」状態 */
-.page-top-btn.is-visible {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-    transition: opacity 0.22s ease,
-                visibility 0s linear 0s,
-                transform 0.22s ease,
-                background-color 0.2s ease,
-                box-shadow 0.2s ease;
-}
-
-/* ホバーでの色変化は「マウスなどの正確なポインタを持つ端末」だけに限定する。
-   スマホ等のタッチ端末では、タップ後も :hover が残り続ける（sticky hover）ため、
-   一度押すとボタンが濃い青のまま戻らなくなる。これを避けるため @media で囲う。
-   タップ時の濃い青フィードバックは下の .is-pressed（JS が付与）で表現する。 */
-@media (hover: hover) {
-    .page-top-btn:hover {
-        background-color: #0369a1;   /* 濃いめのブルー */
-        box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
-                    0 2px 6px rgba(12, 31, 53, 0.2);
-    }
-}
-
-/* タップ中の押下フィードバック（濃い青）。
-   JS がタップ時に .is-pressed を付け、記事の最上部に戻った時点で外す。
-   これによりタップ→濃い青→最上部到達で水色（初期色）へ確実に戻る。 */
-.page-top-btn.is-pressed {
-    background-color: #0369a1;   /* 濃いめのブルー */
-    box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
-                0 2px 6px rgba(12, 31, 53, 0.2);
-}
-
-.page-top-btn:active {
-    transform: translateY(1px) scale(0.97);
-}
-
-/* ------------------------------------------------------------
-   丸の中身（矢印・TOP 文字）の色はタップしても変えない
-   ------------------------------------------------------------
-   背景色はタップ／ホバーで変化させるが、中身（currentColor を使う
-   SVG の線と TOP 文字）は常に同じ色のまま、はっきり表示させ続ける。
-   どの状態でも color を固定しておくことで、タップ中に中身が
-   消えたり見えづらくなったりしないようにする。 */
-.page-top-btn:hover,
-.page-top-btn:active,
-.page-top-btn:focus,
-.page-top-btn:focus-visible,
-.page-top-btn.is-pressed {
-    color: #ffffff;
-}
-
-/* SVG アイコンは currentColor（＝ボタンの color）を確実に継承させる */
-.page-top-btn-icon {
-    color: inherit;
-}
-
-/* キーボード操作時のフォーカスリング（アクセシビリティ） */
-.page-top-btn:focus-visible {
-    outline: 3px solid rgba(14, 165, 233, 0.45);
-    outline-offset: 2px;
-}
-
-.page-top-btn-icon {
-    width: 22px;
-    height: 22px;
-    display: block;
-}
-
-.page-top-btn-label {
-    font-size: 10px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 0.04em;
-}
-
-/* ============================================================
-   PC 幅では非表示
-   ------------------------------------------------------------
-   1024px 以上では右サイドバー目次（.detail-toc-sidebar）が
-   「どこからでも見出しへ戻れる」役割を担うため、このボタンは出さない。
-   JS が .is-visible を付けても display:none が勝つので表示されない。
-   ============================================================ */
-@media (min-width: 1024px) {
-    .page-top-btn {
-        display: none !important;
-    }
-}
-
-/* ============================================================
-   ダークモード
-   ------------------------------------------------------------
-   dark-mode.css の --dk-* 変数を使って、暗い背景でも浮いて見える
-   配色・影に差し替える。
-   ============================================================ */
-html[data-theme="dark"] .page-top-btn {
-    background-color: var(--dk-accent-strong);
-    color: #06243a;
-    box-shadow: var(--dk-shadow);
-}
-
-/* ダークモードのホバー色変化もマウス端末だけに限定（sticky hover 対策） */
-@media (hover: hover) {
-    html[data-theme="dark"] .page-top-btn:hover {
-        background-color: var(--dk-accent);
-        box-shadow: var(--dk-shadow-strong);
-    }
-}
-
-/* ダークモードのタップ中フィードバック（JS が付ける .is-pressed） */
-html[data-theme="dark"] .page-top-btn.is-pressed {
-    background-color: var(--dk-accent);
-    box-shadow: var(--dk-shadow-strong);
-}
-
-/* ダークモードでも中身（矢印・TOP 文字）の色はタップで変えず固定する */
-html[data-theme="dark"] .page-top-btn:hover,
-html[data-theme="dark"] .page-top-btn:active,
-html[data-theme="dark"] .page-top-btn:focus,
-html[data-theme="dark"] .page-top-btn:focus-visible,
-html[data-theme="dark"] .page-top-btn.is-pressed {
-    color: #06243a;
-}
-
-html[data-theme="dark"] .page-top-btn:focus-visible {
-    outline-color: rgba(56, 189, 248, 0.55);
-}
-
-/* ============================================================
-   モーション軽減設定の尊重
-   ------------------------------------------------------------
-   prefers-reduced-motion のユーザーには、ふわっとした動きを控える。
-   （クリック時のスクロールも detail.html 側 JS で auto に切り替える）
-   ============================================================ */
-@media (prefers-reduced-motion: reduce) {
-    .page-top-btn {
-        transition: opacity 0.001s linear,
-                    visibility 0s linear;
-        transform: none;
-    }
-    .page-top-btn.is-visible {
-        transform: none;
-    }
-    .page-top-btn:active {
-        transform: none;
-    }
-}
-</file>
-
 <file path="templates/detail.html">
 {% extends "base.html" %}
 {% from '_macros.html' import post_thumbnail, thumbnail_url %}
@@ -10055,6 +9828,234 @@ function ytThumbFallback(img, isLoad) {
 </script>
 
 {% endblock %}
+</file>
+
+<file path="static/css/pagetop.css">
+/* ============================================================
+   pagetop.css — detail.html（記事詳細）
+   ============================================================
+   スマホ・タブレット幅（1024px 未満）で画面右下に出す「記事タイトルへ戻る」
+   フローティングボタン（#pageTopBtn）のスタイル。タップで記事タイトル
+   （#articleTop）へスムーズに戻る。
+   表示条件: PC 幅（1024px 以上）は右サイドバー目次が同役割のため非表示。
+   スマホ幅は既定非表示で、JS が少し下へスクロールしたとき .is-visible を付けて出す。
+   dark-mode.css より後に読み込むため、ダークモード変数（--dk-*）をそのまま使える。
+   ============================================================ */
+
+/* ============================================================
+   ジャンプ先（記事タイトル）
+   ------------------------------------------------------------
+   固定ヘッダー（.main-header・高さおよそ 85px）の下にタイトルが
+   隠れないよう、scroll-margin-top を確保する。
+   これでボタンや目次リンクから #articleTop へ飛んでも、
+   タイトルがヘッダーの真下にきれいに収まる。
+   ============================================================ */
+#articleTop {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 767px) {
+    #articleTop {
+        scroll-margin-top: 80px;
+    }
+}
+
+/* ============================================================
+   フローティングボタン本体
+   ------------------------------------------------------------
+   position: fixed で画面右下に固定する。
+   iPhone などのホームバー領域に被らないよう、safe-area-inset を加味する。
+   既定は非表示（opacity:0 / visibility:hidden）で、わずかに下へずらして
+   おき、.is-visible が付くとふわっと浮き上がって表示される。
+   ============================================================ */
+.page-top-btn {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 90;   /* 固定ヘッダー(100)より下、本文より上 */
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+
+    width: 54px;
+    height: 54px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+
+    background-color: #0ea5e9;   /* サイト基調のスカイブルー */
+    color: #ffffff;
+    cursor: pointer;
+
+    /* スマホでタップした瞬間に出る OS 標準のタップハイライト（半透明の
+       暗い被膜）を無効化する。これが中の矢印・TOP 文字に被ると
+       タップ中だけ中身が見えづらくなるため透明にしておく。 */
+    -webkit-tap-highlight-color: transparent;
+
+    box-shadow: 0 4px 14px rgba(12, 31, 53, 0.28),
+                0 2px 4px rgba(12, 31, 53, 0.18);
+
+    /* 既定は非表示。少し下げておき、表示時に浮き上がらせる */
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(12px);
+    transition: opacity 0.22s ease,
+                visibility 0s linear 0.22s,
+                transform 0.22s ease,
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* JS が付与する「表示」状態 */
+.page-top-btn.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition: opacity 0.22s ease,
+                visibility 0s linear 0s,
+                transform 0.22s ease,
+                background-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* ホバーでの色変化は「マウスなどの正確なポインタを持つ端末」だけに限定する。
+   スマホ等のタッチ端末では、タップ後も :hover が残り続ける（sticky hover）ため、
+   一度押すとボタンが濃い青のまま戻らなくなる。これを避けるため @media で囲う。
+   タップ時の濃い青フィードバックは下の .is-pressed（JS が付与）で表現する。 */
+@media (hover: hover) {
+    .page-top-btn:hover {
+        background-color: #0369a1;   /* 濃いめのブルー */
+        box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
+                    0 2px 6px rgba(12, 31, 53, 0.2);
+    }
+}
+
+/* タップ中の押下フィードバック（濃い青）。
+   JS がタップ時に .is-pressed を付け、記事の最上部に戻った時点で外す。
+   これによりタップ→濃い青→最上部到達で水色（初期色）へ確実に戻る。 */
+.page-top-btn.is-pressed {
+    background-color: #0369a1;   /* 濃いめのブルー */
+    box-shadow: 0 6px 18px rgba(12, 31, 53, 0.34),
+                0 2px 6px rgba(12, 31, 53, 0.2);
+}
+
+.page-top-btn:active {
+    transform: translateY(1px) scale(0.97);
+}
+
+/* ------------------------------------------------------------
+   丸の中身（矢印・TOP 文字）の色はタップしても変えない
+   ------------------------------------------------------------
+   背景色はタップ／ホバーで変化させるが、中身（currentColor を使う
+   SVG の線と TOP 文字）は常に同じ色のまま、はっきり表示させ続ける。
+   どの状態でも color を固定しておくことで、タップ中に中身が
+   消えたり見えづらくなったりしないようにする。 */
+.page-top-btn:hover,
+.page-top-btn:active,
+.page-top-btn:focus,
+.page-top-btn:focus-visible,
+.page-top-btn.is-pressed {
+    color: #ffffff;
+}
+
+/* SVG アイコンは currentColor（＝ボタンの color）を確実に継承させる */
+.page-top-btn-icon {
+    color: inherit;
+}
+
+/* キーボード操作時のフォーカスリング（アクセシビリティ） */
+.page-top-btn:focus-visible {
+    outline: 3px solid rgba(14, 165, 233, 0.45);
+    outline-offset: 2px;
+}
+
+.page-top-btn-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+}
+
+.page-top-btn-label {
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   PC 幅では非表示
+   ------------------------------------------------------------
+   1024px 以上では右サイドバー目次（.detail-toc-sidebar）が
+   「どこからでも見出しへ戻れる」役割を担うため、このボタンは出さない。
+   JS が .is-visible を付けても display:none が勝つので表示されない。
+   ============================================================ */
+@media (min-width: 1024px) {
+    .page-top-btn {
+        display: none !important;
+    }
+}
+
+/* ============================================================
+   ダークモード
+   ------------------------------------------------------------
+   dark-mode.css の --dk-* 変数を使って、暗い背景でも浮いて見える
+   配色・影に差し替える。
+   ============================================================ */
+html[data-theme="dark"] .page-top-btn {
+    background-color: var(--dk-accent-strong);
+    color: #06243a;
+    box-shadow: var(--dk-shadow);
+}
+
+/* ダークモードのホバー色変化もマウス端末だけに限定（sticky hover 対策） */
+@media (hover: hover) {
+    html[data-theme="dark"] .page-top-btn:hover {
+        background-color: var(--dk-accent);
+        box-shadow: var(--dk-shadow-strong);
+    }
+}
+
+/* ダークモードのタップ中フィードバック（JS が付ける .is-pressed） */
+html[data-theme="dark"] .page-top-btn.is-pressed {
+    background-color: var(--dk-accent);
+    box-shadow: var(--dk-shadow-strong);
+}
+
+/* ダークモードでも中身（矢印・TOP 文字）の色はタップで変えず固定する */
+html[data-theme="dark"] .page-top-btn:hover,
+html[data-theme="dark"] .page-top-btn:active,
+html[data-theme="dark"] .page-top-btn:focus,
+html[data-theme="dark"] .page-top-btn:focus-visible,
+html[data-theme="dark"] .page-top-btn.is-pressed {
+    color: #06243a;
+}
+
+html[data-theme="dark"] .page-top-btn:focus-visible {
+    outline-color: rgba(56, 189, 248, 0.55);
+}
+
+/* ============================================================
+   モーション軽減設定の尊重
+   ------------------------------------------------------------
+   prefers-reduced-motion のユーザーには、ふわっとした動きを控える。
+   （クリック時のスクロールも detail.html 側 JS で auto に切り替える）
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+    .page-top-btn {
+        transition: opacity 0.001s linear,
+                    visibility 0s linear;
+        transform: none;
+    }
+    .page-top-btn.is-visible {
+        transform: none;
+    }
+    .page-top-btn:active {
+        transform: none;
+    }
+}
 </file>
 
 <file path="templates/index.html">
@@ -11247,6 +11248,182 @@ html[data-theme="dark"] .link-modal-hint {
 }
 </file>
 
+<file path="templates/base.html">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {# ページタイトル（各ページが {% block title %} で上書き可能） #}
+    <title>{% block title %}MITO Blog｜日常の記録メモ{% endblock %}</title>
+
+    {# メタ情報・OGP（detail.html など内容ごとに変えたいページは {% block meta %} を差し替える） #}
+    {% block meta %}
+    <meta name="description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MITO Blog">
+    <meta property="og:title" content="MITO Blog">
+    <meta property="og:description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta name="twitter:card" content="summary">
+    {% endblock %}
+
+    {# ダークモード初期化スクリプト（FOUC 防止のため描画前に実行する必要があり、インラインのまま） #}
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var theme = saved
+                    ? saved
+                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    {# favicon も static_url で配信し、長期キャッシュ + 更新時の即時反映を両立する #}
+    <link rel="icon" href="{{ static_url('favicon/favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon/favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" href="{{ static_url('favicon/apple-touch-icon.png') }}">
+
+    {# 全ページ共通の CSS（static_url が mtime を ?v= に付けて長期キャッシュと即時反映を両立） #}
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/hashtag.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/dark-mode.css') }}">
+
+    {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
+    <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
+
+    {# 全ページ共通フッター（_footer.html）のスタイル。
+       ダーク側の上書きも footer.css 内に含めてあり、セレクタを
+       html[data-theme="dark"] で前置してあるため dark-mode.css の後でも問題ない。 #}
+    <link rel="stylesheet" href="{{ static_url('css/footer.css') }}">
+
+    {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <header class="main-header" id="mainHeader">
+        <div class="header-container">
+            <div class="header-logo">
+                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
+                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
+                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
+                <a href="{{ url_for('blog.index') }}">
+                    <img class="header-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="38" height="38" decoding="async">
+                    <span class="header-logo-text">MITO Blog</span>
+                </a>
+            </div>
+
+            <div class="header-right">
+                <nav class="header-nav">
+                    <ul>
+                        {% if current_user.is_authenticated %}
+                            <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                            <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
+                        {% else %}
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+
+                {# ダークモード切り替えボタン #}
+                <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="ダークモードに切り替え">
+                    <span class="theme-toggle-icon">🌙</span>
+                </button>
+
+                <button class="hamburger-btn" id="hamburgerBtn" aria-label="メニューを開く">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- オーバーレイ -->
+    <div class="mobile-nav-overlay" id="navOverlay"></div>
+
+    <!-- スマホ用ドロワー -->
+    <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
+        <div class="mobile-nav-header">
+            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
+            <span class="mobile-nav-header-logo">
+                <img class="mobile-nav-header-logo-icon"
+                     src="{{ static_url('favicon/favicon.svg') }}"
+                     alt="" width="28" height="28" decoding="async">
+                <span>MITO Blog</span>
+            </span>
+            <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
+        </div>
+        <ul>
+            {% if current_user.is_authenticated %}
+                <li><a href="{{ url_for('admin.create') }}" class="nav-link-primary">新規投稿</a></li>
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
+            {% else %}
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+            {% endif %}
+        </ul>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% if messages %}
+        <ul class="flash-messages">
+          {% for category, message in messages %}
+            <li class="{{ category if category != 'message' else '' }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {# ------------------------------------------------------------
+       本文ラッパー
+       ------------------------------------------------------------
+       footer.css でこの要素を flex: 1 0 auto にすることで、内容が短い
+       ページ（404・ログインなど）でもフッターが画面最下部に貼り付く
+       「スティッキーフッター」になる。
+       各テンプレートの {% block content %} はこの div の内側に入るため、
+       既存ページのレイアウトには影響しない。
+       ------------------------------------------------------------ #}
+    <div class="site-main">
+        {% block content %}{% endblock %}
+    </div>
+
+    {# 全ページ共通フッター（コピーライト＋免責事項）。
+       全テンプレートが base.html を継承しているため、ここに置くだけで
+       全ページの最下部に共通表示される。 #}
+    {% include "_footer.html" %}
+
+    {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
+    <script src="{{ static_url('js/base.js') }}"></script>
+</body>
+</html>
+</file>
+
 <file path="static/css/top_sections.css">
 /* ============================================================
    top_sections.css — 複数ページ共用の「セクション単位」パーツ
@@ -11572,7 +11749,11 @@ html[data-theme="dark"] .link-modal-hint {
     border: 1.5px solid #7dd3fa;
     border-radius: 12px;
     padding: 20px 24px 22px;
-    margin-bottom: 30px;
+    /* 【余白調整】検索エリアと記事一覧の間隔（30px → 40px）。
+       1 ページ目は下に「最新の記事一覧」の見出しが入るが、2 ページ目以降や
+       絞り込み中は見出しがなく記事カードが直接続くため、30px では検索欄と
+       カードがくっついて見えていた。スマホ側は下の @media で別途指定する。 */
+    margin-bottom: 40px;
     box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
 }
 
@@ -11810,9 +11991,22 @@ html[data-theme="dark"] .link-modal-hint {
 
 @media (max-width: 600px) {
     /* --- hero（更新状況）セクション ---
-       自己紹介の廃止により、スマホ向けに上書きするのはカードの内側余白と
-       統計の小見出しサイズだけになった（アバター・ブログ名・紹介文・
-       リンクボタン用の上書きはすべて削除済み）。 */
+       自己紹介の廃止により、スマホ向けに上書きするのは見出しの上余白・
+       カードの内側余白・統計の小見出しサイズだけになった（アバター・
+       ブログ名・紹介文・リンクボタン用の上書きはすべて削除済み）。 */
+
+    /* 【余白調整】記事一覧（最後のカード／ページ送り）と「更新状況」の間隔を
+       スマホでだけ広げる（45px → 60px）。
+       PC と同じ 45px だが、スマホは記事カードが縦積みで画面幅いっぱいに
+       並ぶため、同じ数値でも記事と更新状況がくっついて見えていた。
+       ページ送りの margin-bottom（32px）とこの margin-top は隣接して
+       相殺（マージン相殺）され、大きいほうの値がそのまま間隔になるため、
+       ここを 60px にすると実際の間隔も 60px になる。
+       PC 側は .hero-section-title（このファイル上部）の 45px のまま。 */
+    .hero-section-title {
+        margin-top: 60px;
+    }
+
     .hero-section {
         padding: 20px 16px;
     }
@@ -11899,7 +12093,11 @@ html[data-theme="dark"] .link-modal-hint {
     .index-search-area {
         padding: 16px 14px 18px;
         border-radius: 10px;
-        margin-bottom: 20px;
+        /* 【余白調整】検索エリアと記事一覧の間隔（20px → 30px）。
+           PC 側（上の .index-search-area）と同じく 10px 広げている。
+           スマホはカード幅いっぱいで情報が詰まって見えるぶん、PC より
+           狭めの 30px に留めて画面を無駄に使わないようにした。 */
+        margin-bottom: 30px;
     }
 
     .index-search-title {
@@ -11950,182 +12148,6 @@ html[data-theme="dark"] .link-modal-hint {
         margin-top: 5px;
     }
 }
-</file>
-
-<file path="templates/base.html">
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    {# ページタイトル（各ページが {% block title %} で上書き可能） #}
-    <title>{% block title %}MITO Blog｜日常の記録メモ{% endblock %}</title>
-
-    {# メタ情報・OGP（detail.html など内容ごとに変えたいページは {% block meta %} を差し替える） #}
-    {% block meta %}
-    <meta name="description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="MITO Blog">
-    <meta property="og:title" content="MITO Blog">
-    <meta property="og:description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
-    <meta property="og:url" content="{{ request.url }}">
-    <meta name="twitter:card" content="summary">
-    {% endblock %}
-
-    {# ダークモード初期化スクリプト（FOUC 防止のため描画前に実行する必要があり、インラインのまま） #}
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('theme');
-                var theme = saved
-                    ? saved
-                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
-
-    {# favicon も static_url で配信し、長期キャッシュ + 更新時の即時反映を両立する #}
-    <link rel="icon" href="{{ static_url('favicon/favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon/favicon.svg') }}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon/favicon-32x32.png') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon/favicon-16x16.png') }}">
-    <link rel="apple-touch-icon" href="{{ static_url('favicon/apple-touch-icon.png') }}">
-
-    {# 全ページ共通の CSS（static_url が mtime を ?v= に付けて長期キャッシュと即時反映を両立） #}
-    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
-    <link rel="stylesheet" href="{{ static_url('css/hashtag.css') }}">
-    <link rel="stylesheet" href="{{ static_url('css/dark-mode.css') }}">
-
-    {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
-    <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
-
-    {# 全ページ共通フッター（_footer.html）のスタイル。
-       ダーク側の上書きも footer.css 内に含めてあり、セレクタを
-       html[data-theme="dark"] で前置してあるため dark-mode.css の後でも問題ない。 #}
-    <link rel="stylesheet" href="{{ static_url('css/footer.css') }}">
-
-    {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}
-    {% block extra_css %}{% endblock %}
-</head>
-<body>
-
-    <header class="main-header" id="mainHeader">
-        <div class="header-container">
-            <div class="header-logo">
-                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
-                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
-                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
-                <a href="{{ url_for('blog.index') }}">
-                    <img class="header-logo-icon"
-                         src="{{ static_url('favicon/favicon.svg') }}"
-                         alt="" width="38" height="38" decoding="async">
-                    <span class="header-logo-text">MITO Blog</span>
-                </a>
-            </div>
-
-            <div class="header-right">
-                <nav class="header-nav">
-                    <ul>
-                        {% if current_user.is_authenticated %}
-                            <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
-                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                            <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
-                            <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
-                        {% else %}
-                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                        {% endif %}
-                    </ul>
-                </nav>
-
-                {# ダークモード切り替えボタン #}
-                <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="ダークモードに切り替え">
-                    <span class="theme-toggle-icon">🌙</span>
-                </button>
-
-                <button class="hamburger-btn" id="hamburgerBtn" aria-label="メニューを開く">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- オーバーレイ -->
-    <div class="mobile-nav-overlay" id="navOverlay"></div>
-
-    <!-- スマホ用ドロワー -->
-    <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
-        <div class="mobile-nav-header">
-            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
-            <span class="mobile-nav-header-logo">
-                <img class="mobile-nav-header-logo-icon"
-                     src="{{ static_url('favicon/favicon.svg') }}"
-                     alt="" width="28" height="28" decoding="async">
-                <span>MITO Blog</span>
-            </span>
-            <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
-        </div>
-        <ul>
-            {% if current_user.is_authenticated %}
-                <li><a href="{{ url_for('admin.create') }}" class="nav-link-primary">新規投稿</a></li>
-                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
-                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
-            {% else %}
-                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-            {% endif %}
-        </ul>
-    </div>
-
-    {% with messages = get_flashed_messages(with_categories=True) %}
-      {% if messages %}
-        <ul class="flash-messages">
-          {% for category, message in messages %}
-            <li class="{{ category if category != 'message' else '' }}">{{ message }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
-
-    {# ------------------------------------------------------------
-       本文ラッパー
-       ------------------------------------------------------------
-       footer.css でこの要素を flex: 1 0 auto にすることで、内容が短い
-       ページ（404・ログインなど）でもフッターが画面最下部に貼り付く
-       「スティッキーフッター」になる。
-       各テンプレートの {% block content %} はこの div の内側に入るため、
-       既存ページのレイアウトには影響しない。
-       ------------------------------------------------------------ #}
-    <div class="site-main">
-        {% block content %}{% endblock %}
-    </div>
-
-    {# 全ページ共通フッター（コピーライト＋免責事項）。
-       全テンプレートが base.html を継承しているため、ここに置くだけで
-       全ページの最下部に共通表示される。 #}
-    {% include "_footer.html" %}
-
-    {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
-    <script src="{{ static_url('js/base.js') }}"></script>
-</body>
-</html>
 </file>
 
 <file path="templates/hero.html">
@@ -13304,532 +13326,6 @@ a:hover {
 }
 </file>
 
-<file path="static/css/index.css">
-/* ============================================================
-   index.css — index.html（トップ・記事一覧）専用
-   一覧全体レイアウト（.page-wrapper）・記事カード（.post-card 系。mypage と共用）・
-   ページ送り（.index-pagination 系）。
-   ============================================================ */
-
-
-/* 【index.html】メインレイアウト（記事一覧全体を囲む余白） */
-.page-wrapper {
-    max-width: 940px;
-    margin: 0 auto;
-    padding: 32px 28px 60px;
-    margin-top: 15px;
-}
-
-/* ------------------------------------------------------------
-   【index.html】ページ送り後に記事一覧の先頭へスクロールさせる目印
-   ------------------------------------------------------------
-   ページ番号リンクは URL 末尾に #index-articles-anchor を付けており、
-   遷移後にこの空要素までスクロールする。
-   ヘッダーは position: fixed で画面上部に固定されているため、
-   scroll-margin-top をヘッダーの高さぶん確保して、
-   スクロール先がヘッダーの下に隠れないようにしている。
-   ------------------------------------------------------------ */
-#index-articles-anchor {
-    scroll-margin-top: 100px;
-}
-
-@media (max-width: 767px) {
-    #index-articles-anchor {
-        scroll-margin-top: 80px;
-    }
-}
-
-
-/* 【index.html / mypage.html 共通】記事カードの「編集」リンクボタン */
-.btn-edit {
-    display: inline-block;
-    padding: 3px 14px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #0369a1;
-    border: 1.2px solid #7dd3fa;
-    border-radius: 4px;
-    margin-right: 7px;
-    background: transparent;
-    text-decoration: none;
-}
-
-a[role="button"]:hover {
-    color: #0c1f35;
-    border-color: #0ea5e9;
-    background: #e0f2fe;
-    text-decoration: none;
-}
-
-
-/* 【index.html】検索・絞り込み結果ラベル（「🔍「◯◯」の検索結果」） */
-.filter-label {
-    font-size: 19px;
-    color: #0c1f35;
-    font-weight: 600;
-    margin-bottom: 10px;
-    display: inline-block;
-}
-
-
-/* 「最新の記事一覧」セクション見出し。フォント指定はこのファイルが優先
-   （基本デザインは top_sections.css）。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
-.posts-section-title {
-    font-size: 1.5rem !important;
-    font-weight: 700;
-    color: #0c1f35;
-    line-height: 1.4;
-    letter-spacing: 0.01em;
-}
-
-
-/* 「更新状況」（hero）セクションの見出しのフォント指定。
-   【デザイン変更】hero は自己紹介欄をやめてサイト統計の表示専用になり、
-   見出しも「MITO Blogについて」→「更新状況」に変更した（クラス名は据え置き）。
-   本体レイアウトは top_sections.css。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
-.hero-section-title {
-    font-size: 1.5rem !important;
-    font-weight: 700;
-    color: #0c1f35;
-    line-height: 1.4;
-    letter-spacing: 0.01em;
-}
-
-
-/* 【index.html / mypage.html 共通】記事カードのジャンル・非公開バッジ */
-.badge-genre {
-    font-size: 12px;
-    font-weight: 600;
-    color: #0369a1;
-    background: #dbeafe;
-    border: 1px solid #38bdf8;
-    border-radius: 7px;
-    padding: 2px 10px;
-    white-space: nowrap;
-}
-
-.badge-private {
-    font-size: 12px;
-    font-weight: 700;
-    color: #c0392b;
-    background: #fff0ee;
-    border: 1.2px solid #f5b7b1;
-    border-radius: 12px;
-    padding: 2px 10px;
-    white-space: nowrap;
-}
-
-
-/* ============================================================
-   【index.html / mypage.html 共通】記事カード本体
-   ============================================================
-   左にサムネイル、右に本文（ジャンル・タイトル・日付・操作ボタン）を
-   横並びにしたカード。カード全体がリンクになっており、
-   ホバーするとゴールド系の配色に切り替わって浮き上がる。
-   ============================================================ */
-.post-card {
-    display: flex;
-    gap: 30px;
-    background: #ffffff;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    border-radius: 0 12px 12px 0;
-    padding: 16px 22px;
-    margin-bottom: 19px;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-    transition: transform 0.22s ease, box-shadow 0.22s ease,
-                border-left-color 0.22s ease, border-color 0.22s ease,
-                background-color 0.22s ease;
-    position: relative;
-    cursor: pointer;
-}
-
-.post-card:hover {
-    transform: translateY(-3px);
-    background: #fffbeb;
-    border: 1.5px solid #fbbf24;
-    border-left: 5px solid #f59e0b;
-    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.20),
-                0 2px 8px rgba(14, 165, 233, 0.08);
-}
-
-/* カード左側のサムネイル画像枠。
-   カード高さは右側コンテンツ（.post-content）だけで決め、サムネイルはその高さに
-   追従させる。そのため内部の画像（.thumb-img）を position: absolute でフローから外し、
-   画像の比率が枠の高さを決めないようにする。
-   - position: relative … 絶対配置する画像の基準枠
-   - align-self: stretch … 右側コンテンツの高さまで伸ばす
-   - min-height: 170px   … 右側が短い記事でサムネイルが潰れないための下限
-   画像の収め方（contain）は後から読み込む thumbnail_fit.css が上書きする。 */
-.post-thumbnail {
-    flex: 0 0 270px;
-    align-self: stretch;     /* カード（＝右側コンテンツ）の高さまで引き伸ばす */
-    min-height: 170px;       /* 右側が短いときの下限（従来の固定値を踏襲） */
-    position: relative;      /* 中の画像（absolute）の位置基準 */
-    border-radius: 8px;
-    overflow: hidden;
-    background-color: #e0f2fe;
-    border: 1.5px solid #7dd3fa;
-    transition: border-color 0.22s ease;
-}
-
-.post-card:hover .post-thumbnail {
-    border-color: #fbbf24;
-    background-color: #fef3c7;
-}
-
-/* サムネイル画像本体。
-   position: absolute + inset: 0 で枠いっぱいに敷き詰め、かつ高さ計算からは
-   外す。これにより「画像の縦横比が枠の高さを押し広げる」ことがなくなり、
-   枠は右側コンテンツの高さにだけ追従する。 */
-.thumb-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-}
-
-/* カード右側のコンテンツ（ジャンル・タイトル・日付・操作ボタン）レイアウト */
-.post-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.post-header-meta {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 6px;
-    font-size: 0.95rem;
-    flex-wrap: wrap;
-}
-
-/* 【index.html / mypage.html 共通】記事タイトルリンク */
-.post-title {
-    margin: 8px 0 8px 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-align: left !important;
-}
-
-.post-title a {
-    color: #0c1f35;
-    text-decoration: none;
-    display: inline-block;
-    transition: color 0.22s ease;
-}
-
-/* カード全域をタップ可能にする透明レイヤー
-   （タイトルリンクを ::after でカード全面に広げ、
-     カードのどこを押しても記事詳細へ遷移できるようにする） */
-.post-title a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-}
-
-.post-card:hover .post-title a {
-    color: #0369a1;
-    font-weight: 700;
-}
-
-/* 【index.html / mypage.html 共通】「編集」「削除」ボタン行(投稿者本人のみ表示) */
-.post-actions {
-    position: relative;
-    z-index: 2;
-    margin-top: 8px;
-}
-
-/* 編集・削除ボタンを横並びにするため、削除フォームをインライン表示にする */
-.post-actions form {
-    display: inline;
-}
-
-.btn-delete {
-    background: transparent;
-    border: 1.2px solid #f5b7b1;
-    color: #c0392b;
-    padding: 3px 14px;
-    font-size: 14px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: all 0.18s;
-}
-
-.btn-delete:hover {
-    background-color: #fff0ee;
-    border-color: #e74c3c;
-    color: #a93226;
-}
-
-/* 【index.html / mypage.html 共通】投稿日・更新日の表示 */
-.post-date {
-    margin: 1px 0 0 0;
-    font-size: 0.80rem;
-    color: #0369a1;
-    font-weight: 500;
-    transition: color 0.22s ease;
-}
-
-.post-card:hover .post-date {
-    color: #b45309;
-}
-
-
-/* 【index.html】検索・絞り込みで該当記事がないときの空メッセージ */
-.index-empty-message {
-    text-align: center;
-    color: #aaa;
-    margin-top: 60px;
-}
-
-
-/* 【index.html】ページ番号によるページ送り。
-   Jinja 側がページ数 2 以上のときだけ <nav> を出力するため常に flex 表示。
-   ボタンはページ番号（現在は .active）/ 前へ次へ（.page-btn-arrow）/
-   先頭末尾での無効表示（.page-btn-disabled）の3種類。 */
-
-/* ページ送りナビ全体 */
-.index-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin: 8px 0 40px;
-    flex-wrap: wrap;
-}
-
-/* ページ番号・前へ／次へ の共通ボタンデザイン
-   （リンク <a> と、現在ページ・無効状態の <span> で共用する） */
-.page-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 40px;
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    font-family: inherit;
-    color: #0369a1;
-    background-color: #ffffff;
-    border: 1px solid #7dd3fa;
-    cursor: pointer;
-    text-decoration: none;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
-    transition: background-color 0.2s ease, border-color 0.2s ease,
-                color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
-}
-
-.page-btn:hover {
-    background-color: #dbeafe;
-    border-color: #38bdf8;
-    color: #0c1f35;
-    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.16);
-    transform: translateY(-1px);
-    text-decoration: none;
-}
-
-.page-btn:active {
-    transform: translateY(0);
-    box-shadow: none;
-    background-color: #bae6fd;
-}
-
-/* 現在表示中のページ番号（塗りつぶし強調、<span> で出力） */
-.page-btn.active {
-    background-color: #0ea5e9;
-    border-color: #0ea5e9;
-    color: #ffffff;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
-    cursor: default;
-}
-
-/* 現在ページはリンクではないのでホバーで浮かせない */
-.page-btn.active:hover {
-    background-color: #0ea5e9;
-    border-color: #0ea5e9;
-    color: #ffffff;
-    transform: none;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
-}
-
-/* 「‹」「›」前へ／次へ ボタン */
-.page-btn-arrow {
-    font-size: 16px;
-    font-weight: 700;
-}
-
-/* 先頭・末尾ページで無効化された前へ／次へ（<span> で出力）
-   ------------------------------------------------------------
-   <a> と違い <span> は :disabled を持てないため、専用クラスで
-   見た目を無効化する。pointer-events: none によりホバー効果も
-   無効になる。 */
-.page-btn-disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    box-shadow: none;
-    transform: none;
-    pointer-events: none;
-}
-
-/* ページ番号の省略記号（…） */
-.page-ellipsis {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 40px;
-    color: #7dd3fa;
-    font-size: 14px;
-    font-weight: 700;
-    user-select: none;
-}
-
-
-/* ==========================================================================
-   【index.html / mypage.html 共通】レスポンシブ（スマホ）
-   ==========================================================================
-   スマホは記事カードを縦積み（上:サムネイル / 下:本文）にする（.post-card を
-   flex-direction: column、.post-thumbnail を width 100% の上段枠、.post-content を
-   下段）。カードが縦に伸びすぎないよう、サムネイル高さを抑え、タイトルを 2 行に
-   クランプし、余白を詰めて影を強める。いずれもこの @media 内だけの変更で
-   PC 表示・ダークモードには影響しない。画像の収め方（contain）は thumbnail_fit.css が担当。
-   ========================================================================== */
-
-@media (max-width: 600px) {
-    .page-wrapper {
-        padding: 16px 14px 48px;
-    }
-
-    /* 見出しのスマホ向け文字サイズ（PC は上部で 1.5rem。font-size 以外は上の指定を継承）。 */
-    .posts-section-title,
-    .hero-section-title {
-        font-size: 1.4rem !important;
-    }
-
-    /* 【レイアウト】縦積み（上:サムネイル / 下:本文）にする。
-       flex-direction: column で子要素（サムネイル→本文）を上下に並べ、
-       align-items: stretch で両方ともカード幅いっぱいに広げる。
-
-       【改良 3】内側の余白を広げ（padding 14px）、影を一段強める。
-       淡い水色の背景の上で白いカードがはっきり浮き、記事カードと
-       背景との境目が分かりやすくなる（枠線・左アクセント線は従来どおり）。 */
-    .post-card {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-        padding: 13px;
-        margin-top: 0;
-        margin-bottom: 15px;
-        border-radius: 0 10px 10px 0;
-        box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
-    }
-
-    /* サムネイルはカード上段の帯にする。画像は position: absolute で高さ計算から
-       外れているため枠側に height（200px）を明示する。横幅は 90% に狭めて
-       align-self: center で中央寄せし、下の本文とのバランスを取る。
-       画像の収め方（contain）は thumbnail_fit.css が担当。 */
-    .post-thumbnail {
-        flex: 0 0 auto;
-        width: 97%;             
-        align-self: center;      
-        height: 205px;
-        min-height: 0;
-    }
-
-    /* 【レイアウト】本文はカード下段で幅いっぱいに広がる。
-       min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
-       きちんと折り返されるようにするための保険。 */
-    .post-content {
-        width: 100%;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .post-header-meta {
-        font-size: 0.85rem;
-        margin-bottom: 4px;
-    }
-
-    /* タイトルはスマホ向けに少し小さめにし、2 行で省略（…）する。
-       【改良 2】クランプを 2 行に抑えることで本文側の高さを詰め、
-       縦積みでもカード 1 枚が高くなりすぎないようにする（＝スクロール減）。
-       縦積みでは本文がカード幅いっぱいに使えるため、2 行でも十分な文字数が入る。 */
-    .post-title {
-        font-size: 1.15rem;
-        line-height: 1.45;
-        margin: 4px 0 8px;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        overflow: hidden;
-    }
-
-    .post-date {
-        order: 0;
-        font-size: 0.75rem;
-        margin-top: 3px;
-        margin-bottom: 3px;
-    }
-
-    /* 編集・削除ボタンは右側本文内に配置。横並びのレイアウトに合わせて
-       中央寄せ（従来）から左寄せに変更し、狭い右カラムでも収まりよくする。 */
-    .post-actions {
-        display: flex;
-        justify-content: flex-start;
-        align-items: center;
-        gap: 10px;
-        margin-top: 7px;
-        margin-bottom: 3px;
-        width: 100%;
-        order: 1;
-    }
-
-    .btn-edit,
-    .btn-delete {
-        padding: 4px 17px;
-        font-size: 13px;
-        min-height: 20px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .post-title a::after {
-        inset: 0;
-        z-index: 1;
-    }
-
-    .index-pagination {
-        gap: 6px;
-        margin: 8px 0 32px;
-    }
-
-    .page-btn {
-        min-width: 36px;
-        height: 36px;
-        padding: 0 10px;
-        font-size: 13px;
-    }
-
-    .page-ellipsis {
-        height: 36px;
-        min-width: 20px;
-    }
-}
-</file>
-
 <file path="static/css/detail.css">
 /* ============================================================
    detail.css — detail.html（記事詳細）専用
@@ -14727,6 +14223,532 @@ html[data-theme="dark"] .toc-sidebar-link.is-active {
     background-color: var(--dk-surface-3);
     color: var(--dk-text) !important;
     border-left-color: var(--dk-accent);
+}
+</file>
+
+<file path="static/css/index.css">
+/* ============================================================
+   index.css — index.html（トップ・記事一覧）専用
+   一覧全体レイアウト（.page-wrapper）・記事カード（.post-card 系。mypage と共用）・
+   ページ送り（.index-pagination 系）。
+   ============================================================ */
+
+
+/* 【index.html】メインレイアウト（記事一覧全体を囲む余白） */
+.page-wrapper {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 32px 28px 60px;
+    margin-top: 15px;
+}
+
+/* ------------------------------------------------------------
+   【index.html】ページ送り後に記事一覧の先頭へスクロールさせる目印
+   ------------------------------------------------------------
+   ページ番号リンクは URL 末尾に #index-articles-anchor を付けており、
+   遷移後にこの空要素までスクロールする。
+   ヘッダーは position: fixed で画面上部に固定されているため、
+   scroll-margin-top をヘッダーの高さぶん確保して、
+   スクロール先がヘッダーの下に隠れないようにしている。
+   ------------------------------------------------------------ */
+#index-articles-anchor {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 767px) {
+    #index-articles-anchor {
+        scroll-margin-top: 80px;
+    }
+}
+
+
+/* 【index.html / mypage.html 共通】記事カードの「編集」リンクボタン */
+.btn-edit {
+    display: inline-block;
+    padding: 3px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #0369a1;
+    border: 1.2px solid #7dd3fa;
+    border-radius: 4px;
+    margin-right: 7px;
+    background: transparent;
+    text-decoration: none;
+}
+
+a[role="button"]:hover {
+    color: #0c1f35;
+    border-color: #0ea5e9;
+    background: #e0f2fe;
+    text-decoration: none;
+}
+
+
+/* 【index.html】検索・絞り込み結果ラベル（「🔍「◯◯」の検索結果」） */
+.filter-label {
+    font-size: 19px;
+    color: #0c1f35;
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: inline-block;
+}
+
+
+/* 「最新の記事一覧」セクション見出し。フォント指定はこのファイルが優先
+   （基本デザインは top_sections.css）。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
+.posts-section-title {
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    color: #0c1f35;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+}
+
+
+/* 「更新状況」（hero）セクションの見出しのフォント指定。
+   【デザイン変更】hero は自己紹介欄をやめてサイト統計の表示専用になり、
+   見出しも「MITO Blogについて」→「更新状況」に変更した（クラス名は据え置き）。
+   本体レイアウトは top_sections.css。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
+.hero-section-title {
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    color: #0c1f35;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+}
+
+
+/* 【index.html / mypage.html 共通】記事カードのジャンル・非公開バッジ */
+.badge-genre {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0369a1;
+    background: #dbeafe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 2px 10px;
+    white-space: nowrap;
+}
+
+.badge-private {
+    font-size: 12px;
+    font-weight: 700;
+    color: #c0392b;
+    background: #fff0ee;
+    border: 1.2px solid #f5b7b1;
+    border-radius: 12px;
+    padding: 2px 10px;
+    white-space: nowrap;
+}
+
+
+/* ============================================================
+   【index.html / mypage.html 共通】記事カード本体
+   ============================================================
+   左にサムネイル、右に本文（ジャンル・タイトル・日付・操作ボタン）を
+   横並びにしたカード。カード全体がリンクになっており、
+   ホバーするとゴールド系の配色に切り替わって浮き上がる。
+   ============================================================ */
+.post-card {
+    display: flex;
+    gap: 30px;
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    padding: 16px 22px;
+    margin-bottom: 19px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    transition: transform 0.22s ease, box-shadow 0.22s ease,
+                border-left-color 0.22s ease, border-color 0.22s ease,
+                background-color 0.22s ease;
+    position: relative;
+    cursor: pointer;
+}
+
+.post-card:hover {
+    transform: translateY(-3px);
+    background: #fffbeb;
+    border: 1.5px solid #fbbf24;
+    border-left: 5px solid #f59e0b;
+    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.20),
+                0 2px 8px rgba(14, 165, 233, 0.08);
+}
+
+/* カード左側のサムネイル画像枠。
+   カード高さは右側コンテンツ（.post-content）だけで決め、サムネイルはその高さに
+   追従させる。そのため内部の画像（.thumb-img）を position: absolute でフローから外し、
+   画像の比率が枠の高さを決めないようにする。
+   - position: relative … 絶対配置する画像の基準枠
+   - align-self: stretch … 右側コンテンツの高さまで伸ばす
+   - min-height: 170px   … 右側が短い記事でサムネイルが潰れないための下限
+   画像の収め方（contain）は後から読み込む thumbnail_fit.css が上書きする。 */
+.post-thumbnail {
+    flex: 0 0 270px;
+    align-self: stretch;     /* カード（＝右側コンテンツ）の高さまで引き伸ばす */
+    min-height: 170px;       /* 右側が短いときの下限（従来の固定値を踏襲） */
+    position: relative;      /* 中の画像（absolute）の位置基準 */
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #e0f2fe;
+    border: 1.5px solid #7dd3fa;
+    transition: border-color 0.22s ease;
+}
+
+.post-card:hover .post-thumbnail {
+    border-color: #fbbf24;
+    background-color: #fef3c7;
+}
+
+/* サムネイル画像本体。
+   position: absolute + inset: 0 で枠いっぱいに敷き詰め、かつ高さ計算からは
+   外す。これにより「画像の縦横比が枠の高さを押し広げる」ことがなくなり、
+   枠は右側コンテンツの高さにだけ追従する。 */
+.thumb-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* カード右側のコンテンツ（ジャンル・タイトル・日付・操作ボタン）レイアウト */
+.post-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.post-header-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+    flex-wrap: wrap;
+}
+
+/* 【index.html / mypage.html 共通】記事タイトルリンク */
+.post-title {
+    margin: 8px 0 8px 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left !important;
+}
+
+.post-title a {
+    color: #0c1f35;
+    text-decoration: none;
+    display: inline-block;
+    transition: color 0.22s ease;
+}
+
+/* カード全域をタップ可能にする透明レイヤー
+   （タイトルリンクを ::after でカード全面に広げ、
+     カードのどこを押しても記事詳細へ遷移できるようにする） */
+.post-title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.post-card:hover .post-title a {
+    color: #0369a1;
+    font-weight: 700;
+}
+
+/* 【index.html / mypage.html 共通】「編集」「削除」ボタン行(投稿者本人のみ表示) */
+.post-actions {
+    position: relative;
+    z-index: 2;
+    margin-top: 8px;
+}
+
+/* 編集・削除ボタンを横並びにするため、削除フォームをインライン表示にする */
+.post-actions form {
+    display: inline;
+}
+
+.btn-delete {
+    background: transparent;
+    border: 1.2px solid #f5b7b1;
+    color: #c0392b;
+    padding: 3px 14px;
+    font-size: 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.18s;
+}
+
+.btn-delete:hover {
+    background-color: #fff0ee;
+    border-color: #e74c3c;
+    color: #a93226;
+}
+
+/* 【index.html / mypage.html 共通】投稿日・更新日の表示 */
+.post-date {
+    margin: 1px 0 0 0;
+    font-size: 0.80rem;
+    color: #0369a1;
+    font-weight: 500;
+    transition: color 0.22s ease;
+}
+
+.post-card:hover .post-date {
+    color: #b45309;
+}
+
+
+/* 【index.html】検索・絞り込みで該当記事がないときの空メッセージ */
+.index-empty-message {
+    text-align: center;
+    color: #aaa;
+    margin-top: 60px;
+}
+
+
+/* 【index.html】ページ番号によるページ送り。
+   Jinja 側がページ数 2 以上のときだけ <nav> を出力するため常に flex 表示。
+   ボタンはページ番号（現在は .active）/ 前へ次へ（.page-btn-arrow）/
+   先頭末尾での無効表示（.page-btn-disabled）の3種類。 */
+
+/* ページ送りナビ全体 */
+.index-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px 0 40px;
+    flex-wrap: wrap;
+}
+
+/* ページ番号・前へ／次へ の共通ボタンデザイン
+   （リンク <a> と、現在ページ・無効状態の <span> で共用する） */
+.page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #0369a1;
+    background-color: #ffffff;
+    border: 1px solid #7dd3fa;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
+    transition: background-color 0.2s ease, border-color 0.2s ease,
+                color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.page-btn:hover {
+    background-color: #dbeafe;
+    border-color: #38bdf8;
+    color: #0c1f35;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.16);
+    transform: translateY(-1px);
+    text-decoration: none;
+}
+
+.page-btn:active {
+    transform: translateY(0);
+    box-shadow: none;
+    background-color: #bae6fd;
+}
+
+/* 現在表示中のページ番号（塗りつぶし強調、<span> で出力） */
+.page-btn.active {
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+    cursor: default;
+}
+
+/* 現在ページはリンクではないのでホバーで浮かせない */
+.page-btn.active:hover {
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #ffffff;
+    transform: none;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+}
+
+/* 「‹」「›」前へ／次へ ボタン */
+.page-btn-arrow {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* 先頭・末尾ページで無効化された前へ／次へ（<span> で出力）
+   ------------------------------------------------------------
+   <a> と違い <span> は :disabled を持てないため、専用クラスで
+   見た目を無効化する。pointer-events: none によりホバー効果も
+   無効になる。 */
+.page-btn-disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    pointer-events: none;
+}
+
+/* ページ番号の省略記号（…） */
+.page-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 40px;
+    color: #7dd3fa;
+    font-size: 14px;
+    font-weight: 700;
+    user-select: none;
+}
+
+
+/* ==========================================================================
+   【index.html / mypage.html 共通】レスポンシブ（スマホ）
+   ==========================================================================
+   スマホは記事カードを縦積み（上:サムネイル / 下:本文）にする（.post-card を
+   flex-direction: column、.post-thumbnail を width 100% の上段枠、.post-content を
+   下段）。カードが縦に伸びすぎないよう、サムネイル高さを抑え、タイトルを 2 行に
+   クランプし、余白を詰めて影を強める。いずれもこの @media 内だけの変更で
+   PC 表示・ダークモードには影響しない。画像の収め方（contain）は thumbnail_fit.css が担当。
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .page-wrapper {
+        padding: 16px 14px 48px;
+    }
+
+    /* 見出しのスマホ向け文字サイズ（PC は上部で 1.5rem。font-size 以外は上の指定を継承）。 */
+    .posts-section-title,
+    .hero-section-title {
+        font-size: 1.4rem !important;
+    }
+
+    /* 【レイアウト】縦積み（上:サムネイル / 下:本文）にする。
+       flex-direction: column で子要素（サムネイル→本文）を上下に並べ、
+       align-items: stretch で両方ともカード幅いっぱいに広げる。
+
+       【改良 3】内側の余白を広げ（padding 14px）、影を一段強める。
+       淡い水色の背景の上で白いカードがはっきり浮き、記事カードと
+       背景との境目が分かりやすくなる（枠線・左アクセント線は従来どおり）。 */
+    .post-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 13px;
+        margin-top: 0;
+        margin-bottom: 15px;
+        border-radius: 0 10px 10px 0;
+        box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
+    }
+
+    /* サムネイルはカード上段の帯にする。画像は position: absolute で高さ計算から
+       外れているため枠側に height（200px）を明示する。横幅は 90% に狭めて
+       align-self: center で中央寄せし、下の本文とのバランスを取る。
+       画像の収め方（contain）は thumbnail_fit.css が担当。 */
+    .post-thumbnail {
+        flex: 0 0 auto;
+        width: 97%;             
+        align-self: center;      
+        height: 205px;
+        min-height: 0;
+    }
+
+    /* 【レイアウト】本文はカード下段で幅いっぱいに広がる。
+       min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
+       きちんと折り返されるようにするための保険。 */
+    .post-content {
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .post-header-meta {
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+
+    /* タイトルはスマホ向けに少し小さめにし、2 行で省略（…）する。
+       【改良 2】クランプを 2 行に抑えることで本文側の高さを詰め、
+       縦積みでもカード 1 枚が高くなりすぎないようにする（＝スクロール減）。
+       縦積みでは本文がカード幅いっぱいに使えるため、2 行でも十分な文字数が入る。 */
+    .post-title {
+        font-size: 1.15rem;
+        line-height: 1.45;
+        margin: 4px 0 8px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+
+    .post-date {
+        order: 0;
+        font-size: 0.75rem;
+        margin-top: 3px;
+        margin-bottom: 3px;
+    }
+
+    /* 編集・削除ボタンは右側本文内に配置。横並びのレイアウトに合わせて
+       中央寄せ（従来）から左寄せに変更し、狭い右カラムでも収まりよくする。 */
+    .post-actions {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 10px;
+        margin-top: 7px;
+        margin-bottom: 3px;
+        width: 100%;
+        order: 1;
+    }
+
+    .btn-edit,
+    .btn-delete {
+        padding: 4px 17px;
+        font-size: 13px;
+        min-height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .post-title a::after {
+        inset: 0;
+        z-index: 1;
+    }
+
+    .index-pagination {
+        gap: 6px;
+        margin: 8px 0 32px;
+    }
+
+    .page-btn {
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        font-size: 13px;
+    }
+
+    .page-ellipsis {
+        height: 36px;
+        min-width: 20px;
+    }
 }
 </file>
 
