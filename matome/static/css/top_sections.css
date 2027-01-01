@@ -2,10 +2,17 @@
    top_sections.css — 複数ページ共用の「セクション単位」パーツ
    index.html（hero・stats・記事一覧見出し・検索エリア）、
    about.html / howto.html（静的情報ページ共通レイアウト）。
+
+   【デザイン変更】hero セクションは自己紹介欄をやめ、サイト統計の
+   表示専用（見出し「更新状況」）になった。これに伴いアバター・
+   ブログ名・紹介文・リンクボタン用のスタイル（.hero-main /
+   .hero-avatar / .hero-body / .hero-name / .hero-bio / .hero-links /
+   .hero-link-btn / .hero-link-btn-icon）は削除済み。
+   ダークモード側の対応する上書きも dark-mode.css から削除している。
    ============================================================ */
 
 
-/* 【index.html】hero（自己紹介）セクションの見出し「MITO Blogについて」 */
+/* 【index.html】hero（更新状況）セクションの見出し「更新状況」 */
 .hero-section-title {
     font-size: 16px;
     font-weight: 700;
@@ -28,19 +35,16 @@
 
 
 /* ============================================================
-   【index.html】hero（自己紹介）セクション本体（hero.htmlをinclude）
+   【index.html】hero（更新状況）セクション本体（hero.htmlをinclude）
    ------------------------------------------------------------
-   【デザイン変更】ページ最上部にあったサイト統計（stats）を
-   この自己紹介欄の中へ移動した。これに伴い hero-section は
-   「自己紹介の行（hero-main）」と「統計ブロック（hero-stats）」を
-   縦に積む“カード”になったため、従来の横並び（flex row）は
-   内側の .hero-main が担当し、.hero-section 自体は縦積み
-   （flex column）のコンテナに変更している。
+   【デザイン変更】自己紹介（アバター・ブログ名・紹介文・リンクボタン）は
+   フッターと内容が重複していたため廃止し、中身はサイト統計だけになった。
+   子要素が統計ブロック（.hero-stats）1つだけになったので、縦積み用の
+   flex コンテナ指定（display: flex / flex-direction: column / gap）は
+   不要になり削除している。見た目は従来どおり「左に太いアクセント線を持つ
+   白いカード」のまま。
    ============================================================ */
 .hero-section {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
     background: #ffffff;
     border: 1.5px solid #7dd3fa;
     border-left: 5px solid #0ea5e9;
@@ -49,106 +53,19 @@
     box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
 }
 
-/* アバター ＋ 自己紹介テキストの横並び行（旧 .hero-section の中身） */
-.hero-main {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-}
-
-/* 管理者アバター画像 */
-.hero-avatar img {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    border: 3px solid #bae6fd;
-    background: #e0f2fe;
-    flex-shrink: 0;
-    display: block;
-}
-
-.hero-body {
-    flex: 1;
-}
-
-/* ブログ名見出し（「◯◯ のブログ」） */
-.hero-name {
-    font-size: 20px;
-    font-weight: 700;
-    color: #0c1f35;
-    margin: 0 0 10px;
-    text-align: left;
-    letter-spacing: -0.02em;
-}
-
-/* 自己紹介の一言テキスト */
-.hero-bio {
-    font-weight: 500;
-    font-size: 15px;
-    color: #2a4a5e;
-    line-height: 1.75;
-    margin: 0;
-}
-
-/* 「👤 自己紹介を読む」「📖 使い方を見る」リンクボタン */
-.hero-links {
-    display: flex;
-    gap: 10px;
-    margin-top: 14px;
-    flex-wrap: wrap;
-}
-
-/* 「👤 自己紹介」「📄 免責事項」のリンクボタン。
-   ------------------------------------------------------------
-   アイコン（span）とラベルを横並びで縦中央に揃えるため inline-flex にする。
-   inline-block のままだと絵文字のベースラインが文字とわずかにずれ、
-   アイコンが上下に浮いて見えることがある。 */
-.hero-link-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 18px;
-    font-size: 13px;
-    font-weight: 600;
-    color: #0369a1;
-    background: #e0f2fe;
-    border: 1px solid #7dd3fa;
-    border-radius: 20px;
-    text-decoration: none;
-    transition: all 0.18s;
-    white-space: nowrap;
-}
-
-.hero-link-btn:hover {
-    background: #bae6fd;
-    border-color: #0ea5e9;
-    color: #0c1f35;
-    text-decoration: none;
-}
-
-/* ボタン先頭のアイコン（絵文字）。
-   絵文字はフォントによって縦位置が安定しないため、line-height: 1 で
-   行ボックスの影響を断ち、サイズだけラベルより少し大きくして調整する。 */
-.hero-link-btn-icon {
-    font-size: 15px;
-    line-height: 1;
-    flex: 0 0 auto;
-}
-
 
 /* ------------------------------------------------------------
-   【index.html】hero 内へ移動したサイト統計のラッパ（hero-stats）
+   【index.html】hero 内のサイト統計のラッパ（hero-stats）
    ------------------------------------------------------------
-   自己紹介テキスト（hero-main）との区切りに点線を引く。
-   色は半透明のセルリアンにしてあるため、ライト／ダーク
-   どちらの背景でも馴染み、dark-mode.css 側の追記が不要。
+   【デザイン変更】以前は上にあった自己紹介テキストとの区切りとして
+   点線（border-top）と上余白（padding-top）を持っていたが、自己紹介の
+   廃止でカード内の唯一かつ先頭のブロックになったため、どちらも削除した
+   （残すとカード上部に意味のない点線が1本浮いて見える）。
+   現在はレイアウト上の指定を持たないが、.hero-stats .stats-section で
+   統計カードを全幅にする起点として必要なのでクラス自体は残している。
    ------------------------------------------------------------ */
-.hero-stats {
-    border-top: 1px dashed rgba(14, 165, 233, 0.35);
-    padding-top: 22px;
-}
 
-/* 統計ブロックの小見出し（「📊 このブログの統計」） */
+/* 統計ブロックの小見出し（「📊 MITO Blog統計情報」） */
 .hero-stats-title {
     font-size: 13px;
     font-weight: 700;
@@ -642,51 +559,15 @@
    ========================================================================== */
 
 @media (max-width: 600px) {
-    /* --- hero（自己紹介）セクション --- */
-    .hero-main {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 16px;
-    }
-
+    /* --- hero（更新状況）セクション ---
+       自己紹介の廃止により、スマホ向けに上書きするのはカードの内側余白と
+       統計の小見出しサイズだけになった（アバター・ブログ名・紹介文・
+       リンクボタン用の上書きはすべて削除済み）。 */
     .hero-section {
-        gap: 20px;
         padding: 20px 16px;
     }
 
-    .hero-avatar img {
-        width: 64px;
-        height: 64px;
-    }
-
-    .hero-name {
-        font-size: 17px;
-    }
-
-    .hero-bio {
-    font-weight: 500;
-        font-size: 14px;
-    }
-
-    /* ラベルが「自己紹介」「免責事項」と短くなったため、スマホでも
-       縦積み（flex-direction: column）にせず横並びのまま折り返す。
-       狭い画面で入りきらない場合だけ flex-wrap が2段にしてくれる。 */
-    .hero-links {
-        flex-direction: row;
-        flex-wrap: wrap;
-        gap: 10px;
-    }
-
-    /* inline-flex になったので text-align ではなく justify-content で中央寄せする */
-    .hero-link-btn {
-        justify-content: center;
-    }
-
     /* --- hero 内のサイト統計 --- */
-    .hero-stats {
-        padding-top: 18px;
-    }
-
     .hero-stats-title {
         font-size: 12px;
         margin-bottom: 12px;

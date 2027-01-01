@@ -6,6 +6,12 @@
    html[data-theme="dark"] で前置して詳細度を高く保ち、!important 付きにも確実に効かせる。
    配色方針: 背景とカードの明度差を広げ、枠線を明るめ（囲みは 2px）にし、影で縁を立て、
    detail は階層（タイトル・区切り線・H2 下線・目次パネル）を際立たせる。
+
+   【デザイン変更】hero セクションから自己紹介（アバター・ブログ名・紹介文・
+   リンクボタン）を廃止したため、.hero-name / .hero-bio / .hero-link-btn /
+   .hero-avatar img への上書きは削除した。hero に残るのはカード面
+   （.hero-section）・見出し（.hero-section-title）・統計（.hero-stats-title /
+   .stats-*）のみ。
    ============================================================ */
 
 
@@ -247,7 +253,6 @@ html[data-theme="dark"] .related-card:hover .related-thumb {
    [5] カード内テキストの色
    ============================================================ */
 /* 見出し・主要テキスト */
-html[data-theme="dark"] .hero-name,
 html[data-theme="dark"] .hero-section-title,
 html[data-theme="dark"] .info-page-title,
 html[data-theme="dark"] .info-section-title,
@@ -265,13 +270,17 @@ html[data-theme="dark"] .post-form label,
 html[data-theme="dark"] .post-title a {
     color: var(--dk-text);
 }
+/* 統計の数値と、統計ブロックの小見出し「📊 MITO Blog統計情報」。
+   .hero-stats-title はライト側の濃い青（#0369a1）のままだと暗色の面
+   （--dk-surface）上でほとんど読めないため、ここでリンク色へ寄せる
+   （自己紹介の廃止で統計が hero の主役になり、視認性の影響が大きくなったため追加）。 */
 html[data-theme="dark"] .stats-number,
+html[data-theme="dark"] .hero-stats-title,
 html[data-theme="dark"] .profile-post-count strong {
     color: var(--dk-link);
 }
 
 /* 本文テキスト */
-html[data-theme="dark"] .hero-bio,
 html[data-theme="dark"] .info-section p,
 html[data-theme="dark"] .howto-item,
 html[data-theme="dark"] .profile-post-count,
@@ -432,7 +441,6 @@ html[data-theme="dark"] .detail-btn-back,
 html[data-theme="dark"] .page-btn,
 html[data-theme="dark"] .load-more-btn,
 html[data-theme="dark"] .load-less-btn,
-html[data-theme="dark"] .hero-link-btn,
 html[data-theme="dark"] .info-back-btn,
 html[data-theme="dark"] .genre-footer a,
 html[data-theme="dark"] .btn-edit,
@@ -449,7 +457,6 @@ html[data-theme="dark"] .detail-btn-back:hover,
 html[data-theme="dark"] .page-btn:hover:not(:disabled),
 html[data-theme="dark"] .load-more-btn:hover,
 html[data-theme="dark"] .load-less-btn:hover,
-html[data-theme="dark"] .hero-link-btn:hover,
 html[data-theme="dark"] .info-back-btn:hover,
 html[data-theme="dark"] .genre-footer a:hover,
 html[data-theme="dark"] .md-btn:hover,
@@ -780,7 +787,6 @@ html[data-theme="dark"] .hashtag-filter-label {
 /* ============================================================
    [14] アバター画像の縁・背景
    ============================================================ */
-html[data-theme="dark"] .hero-avatar img,
 html[data-theme="dark"] .info-page-avatar {
     background: var(--dk-surface-2);
     border-color: var(--dk-accent);

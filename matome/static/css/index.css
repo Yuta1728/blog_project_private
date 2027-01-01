@@ -76,7 +76,9 @@ a[role="button"]:hover {
 }
 
 
-/* 自己紹介（hero）セクションの見出しのフォント指定。
+/* 「更新状況」（hero）セクションの見出しのフォント指定。
+   【デザイン変更】hero は自己紹介欄をやめてサイト統計の表示専用になり、
+   見出しも「MITO Blogについて」→「更新状況」に変更した（クラス名は据え置き）。
    本体レイアウトは top_sections.css。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
 .hero-section-title {
     font-size: 1.5rem !important;

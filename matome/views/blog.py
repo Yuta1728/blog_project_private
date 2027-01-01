@@ -10,8 +10,8 @@
 #     （閲覧ごとの再変換が発生しない）。render_version が古い記事は detail() が
 #     その場で再生成・保存する（rendering.RENDER_VERSION を +1 すれば既存記事も自動更新）。
 #   ・N+1 回避のため joinedload(Post.user) / selectinload(Post.hashtags) を使う。
-#   ・統計（stats）と hero（自己紹介）は一覧のどのページでも表示するため毎回渡す。
-#     統計 3 クエリは _get_site_stats() 内で一定時間キャッシュして負荷を抑える。
+#   ・統計（stats）は hero（更新状況）セクションとして一覧のどのページでも表示する
+#     ため毎回渡す。統計 3 クエリは _get_site_stats() 内で一定時間キャッシュする。
 #   ・SQL で「常に真」を表すときは Python の True ではなく sqlalchemy.true() を使う。
 # ======================================================================
 
@@ -231,12 +231,14 @@ def index():
     if has_miscellaneous:
         genre_list_all.append('未分類')
 
-    # hero 用の管理者情報は全ページで表示するため毎回取得する（取得しないと
-    # 2ページ目以降や絞り込み中に hero.html のフォールバックと表示が食い違う）。
-    # username 完全一致の1行取得で軽量。
-    admin_user = User.query.filter_by(username=config.ADMIN_USERNAME).first()
+    # 【デザイン変更】hero.html から自己紹介（アバター・ブログ名・紹介文）を
+    # 廃止したため、一覧ページでは admin_user を参照しなくなった。
+    # 以前ここにあった
+    #     admin_user = User.query.filter_by(username=config.ADMIN_USERNAME).first()
+    # は全ページで 1 クエリ走っていたが、使い道がなくなったので削除した
+    # （/about は about() 側で引き続き取得する）。
 
-    # サイト統計は hero（自己紹介）と一緒に一覧のどのページでも表示する。
+    # サイト統計は hero（更新状況）セクションとして一覧のどのページでも表示する。
     # ページ番号や絞り込み条件に依存しないサイト全体の情報なので条件分岐はせず、
     # 取得コストは _get_site_stats() のキャッシュ（STATS_CACHE_TTL_SECONDS 秒）で抑える。
     # ※ 絞り込み中（検索・ジャンル・タグ）は出したくない場合は、ここを
@@ -253,9 +255,8 @@ def index():
         hashtags_in_genre = hashtags_in_genre,
         genre_list_all    = genre_list_all,   # インページ検索エリア用
         stats             = stats,            # hero 内の統計（全ページ共通で渡す）
-        admin_user        = admin_user,
         # 「最新の記事一覧」見出しの表示可否のみを制御するフラグ。
-        # hero（自己紹介）と統計はこのフラグに依存せず常に表示する。
+        # hero（更新状況＝統計）はこのフラグに依存せず常に表示する。
         show_top_sections = show_top_sections,
     )
 
@@ -274,7 +275,8 @@ def disclaimer():
     about.html と同じ .info-page-* レイアウトの静的ページ。
     DB もログイン状態も参照しない純粋な静的表示なので、about() と違って
     admin_user の取得は行わない（無駄なクエリを発生させない）。
-    全ページ共通フッターと hero.html のリンクボタンから遷移する。
+    全ページ共通フッターの「免責事項」リンクから遷移する
+    （hero.html にあったリンクボタンは自己紹介欄ごと廃止した）。
     """
     return render_template('disclaimer.html')
 

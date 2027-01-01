@@ -1,53 +1,45 @@
-{# templates/hero.html #}
+{# ======================================================================
+   hero.html — トップ（記事一覧）の「更新状況」セクション
+   ======================================================================
+   index.html の末尾から {% include %} される共通パーツ。
 
-<h3 class="hero-section-title">MITO Blogについて</h3>
+   【デザイン変更（自己紹介の廃止）】
+     以前はこのファイルが「管理者アバター ＋ ブログ名 ＋ ひとこと紹介 ＋
+     『👤 自己紹介』『📄 免責事項』のリンクボタン」という自己紹介欄で、
+     その下にサイト統計を置いていた。
+     しかし共通フッター（_footer.html）が同じ紹介文と About / 免責事項への
+     リンクを既に持っており、同じ情報が 1 画面に二重で出ていたため、
+     自己紹介の行（アバター画像を含む .hero-main 一式）はすべて削除し、
+     このセクションはサイト統計の表示専用にした。
+     見出しも「MITO Blogについて」→「更新状況」に変更している。
 
-<section class="hero-section">
+     これに伴い不要になったスタイル（.hero-main / .hero-avatar / .hero-body /
+     .hero-name / .hero-bio / .hero-links / .hero-link-btn 系）は
+     top_sections.css・dark-mode.css からも削除済み。
+     自己紹介の本文そのものは about.html（/about）に残っており、
+     フッターの「About」リンクから辿れる。
 
-    {# アバター ＋ 自己紹介テキスト（横並び行） #}
-    <div class="hero-main">
-        <div class="hero-avatar">
-            {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
-               CSS 上の表示サイズ（80x80）に合わせた値を指定する。 #}
-            <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-                 alt="管理者アバター" width="80" height="80">
-        </div>
-        <div class="hero-body">
-            <h2 class="hero-name">
-                {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} のブログ
-            </h2>
-            <p class="hero-bio">
-                MITO Blogでは、日々の出来事や趣味・技術メモなどを気ままに発信しています。
-            </p>
-            {# リンクボタンは「アイコン＋ラベル」の2つ構成。
-               アイコンは装飾なので aria-hidden="true" で読み上げ対象から外し、
-               スクリーンリーダーには「自己紹介」「免責事項」だけが読まれるようにする。
-               URL は他のテンプレートと揃えて url_for() で組み立てる
-               （ルート変更時にテンプレート修正が不要になる）。 #}
-            <div class="hero-links">
-                <a href="{{ url_for('blog.about') }}" class="hero-link-btn">
-                    <span class="hero-link-btn-icon" aria-hidden="true">👤</span>自己紹介
-                </a>
-                <a href="{{ url_for('blog.disclaimer') }}" class="hero-link-btn">
-                    <span class="hero-link-btn-icon" aria-hidden="true">📄</span>免責事項
-                </a>
-            </div>
-        </div>
-    </div>
+   【stats について】
+     統計はページ番号や絞り込み条件に左右されないサイト全体の情報なので、
+     views/blog.py の index() が全ページ共通で渡す（取得は同ファイルの
+     _get_site_stats() がキャッシュ付きで行う）。そのため記事一覧を
+     2・3 ページ目へ送っても統計は消えない。
+     下の {% if stats %} は、stats を渡さないページから誤って include された
+     ときに空のカードだけが残らないようにするための保険。
 
-    {# サイト統計（本体は stats.html）。
-       【デザイン変更】以前は「絞り込みなしトップの 1 ページ目」でしかビューが stats を
-       取得しなかったため、記事一覧の 2・3 ページ目へ送ると自己紹介欄から統計だけが
-       消えて一般閲覧者に違和感が残っていた。統計はページ番号や絞り込みに左右されない
-       サイト全体の情報なので、views/blog.py 側で index() の全ページ共通に取得する形へ
-       変更し、hero と同じく常に表示されるようにした（取得コストは同ファイルの
-       _get_site_stats() 内でキャッシュして抑えている）。
-       下の {% if stats %} は hero.html を他ページから include したときの保険として残す。 #}
-    {% if stats %}
+   【スタイル】static/css/top_sections.css（見出しの文字サイズは index.css）
+   ====================================================================== #}
+{% if stats %}
+
+    <h3 class="hero-section-title">更新状況</h3>
+
+    <section class="hero-section">
+        {# 統計カードのラッパ。全幅・均等配置にする上書きは
+           top_sections.css の .hero-stats .stats-section を参照。 #}
         <div class="hero-stats">
             <p class="hero-stats-title">📊 MITO Blog統計情報</p>
             {% include 'stats.html' %}
         </div>
-    {% endif %}
+    </section>
 
-</section>
+{% endif %}
