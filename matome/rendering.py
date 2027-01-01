@@ -5,6 +5,8 @@
 # 投稿・編集時に render_post_body() を呼び、結果を Post.body_html / toc_html に保存し、
 # 詳細表示は保存済み HTML をそのまま出力する（閲覧ごとの再変換は発生しない）。
 # 入力は body / img_name / img_captions のみで、リクエストやログイン状態に依存しない。
+# （本文画像の width / height 属性を得るために保存済み画像のヘッダだけを読むので、
+#   Flask のアプリケーションコンテキストは必要。取得に失敗しても属性を省いて続行する。）
 # ======================================================================
 
 import re
@@ -21,7 +23,9 @@ from markupsafe import escape             # HTML 直組み立て時のエスケ�
 #
 # 履歴: 1=初版 / 2=YouTubeサムネ高解像度化 / 3=[link:]対応 / 4=リンクカード2カラム化
 #       5=箇条書き行（●）を <ul class="post-bullet-list"> + <li> へ構造化
-RENDER_VERSION = 5
+#       6=本文画像を class + width/height 属性付きで出力（PC での自動縮小表示／
+#         レイアウトシフト防止／遅延読み込み対応。インライン style は CSS へ移管）
+RENDER_VERSION = 6
 
 
 def render_post_body(body: str, img_name: str | None = None,
@@ -62,23 +66,46 @@ def render_post_body(body: str, img_name: str | None = None,
             raw_caption = captions[index].strip() if index < len(captions) else ''
             caption     = escape(raw_caption)  # HTML 特殊文字を無害化
 
+            # 実寸（width/height 属性）と向きクラス（is-portrait など）を取得する。
+            # 取得できなかった場合は両方とも空文字になり、属性なしで出力される。
+            size_attrs, orient_class = _img_geometry_attrs(img_file)
+
             if caption:
                 # キャプションあり → <figure> + <figcaption>
                 img_tag = (
-                    f'<figure class="post-figure">'
-                    f'<img src="/static/img/posts/{img_file}" alt="{caption}" style="max-width:100%; height:auto;">'
+                    f'<figure class="post-figure{orient_class}">'
+                    f'<img class="post-body-img" src="/static/img/posts/{img_file}"'
+                    f' alt="{caption}"{size_attrs} loading="lazy" decoding="async">'
                     f'<figcaption class="post-figcaption">{caption}</figcaption>'
                     f'</figure>'
                 )
             else:
-                # キャプションなし → 中央寄せの <img> のみ
+                # キャプションなし → 中央寄せの <img> のみ。
+                # <p> の内側に置かれることがあるため、ブロック要素（div）ではなく
+                # インライン要素の <span> を CSS で display:block にして使う。
+                # alt="" は「説明の必要がない画像」の意味で、スクリーンリーダーに
+                # UUID のファイル名を読み上げさせないために明示する。
                 img_tag = (
-                    f'<span style="display:block; text-align:center; margin: 15px 0;">'
-                    f'<img src="/static/img/posts/{img_file}" style="max-width:100%; height:auto;">'
+                    f'<span class="post-figure-plain{orient_class}">'
+                    f'<img class="post-body-img" src="/static/img/posts/{img_file}"'
+                    f' alt=""{size_attrs} loading="lazy" decoding="async">'
                     f'</span>'
                 )
 
-            display_body = display_body.replace(f'[img{index+1}]', img_tag)
+            # 単独行に書かれた [imgN] は Markdown が <p>…</p> で囲んでしまう。
+            # <figure> はブロック要素で <p> の内側に置けず、ブラウザが <p> を
+            # 強制的に閉じるため空の段落が残り、画像の下に余分な余白ができていた。
+            # （detail.css の `.post-figure + p` も、図が <p> の中にあるせいで
+            #   一度も効いていなかった。）そこで [youtube:] / [link:] と同じく
+            # 囲みの <p> ごと差し替える。本文の途中に埋め込まれた [imgN] は
+            # 下の replace() でこれまでどおり置換される。
+            placeholder = f'[img{index+1}]'
+            display_body = re.sub(
+                rf'<p>\s*{re.escape(placeholder)}\s*</p>',
+                lambda _m: img_tag,
+                display_body
+            )
+            display_body = display_body.replace(placeholder, img_tag)
 
     # STEP 5. 未使用の [imgN] タグを除去
     display_body = re.sub(r'<p>\[img\d+\]</p>\n?', '', display_body)
@@ -108,6 +135,59 @@ def render_post_body(body: str, img_name: str | None = None,
 # ======================================================================
 # 内部ヘルパー関数群
 # ======================================================================
+
+# ======================================================================
+# 本文画像の寸法属性
+# ======================================================================
+# 本文画像は「横＝本文幅まで／縦＝画面に収まる高さまで」の両方で上限を掛け、
+# はみ出す場合は縦横比を保ったまま自動縮小して表示する（static/css/detail.css の
+# .post-body-img と --body-img-max-h）。その縮小をブラウザが 1 回の計算で
+# 確定できるよう、出力時に実寸を width / height 属性として書き込む。
+#
+# width / height 属性を付ける利点:
+#   ・画像の読み込み前から縦横比が分かるため、読み込み完了時に本文が
+#     ガタッとずれる（レイアウトシフト）のを防げる
+#   ・loading="lazy" と併用しても、表示位置と高さが最初から確定する
+#
+# 画素は読み込まずヘッダだけを見るため軽い処理だが、それでも実行されるのは
+# 記事の保存時と本文HTMLの再生成時だけで、閲覧のたびには発生しない
+# （生成結果は Post.body_html にキャッシュされる）。
+# ======================================================================
+
+# 向きの判定しきい値。ちょうど正方形に近いものを縦長／横長と呼ばないための余裕。
+_ORIENT_TOLERANCE = 1.05
+
+
+def _img_geometry_attrs(img_file: str) -> tuple[str, str]:
+    """本文画像の (width/height 属性文字列, 向きクラス文字列) を返す。
+
+    戻り値はそのまま HTML に連結できる形（前に半角スペース付き）にしてある。
+    実寸を取得できない場合は ('', '') を返し、属性・クラスなしで出力される
+    （表示は CSS の max-width / max-height だけで従来どおり成立する）。
+
+    向きクラスは CSS から縦長写真だけを狙えるようにするためのもの:
+        is-portrait（縦長） / is-landscape（横長） / is-square（ほぼ正方形）
+    """
+    try:
+        from services.images import get_image_size  # 循環 import を避けるため関数内で import
+        size = get_image_size(img_file)
+    except Exception:
+        size = None
+
+    if not size:
+        return '', ''
+
+    width, height = size
+
+    if height > width * _ORIENT_TOLERANCE:
+        orient = ' is-portrait'
+    elif width > height * _ORIENT_TOLERANCE:
+        orient = ' is-landscape'
+    else:
+        orient = ' is-square'
+
+    return f' width="{width}" height="{height}"', orient
+
 
 def _is_structural_line(s: str) -> bool:
     """空行展開の対象外にすべき「構造行」かを判定する。

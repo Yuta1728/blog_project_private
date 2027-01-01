@@ -391,6 +391,69 @@ h1 {
 /* 本文内の画像共通スタイル */
 article img { max-width: 100%; height: auto; display: block; margin: 25px auto; border-radius: 5px; }
 
+/* ============================================================
+   【detail.html】本文画像の自動フィット（PC 表示時の縦長写真対策）
+   ============================================================
+   スマートフォンで撮った縦長写真（3:4 など）は、横幅だけを本文幅に合わせると
+   表示高さが 1000px を超え、PC では 1 枚が画面に収まらなくなる。
+   （PC の本文表示幅は 1024px 以上の 2 カラム時で約 774px。3:4 の写真なら
+     774 x 1032px になり、ノート PC の表示領域の高さを軽く超えてしまう。）
+
+   そこで「横は本文幅まで・縦は画面に収まる高さまで」の 2 方向で上限を掛ける。
+   画像の width / height をどちらも auto のままにして max-width と max-height の
+   両方を与えると、ブラウザは縦横比を保ったまま枠に収まるサイズへ自動で縮小する
+   （CSS の「制約付きサイズの算出」。横長写真は縦が上限に当たらないので従来どおり）。
+   rendering.py が出力する width / height 属性により、この計算は画像の読み込みを
+   待たずに確定するため、本文が途中でガタッとずれることもない。
+
+   【大きさを変えたいとき】
+   下の --body-img-max-h（PC 表示時の画像の最大高さ）1 か所だけを変えればよい。
+     もっと大きく見せたい : min(80vh, 780px)
+     もっと小さく見せたい : min(60vh, 520px)
+   vh 側は「画面の高さに対する割合」、px 側は「大画面での上限」。
+   ※ この値を変えたら、services/images.py の BODY_IMAGE_MAX_HEIGHT も
+     その約 1.5 倍に合わせておくと、保存される画像サイズが無駄にならない。
+   ============================================================ */
+.detail-article-body {
+    --body-img-max-h: min(72vh, 680px);
+}
+
+/* キャプションなし画像のラッパ（rendering.py が出力する <span>）。
+   <p> の内側に入ることがあるため span を display: block にして中央寄せする。
+   以前はインライン style で指定していたものを CSS へ移管した。 */
+.detail-article-body .post-figure-plain {
+    display: block;
+    text-align: center;
+    margin: 25px auto;
+}
+
+/* PC（768px 以上）でのみ高さの上限を掛ける。
+   スマホは 1 カラムで横幅が狭く、縦長写真も素直にスクロールして見られるため
+   従来どおり「横幅いっぱい」のままにする（下部のメディアクエリ側は変更不要）。 */
+@media (min-width: 768px) {
+
+    /* 本文画像本体（キャプションあり／なしの両方に付く .post-body-img）。
+       width / height を auto に保ったまま縦横の上限を与えるのがポイント。 */
+    .detail-article-body img.post-body-img {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: var(--body-img-max-h);
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    /* 縮小された画像の幅にキャプションの行幅をそろえる。
+       figure を内容幅（fit-content）にして中央寄せすると、キャプションが
+       画像の真下に画像と同じ幅で収まり、写真との対応が分かりやすくなる。
+       ブラウザが内容幅を画像の実寸で計算した場合は max-width: 100% が効いて
+       従来どおり本文幅いっぱいの中央寄せになる（表示が崩れることはない）。 */
+    .detail-article-body .post-figure {
+        width: fit-content;
+        max-width: 100%;
+    }
+}
+
 /* ------------------------------------------------------------
    【detail.html】本文内の画像キャプション（[imgN]＋キャプション文）
    ------------------------------------------------------------
@@ -401,6 +464,9 @@ article img { max-width: 100%; height: auto; display: block; margin: 25px auto; 
      この変更はライトモードにのみ効く。
    ------------------------------------------------------------ */
 .post-figure { display: block; margin: 16px auto 8px; text-align: center; }
+/* height: auto は「縦横比を保って縮小させる」ために必須（上の max-height と対になる）。
+   max-height 自体はここでは指定せず、PC 用メディアクエリ側の
+   .detail-article-body img.post-body-img に任せる。 */
 .post-figure img { max-width: 100% !important; height: auto !important; display: block !important; margin: 0 auto !important; border-radius: 5px; }
 .post-figcaption { margin-top: 6px; text-align: center !important; font-size: 16px; color: #1a1a1a; line-height: 1.5; display: block; width: 100%; }
 .post-figure + p { margin-top: 0.6em; }
@@ -638,6 +704,8 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
     .detail-ul-li { width: 100%; }
     .detail-ul-li-a { font-size: 15px; padding: 13px 24px; display: block; text-align: center; width: 100%; box-sizing: border-box; min-height: 48px; }
     .post-figure { margin: 12px auto 6px; }
+    /* キャプションなし画像のラッパもスマホでは上下の余白を詰める */
+    .post-figure-plain { margin: 16px auto; }
     /* 画像キャプション（スマホ）: 12px → 13px に拡大 */
     .post-figcaption { font-size: 13px; }
     .related-section { margin-top: 28px; padding: 0 0 8px; }

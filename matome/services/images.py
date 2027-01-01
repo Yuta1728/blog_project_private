@@ -8,6 +8,7 @@
 #
 # 公開 API（views/admin.py から呼ぶ）: save_images / delete_images / save_thumbnail
 # （validate_image / allowed_file はテスト等からも使える公開ユーティリティ）
+# （get_image_size は rendering.py が <img width/height> を組み立てるために呼ぶ）
 # ======================================================================
 
 import os
@@ -22,15 +23,41 @@ ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
 ALLOWED_MIME_TYPES = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'}
 
 # ---- 画像最適化パラメータ --------------------------------------------
-# 本文画像は1サイズのみ配信。表示幅（detail.css の max-width 860px）と
-# 高精細ディスプレイを考慮しても長辺 1200px あれば足りる。
-# 大きすぎるとモバイル回線で転送量が無駄に増える。
-# ※ 変更しても既存のアップロード済み画像は縮小し直されない。
-BODY_IMAGE_MAX_EDGE = 1200
+# 本文画像は1サイズのみ配信する。アップロード時に下の「横 x 縦」の枠へ
+# 収まるよう自動縮小し（縦横比は保持、拡大はしない）、以降はこの1枚を配信する。
+#
+# 【なぜ「長辺」ではなく「横・縦」を別々に持つのか】
+#   以前は長辺だけを 1200px にそろえていた。しかしスマートフォンの写真は
+#   3:4（例 3024 x 4032）の縦長が多く、長辺基準では 900 x 1200px になる。
+#   PC の記事本文幅（1024px 以上の2カラム時で約 774px）いっぱいに広げると
+#   表示高さが約 1030px となり、1枚が画面に収まらず非常に見づらかった。
+#   そこで横と縦で別々に上限を持ち、縦長写真は「縦」基準で縮小されるようにする。
+#
+# 【値の根拠】
+#   横 1200px : PC の本文表示幅 約 774px の約 1.5 倍。高精細ディスプレイでも十分。
+#   縦 1000px : PC の画像表示高さの上限（detail.css の --body-img-max-h ＝
+#               min(72vh, 680px)）の約 1.5 倍。表示時はさらに CSS が縮めるため、
+#               この値まで落としても画質の差は分からない。
+#               → 3:4 の写真は 750 x 1000px となり、転送量は従来比で約 3 割減。
+#
+# ※ 表示側の上限（detail.css の --body-img-max-h）を変えたときは、
+#    その約 1.5 倍をこの BODY_IMAGE_MAX_HEIGHT に設定し直すこと。
+# ※ 変更しても既存のアップロード済み画像は縮小し直されない
+#    （画面上は detail.css 側の max-height が効くため表示崩れは起きない）。
+BODY_IMAGE_MAX_WIDTH  = 1200
+BODY_IMAGE_MAX_HEIGHT = 1000
 THUMBNAIL_MAX_WIDTH = 400
 JPEG_QUALITY       = 85   # 再エンコード品質（0〜100。大きいほど高画質・大サイズ）
 WEBP_QUALITY_BODY  = 82
 WEBP_QUALITY_THUMB = 80
+
+# ---- 展開後ピクセル数の上限（Decompression Bomb 対策）------------------
+# MAX_CONTENT_LENGTH はファイルサイズの制限でしかなく、圧縮率の高い PNG / WebP は
+# 数百 KB のファイルが展開後に数億ピクセルになりうる（例: 50000 x 50000px の単色 PNG）。
+# スマートフォンの写真は高画素のものでも 1200 万px 程度（例 4032 x 3024 = 約 1219 万px）
+# なので、4000 万px を超える入力は通常ありえないと判断して弾く。
+# Image.open() は遅延読み込みのため、img.size の参照時点ではまだ画素を展開していない。
+MAX_INPUT_PIXELS = 40_000_000
 
 
 # Pillow のリサンプリング定数を初回だけ解決してキャッシュする。
@@ -48,6 +75,56 @@ def _resample():
         except AttributeError:  # Pillow < 9.1 用のフォールバック
             _RESAMPLE = Image.LANCZOS
     return _RESAMPLE
+
+
+def _guard_pixel_count(img, filename: str | None = None) -> None:
+    """展開後のピクセル数が MAX_INPUT_PIXELS を超える画像を弾く（メモリ枯渇の防止）。
+
+    Image.open() 直後（画素を展開する前）に呼ぶこと。超過時は ValueError を送出する。
+    """
+    w, h = img.size
+    if w * h > MAX_INPUT_PIXELS:
+        current_app.logger.warning(
+            '解像度が大きすぎる画像のアップロードを拒否しました '
+            '(filename=%r, size=%dx%d)', filename, w, h
+        )
+        raise ValueError(
+            f'画像の解像度が大きすぎます（{w} x {h} px）。'
+            f'約 {MAX_INPUT_PIXELS // 10_000:,} 万画素までです。'
+            '縮小してからアップロードしてください。'
+        )
+
+
+def get_image_size(img_file: str) -> tuple[int, int] | None:
+    """保存済みの本文画像の実寸（幅, 高さ）を返す。取得できなければ None。
+
+    rendering.py が <img width="..." height="..."> を出力するために使う。
+    width / height 属性があるとブラウザが読み込み前に縦横比を把握できるため、
+    ・画像の読み込み完了時に本文がガタッとずれる（レイアウトシフト）のを防げる
+    ・detail.css の max-height による自動縮小が1回の計算で確定する
+    という 2 つの効果がある。
+
+    画素は読み込まない（Image.open() は遅延読み込みで、ヘッダのみで size が分かる）ため
+    軽量。呼び出しは記事の保存時・本文HTML再生成時だけで、閲覧ごとには発生しない。
+
+    ファイルが無い・壊れている・Pillow 未インストール・アプリコンテキスト外など、
+    どんな理由で失敗しても None を返す（width/height 属性が無いだけで表示は成立する）。
+    """
+    try:
+        from PIL import Image  # 本文HTML生成時のみ遅延 import
+
+        safe_name = os.path.basename(img_file.strip())
+        if not safe_name:
+            return None
+
+        path = os.path.join(current_app.static_folder, 'img', 'posts', safe_name)
+        with Image.open(path) as img:
+            w, h = img.size
+        if w > 0 and h > 0:
+            return w, h
+        return None
+    except Exception:
+        return None
 
 
 def allowed_file(filename: str) -> bool:
@@ -86,9 +163,11 @@ def validate_image(file) -> None:
 def _optimize_body_image_save(file, save_path: str, ext: str) -> None:
     """本文画像1枚を Pillow で最適化して save_path に保存する。
 
-    EXIF の向きを反映し、長辺が BODY_IMAGE_MAX_EDGE を超える場合のみ縮小、
-    元の形式を尊重して再エンコードする。アニメーション GIF は劣化を避けるため
-    原本をそのまま保存する。画像処理に失敗した場合は ValueError を送出する。
+    EXIF の向きを反映し、BODY_IMAGE_MAX_WIDTH x BODY_IMAGE_MAX_HEIGHT の枠に
+    収まらない場合のみ縦横比を保って縮小し（拡大はしない）、元の形式を尊重して
+    再エンコードする。スマートフォンの縦長写真はここで「縦」基準に縮小される。
+    アニメーション GIF は劣化を避けるため原本をそのまま保存する。
+    画像処理に失敗した場合は ValueError を送出する。
     """
     # import 失敗（未インストール等）は下の except で握り潰さず表面化させたいため try の外に置く
     from PIL import Image, ImageOps
@@ -96,6 +175,7 @@ def _optimize_body_image_save(file, save_path: str, ext: str) -> None:
     ext = ext.lower()
     try:
         img = Image.open(file.stream)
+        _guard_pixel_count(img, getattr(file, 'filename', None))
 
         # アニメーション GIF は原本を保存してフレーム・ループを保持する
         if getattr(img, 'is_animated', False):
@@ -104,7 +184,11 @@ def _optimize_body_image_save(file, save_path: str, ext: str) -> None:
             return
 
         img = ImageOps.exif_transpose(img)  # 撮影時の回転情報を画素に焼き込む
-        img.thumbnail((BODY_IMAGE_MAX_EDGE, BODY_IMAGE_MAX_EDGE), _resample())
+
+        # 枠（横 x 縦）に収まるよう縦横比を保って縮小する。thumbnail() は
+        # 「枠より小さい画像は拡大しない」ため、小さい画像はそのまま保存される。
+        # 縦長写真は縦が先に上限へ当たるので、横は自動的にそれより細くなる。
+        img.thumbnail((BODY_IMAGE_MAX_WIDTH, BODY_IMAGE_MAX_HEIGHT), _resample())
 
         if ext in ('.jpg', '.jpeg'):
             img = img.convert('RGB')  # JPEG は透過を持てない
@@ -209,6 +293,7 @@ def save_thumbnail(file) -> str | None:
 
     try:
         img = Image.open(file.stream)
+        _guard_pixel_count(img, getattr(file, 'filename', None))
         img = ImageOps.exif_transpose(img)
 
         # WebP は透過を保持したまま変換できる
