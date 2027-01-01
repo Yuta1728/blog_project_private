@@ -48,6 +48,11 @@
     {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
     <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
 
+    {# 全ページ共通フッター（_footer.html）のスタイル。
+       ダーク側の上書きも footer.css 内に含めてあり、セレクタを
+       html[data-theme="dark"] で前置してあるため dark-mode.css の後でも問題ない。 #}
+    <link rel="stylesheet" href="{{ static_url('css/footer.css') }}">
+
     {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}
     {% block extra_css %}{% endblock %}
 </head>
@@ -144,7 +149,23 @@
       {% endif %}
     {% endwith %}
 
-    {% block content %}{% endblock %}
+    {# ------------------------------------------------------------
+       本文ラッパー
+       ------------------------------------------------------------
+       footer.css でこの要素を flex: 1 0 auto にすることで、内容が短い
+       ページ（404・ログインなど）でもフッターが画面最下部に貼り付く
+       「スティッキーフッター」になる。
+       各テンプレートの {% block content %} はこの div の内側に入るため、
+       既存ページのレイアウトには影響しない。
+       ------------------------------------------------------------ #}
+    <div class="site-main">
+        {% block content %}{% endblock %}
+    </div>
+
+    {# 全ページ共通フッター（コピーライト＋免責事項）。
+       全テンプレートが base.html を継承しているため、ここに置くだけで
+       全ページの最下部に共通表示される。 #}
+    {% include "_footer.html" %}
 
     {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
     <script src="{{ static_url('js/base.js') }}"></script>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{# ======================================================================
+   disclaimer.html — 免責事項ページ
+   ======================================================================
+   about.html と同じ .info-page-* 系レイアウト（top_sections.css）を使う
+   静的情報ページ。全ページ共通フッターのリンクと、トップページの
+   hero.html にある「📄 免責事項」ボタンから遷移する。
+
+   ダークモードは dark-mode.css が .info-page-body / .info-page-title /
+   .info-section-title / .info-section p / .info-page-avatar / .info-back-btn
+   をすべてカバーしているため、このページ用の追記は不要。
+   ====================================================================== #}
+
+{% block title %}免責事項｜MITO Blog{% endblock %}
+
+{# 免責事項は検索結果に出す必要がないため noindex を付ける。
+   ただしリンクはたどってほしいので follow は残す。 #}
+{% block meta %}
+<meta name="description" content="MITO Blog の免責事項・著作権・リンクについてのご案内です。">
+<meta name="robots" content="noindex, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="MITO Blog">
+<meta property="og:title" content="免責事項｜MITO Blog">
+<meta property="og:description" content="MITO Blog の免責事項・著作権・リンクについてのご案内です。">
+<meta property="og:url" content="{{ request.url }}">
+<meta name="twitter:card" content="summary">
+{% endblock %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。
+   about.html と同じ top_sections.css だけで完結する。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="info-page-container">
+    <div class="info-page-header">
+        {# about.html のアバター枠（.info-page-avatar）をそのまま流用し、
+           中身はサイトロゴにする。タイトルが隣にあるため alt="" の装飾画像扱い。 #}
+        <img src="{{ static_url('favicon/favicon.svg') }}"
+             alt="" class="info-page-avatar" width="72" height="72" decoding="async">
+        <h1 class="info-page-title">免責事項</h1>
+    </div>
+
+    <div class="info-page-body">
+        <section class="info-section">
+            <h2 class="info-section-title">免責事項</h2>
+            <p>
+                当ブログからのリンクやバナーなどで移動したサイトで提供される情報、サービス等について一切の責任を負いません。<br>
+                また当ブログのコンテンツ・情報について、できる限り正確な情報を提供するように努めておりますが、正確性や安全性を保証するものではありません。情報が古くなっていることもございます。<br>
+                当サイトに掲載された内容によって生じた損害等の一切の責任を負いかねますのでご了承ください。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">著作権について</h2>
+            <p>
+                当ブログで掲載している文章や画像などにつきましては、無断転載することを禁止します。<br>
+                当ブログは著作権や肖像権の侵害を目的としたものではありません。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">リンクについて</h2>
+            <p>
+                当ブログは基本的にリンクフリーです。リンクを行う場合の許可や連絡は不要です。
+            </p>
+        </section>
+    </div>
+
+    <div class="info-page-footer">
+        <a href="{{ url_for('blog.index') }}" class="info-back-btn">← トップに戻る</a>
+    </div>
+</div>
+
+{% endblock %}

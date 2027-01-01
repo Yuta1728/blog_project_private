@@ -1,0 +1,63 @@
+{# ======================================================================
+   _footer.html — 全ページ共通フッター
+   ======================================================================
+   base.html の本文（{% block content %}）直後で {% include %} される
+   共通パーツ。全テンプレートが base.html を継承しているため、
+   このファイル1か所を直せば全ページのフッターに反映される。
+
+   構成:
+     ① ブランド行   … ロゴアイコン ＋ サイト名 ＋ ひとこと紹介 ＋ ナビ
+     ② コピーライト … © 2026 MITO Blog
+
+   免責事項の本文はフッターには書かず、独立ページ（disclaimer.html /
+   ルート: blog.disclaimer）へのリンクとしてナビに置く。
+   本文を置くページはトップページの hero.html からもボタンで辿れる。
+
+   【年の更新について】
+     コピーライトの年は下の .site-footer-copyright の1か所だけに書いてある。
+     年を変えたいときはそこだけ直せばよい。
+
+   【スタイル】static/css/footer.css（ライト／ダーク両方を内包）
+   ====================================================================== #}
+<footer class="site-footer">
+    <div class="site-footer-container">
+
+        {# ---------- ① ブランド行（ロゴ・紹介文・フッターナビ） ---------- #}
+        <div class="site-footer-top">
+            <div class="site-footer-brand-block">
+                {# ロゴはヘッダーと同じ favicon.svg を流用し、サイト名はすぐ隣の
+                   テキストで読めるため img は alt="" の装飾画像扱いにする。
+                   画面下部にあり初期表示では見えないことが多いので loading="lazy"。 #}
+                <div class="site-footer-brand">
+                    <img class="site-footer-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="32" height="32"
+                         decoding="async" loading="lazy">
+                    <span class="site-footer-logo-text">MITO Blog</span>
+                </div>
+                <p class="site-footer-tagline">
+                    日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。
+                </p>
+            </div>
+
+            {# 免責事項は .is-notice を付けて他のナビ項目と区別する
+               （英語表記のページ内リンクに対し、注意書きページであることを示す）。 #}
+            <nav class="site-footer-nav" aria-label="フッターナビゲーション">
+                <ul>
+                    <li><a href="{{ url_for('blog.index') }}">Home</a></li>
+                    <li><a href="{{ url_for('blog.genre_list') }}">Search</a></li>
+                    <li><a href="{{ url_for('blog.about') }}">About</a></li>
+                    <li><a href="{{ url_for('blog.disclaimer') }}" class="is-notice">免責事項</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        {# ---------- ② コピーライト ---------- #}
+        <div class="site-footer-bottom">
+            <p class="site-footer-copyright">
+                <small>&copy; 2026 MITO Blog</small>
+            </p>
+        </div>
+
+    </div>
+</footer>

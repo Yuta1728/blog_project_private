@@ -98,8 +98,15 @@
     flex-wrap: wrap;
 }
 
+/* 「👤 自己紹介」「📄 免責事項」のリンクボタン。
+   ------------------------------------------------------------
+   アイコン（span）とラベルを横並びで縦中央に揃えるため inline-flex にする。
+   inline-block のままだと絵文字のベースラインが文字とわずかにずれ、
+   アイコンが上下に浮いて見えることがある。 */
 .hero-link-btn {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     padding: 8px 18px;
     font-size: 13px;
     font-weight: 600;
@@ -117,6 +124,15 @@
     border-color: #0ea5e9;
     color: #0c1f35;
     text-decoration: none;
+}
+
+/* ボタン先頭のアイコン（絵文字）。
+   絵文字はフォントによって縦位置が安定しないため、line-height: 1 で
+   行ボックスの影響を断ち、サイズだけラベルより少し大きくして調整する。 */
+.hero-link-btn-icon {
+    font-size: 15px;
+    line-height: 1;
+    flex: 0 0 auto;
 }
 
 
@@ -652,13 +668,18 @@
         font-size: 14px;
     }
 
+    /* ラベルが「自己紹介」「免責事項」と短くなったため、スマホでも
+       縦積み（flex-direction: column）にせず横並びのまま折り返す。
+       狭い画面で入りきらない場合だけ flex-wrap が2段にしてくれる。 */
     .hero-links {
-        flex-direction: column;
-        gap: 17px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 10px;
     }
 
+    /* inline-flex になったので text-align ではなく justify-content で中央寄せする */
     .hero-link-btn {
-        text-align: center;
+        justify-content: center;
     }
 
     /* --- hero 内のサイト統計 --- */

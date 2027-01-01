@@ -19,8 +19,18 @@
             <p class="hero-bio">
                 MITO Blogでは、日々の出来事や趣味・技術メモなどを気ままに発信しています。
             </p>
+            {# リンクボタンは「アイコン＋ラベル」の2つ構成。
+               アイコンは装飾なので aria-hidden="true" で読み上げ対象から外し、
+               スクリーンリーダーには「自己紹介」「免責事項」だけが読まれるようにする。
+               URL は他のテンプレートと揃えて url_for() で組み立てる
+               （ルート変更時にテンプレート修正が不要になる）。 #}
             <div class="hero-links">
-                <a href="/about" class="hero-link-btn">👤 自己紹介を読む</a>
+                <a href="{{ url_for('blog.about') }}" class="hero-link-btn">
+                    <span class="hero-link-btn-icon" aria-hidden="true">👤</span>自己紹介
+                </a>
+                <a href="{{ url_for('blog.disclaimer') }}" class="hero-link-btn">
+                    <span class="hero-link-btn-icon" aria-hidden="true">📄</span>免責事項
+                </a>
             </div>
         </div>
     </div>

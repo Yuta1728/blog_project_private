@@ -1,0 +1,299 @@
+/* ============================================================
+   footer.css — _footer.html（全ページ共通フッター）のスタイル
+   ============================================================
+   ライトテーマは base.css と同じ「Coastal Dawn」配色に合わせ、
+   ヘッダー（白面＋セルリアンの境界線）と対になる見た目にする。
+   上辺の 3px ボーダーはヘッダーの border-bottom と同じ色・太さで、
+   ページを上下から挟む形に揃えている。
+
+   ダークモードの上書きもこのファイル内にまとめてある。
+   base.html では dark-mode.css より後に読み込むが、ダーク側のセレクタは
+   すべて html[data-theme="dark"] を前置して詳細度を高くしてあるため、
+   読み込み順に関係なく確実にダーク配色が勝つ（pagetop.css と同じ方針）。
+   色は dark-mode.css が html[data-theme="dark"] に定義する --dk-* 変数を流用する。
+   ============================================================ */
+
+
+/* ============================================================
+   [1] スティッキーフッター（内容が短いページでも最下部に貼り付ける）
+   ------------------------------------------------------------
+   base.css の body は min-height: 100dvh を持つので、body を縦方向の
+   フレックスコンテナにし、本文ラッパー（.site-main）を伸縮させるだけで
+   「内容が少ないページではフッターが画面最下部、多いページでは
+   内容の下」という挙動になる。
+   ヘッダー・ドロワー・ページトップボタンはいずれも position: fixed で
+   フローから外れているため、フレックス化の影響を受けない。
+   ============================================================ */
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+/* 本文ラッパー（base.html が {% block content %} を包む div）。
+   余った高さをすべて引き受け、フッターを下へ押し下げる。
+   flex-basis: auto により中身が多いときは自然に伸びる。 */
+.site-main {
+    flex: 1 0 auto;
+}
+
+/* フッター自身は縮めない（内容が多いページで潰れないように） */
+.site-footer {
+    flex: 0 0 auto;
+}
+
+
+/* ============================================================
+   [2] フッター本体（白面 ＋ 上辺のセルリアン境界線）
+   ============================================================ */
+.site-footer {
+    background-color: #ffffff;
+    border-top: 3px solid #0ea5e9;
+    color: #2a4a5e;
+    margin-top: 60px;
+    /* ダークモード切り替え時に、ヘッダーと同じなめらかさで色を変える */
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+}
+
+/* 内側の横幅はヘッダー（.header-container）と同じ 1200px に揃える。
+   下の padding には safe-area を足し、iPhone のホームバー領域に
+   コピーライトが潜り込まないようにする。 */
+.site-footer-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 36px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+
+/* ============================================================
+   [3] ブランド行（ロゴ＋紹介文 ／ フッターナビ）
+   ------------------------------------------------------------
+   PC ではロゴ群を左、ナビを右に両端配置。
+   スマホでは flex-wrap により自然に縦積みへ切り替わる。
+   ============================================================ */
+.site-footer-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 18px 32px;
+    /* 区切り線は下の .site-footer-bottom の border-top 側だけに持たせる
+       （両方に引くと線が二重に並んで見えるため） */
+}
+
+/* ロゴ＋紹介文のかたまり。狭い画面では 1 行いっぱいに広がる */
+.site-footer-brand-block {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+/* ロゴアイコンとサイト名を横並びで縦中央に揃える。
+   line-height: 1 で行ボックス由来の余白を断ち、アイコンとの
+   中心ズレ（ヘッダー側と同じ現象）を防ぐ。 */
+.site-footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1;
+}
+
+/* SVG 側が角丸を持つため border-radius は不要。縮まないよう固定する。 */
+.site-footer-logo-icon {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    display: block;
+}
+
+.site-footer-logo-text {
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #0c1f35;
+}
+
+.site-footer-tagline {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.9;
+    color: #5a8ba8;
+    max-width: 48em;
+}
+
+/* フッターナビ（Home / Search / About）。
+   ヘッダーと同じ「背景・枠線なしの文字リンク」に統一する。 */
+.site-footer-nav {
+    flex: 0 0 auto;
+}
+
+.site-footer-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 24px;
+}
+
+.site-footer-nav ul li {
+    line-height: 1;
+}
+
+.site-footer-nav ul li a {
+    display: inline-block;
+    font-size: 16px;
+    font-weight: 600;
+    color: #0369a1;
+    text-decoration: none;
+    padding: 4px 2px;
+    transition: color 0.18s ease;
+    white-space: nowrap;
+}
+
+.site-footer-nav ul li a:hover {
+    color: #0ea5e9;
+    text-decoration: underline;
+}
+
+/* 免責事項リンク。英語表記のページ内リンク（Home / Search / About）と
+   並ぶため、先頭に小さなドットを置いて「注意書きページ」として区別する。
+   色は変えず、マーカーだけで差をつけることで主張しすぎないようにする。 */
+.site-footer-nav ul li a.is-notice::before {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 7px;
+    border-radius: 50%;
+    background-color: #38bdf8;
+    vertical-align: middle;
+    /* ドット自体はベースラインより少し上にあるほうが文字と揃って見える */
+    transform: translateY(-1px);
+}
+
+
+/* ============================================================
+   [4] コピーライト（最下部・中央寄せ）
+   ============================================================ */
+.site-footer-bottom {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid #bae6fd;
+    text-align: center;
+}
+
+/* <small> は既定で font-size が小さくなるが、ここでは
+   .site-footer-copyright 側で明示指定するため影響しない。 */
+.site-footer-copyright {
+    margin: 0;
+}
+
+.site-footer-copyright small {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #5a8ba8;
+}
+
+
+/* ============================================================
+   [5] レスポンシブ（スマホ）
+   ============================================================ */
+@media (max-width: 767px) {
+
+    .site-footer {
+        margin-top: 40px;
+    }
+
+    .site-footer-container {
+        padding: 26px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* ロゴ群とナビを縦積みにする */
+    .site-footer-top {
+        gap: 16px;
+    }
+
+    .site-footer-brand-block {
+        flex: 1 1 100%;
+    }
+
+    .site-footer-logo-icon {
+        width: 28px;
+        height: 28px;
+    }
+
+    .site-footer-logo-text {
+        font-size: 20px;
+    }
+
+    .site-footer-tagline {
+        margin-top: 10px;
+        font-size: 12.5px;
+        line-height: 1.85;
+    }
+
+    /* ナビは左寄せのまま折り返す（タップ領域を確保するため間隔を広めに） */
+    .site-footer-nav ul {
+        gap: 8px 20px;
+    }
+
+    .site-footer-nav ul li a {
+        font-size: 15px;
+        padding: 6px 2px;
+    }
+
+    .site-footer-bottom {
+        margin-top: 18px;
+        padding-top: 16px;
+    }
+
+    .site-footer-copyright small {
+        font-size: 12px;
+    }
+}
+
+
+/* ============================================================
+   [6] ダークモード（Coastal Dawn Night）
+   ------------------------------------------------------------
+   dark-mode.css が html[data-theme="dark"] に定義する --dk-* 変数を使う。
+   ヘッダー（.main-header）と同じく面色は --dk-surface、境界線は
+   --dk-accent-strong で、上下の枠が対になるように揃えている。
+   ============================================================ */
+html[data-theme="dark"] .site-footer {
+    background-color: var(--dk-surface);
+    border-top-color: var(--dk-accent-strong);
+    color: var(--dk-text-body);
+    /* 暗色背景から面を浮かせるため、上方向へ影を落とす */
+    box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.45);
+}
+
+/* 区切り線（ブランド行の下・コピーライトの上） */
+html[data-theme="dark"] .site-footer-top,
+html[data-theme="dark"] .site-footer-bottom {
+    border-color: var(--dk-border);
+}
+
+html[data-theme="dark"] .site-footer-logo-text {
+    color: var(--dk-text);
+}
+
+html[data-theme="dark"] .site-footer-tagline,
+html[data-theme="dark"] .site-footer-copyright small {
+    color: var(--dk-text-muted);
+}
+
+html[data-theme="dark"] .site-footer-nav ul li a {
+    color: var(--dk-link);
+}
+
+html[data-theme="dark"] .site-footer-nav ul li a:hover {
+    color: var(--dk-accent);
+}
+
+html[data-theme="dark"] .site-footer-nav ul li a.is-notice::before {
+    background-color: var(--dk-accent);
+}

@@ -194,6 +194,18 @@ def about():
     return render_template('about.html', admin_user=admin_user)
 
 
+@blog_bp.route('/disclaimer')
+def disclaimer():
+    """免責事項ページを表示する。
+
+    about.html と同じ .info-page-* レイアウトの静的ページ。
+    DB もログイン状態も参照しない純粋な静的表示なので、about() と違って
+    admin_user の取得は行わない（無駄なクエリを発生させない）。
+    全ページ共通フッターと hero.html のリンクボタンから遷移する。
+    """
+    return render_template('disclaimer.html')
+
+
 def _get_related_posts(post: Post, pub_filter, max_count: int = 4) -> list:
     """指定記事の関連記事を最大 max_count 件、関連スコアの高い順に返す。
 
@@ -436,7 +448,7 @@ def sitemap_xml():
     """
     # 静的ページ（lastmod なし）。entries は (loc, lastmod|None) のタプルを積む。
     entries = []
-    for endpoint in ('blog.index', 'blog.about', 'blog.genre_list'):
+    for endpoint in ('blog.index', 'blog.about', 'blog.disclaimer', 'blog.genre_list'):
         entries.append((url_for(endpoint, _external=True), None))
 
     # 公開記事（新着順）
