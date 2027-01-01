@@ -2648,42 +2648,6 @@ if not ADMIN_LOGIN_PATH:
     raise ValueError("【重大なエラー】環境変数 'ADMIN_LOGIN_PATH' が設定されていません。")
 </file>
 
-<file path="constants.py">
-# ======================================================================
-# constants.py — アプリ全体で共有する定数の一元管理
-# ======================================================================
-# ジャンル定義をここに集約し、変更を1か所で完結させる（DRY 原則）。
-#   GENRE_GROUPS   : カテゴリ付きジャンル定義（唯一の情報源）
-#                    → views/blog.py genre_list() のアコーディオン表示に使用
-#   DEFAULT_GENRES : GENRE_GROUPS を平坦化したフラットなジャンル一覧
-#                    → 投稿フォームの選択肢・検索エリア・独自ジャンル判定に使用
-# ======================================================================
-
-
-# GENRE_GROUPS : カテゴリ付きジャンル定義（Single Source of Truth）
-#
-# グループ構造をここに集約し、genre.html はこの定義をループ描画するだけにする
-# （ジャンルの追加/削除/グループ変更はこのファイル1か所で完結）。
-# タプルとリストの並び順が、そのまま一覧ページ（アコーディオン）の表示順になる。
-# ユーザーが「+ 新しいジャンルを作成する」で追加した独自ジャンルはここには含まれず、
-# blog.py 側で「その他」グループとして一覧末尾に自動表示される。
-GENRE_GROUPS = [
-    ('ライフスタイル', ['日常', '健康', '旅行', '趣味', 'イラスト']),
-    ('社会・経済',     ['ニュース', '経済', '投資']),
-    ('技術・勉強',     ['プログラミング学習', '開発記録', '資格勉強', '勉強']),
-    ('スポーツ',       ['サッカー', '野球', '競馬']),
-    ('娯楽',           ['アニメ', '漫画', '本', 'ゲーム', '音楽',
-                        '国内映画', '海外映画', '国内ドラマ', '海外ドラマ']),
-    ('仕事',           ['バイト', '就活', '仕事']),
-]
-
-
-# DEFAULT_GENRES : GENRE_GROUPS を平坦化したフラットなジャンル一覧。
-# グループ構造が不要な箇所（選択肢・検索・独自ジャンル判定）で使う。
-# GENRE_GROUPS から派生させることで二重管理を避ける（正本は GENRE_GROUPS）。
-DEFAULT_GENRES = [genre for _group_name, genres in GENRE_GROUPS for genre in genres]
-</file>
-
 <file path="db_check.md">
 # データベース使用容量の確認手順（PythonAnywhere / SQLite）
 
@@ -6084,406 +6048,79 @@ def mypage():
     )
 </file>
 
-<file path="app.py">
+<file path="constants.py">
 # ======================================================================
-# app.py — Flask アプリケーションのエントリーポイント
+# constants.py — アプリ全体で共有する定数の一元管理
 # ======================================================================
-# create_app() でアプリを組み立てる Application Factory パターン。
-# extensions.py と組み合わせて循環インポートを避け、テスト時に設定を
-# 変えた別アプリも作りやすくする。
+# ジャンル定義をここに集約し、変更を1か所で完結させる（DRY 原則）。
+#   GENRE_GROUPS   : カテゴリ付きジャンル定義（唯一の情報源）
+#                    → views/blog.py genre_list() のアコーディオン表示に使用
+#   DEFAULT_GENRES : GENRE_GROUPS を平坦化したフラットなジャンル一覧
+#                    → 投稿フォームの選択肢・検索エリア・独自ジャンル判定に使用
+#   ABOUT_POST_ID  : 「Blog」リンクボタンが指す紹介記事の投稿 ID
+#                    → ヘッダー/ドロワー/フッターの Blog リンク、about.html の
+#                      「詳細はこちら」、views/blog.py detail() の 404 分岐に使用
+# ======================================================================
+
+
+# GENRE_GROUPS : カテゴリ付きジャンル定義（Single Source of Truth）
 #
-# 主な構成: ログ設定 / static_url（キャッシュバスティング）/ 管理コマンド
-#   （rerender-posts・clean-orphan-images）/ create_app() 本体。
-# ======================================================================
-
-import os
-import sys
-import logging
-import click                                       # CLI コマンドのオプション定義に使用
-from urllib.parse import urlparse                  # 413 の遷移先判定（Open Redirect 対策）に使用
-from flask import (Flask, flash, redirect, url_for, abort,
-                   render_template, request)
-from flask.logging import default_handler          # Flask が既定で付ける StreamHandler
-from flask_login import current_user               # 413 の遷移先をログイン状態で分岐
-from flask_wtf.csrf import CSRFProtect  # 全フォームへの CSRF トークン強制適用
-from werkzeug.middleware.proxy_fix import ProxyFix  # リバースプロキシ配下での HTTPS 判定補正
-from extensions import db, login_manager, migrate
-from models import User, Post
-from rendering import render_post_body, RENDER_VERSION
-import config
-
-# Blueprint: 機能ごとにルートをまとめたモジュール（views/ 配下で定義）
-from views.auth  import auth_bp   # ログイン・ログアウト関連
-from views.blog  import blog_bp   # 一般公開ページ（一覧・詳細・ジャンル）
-from views.admin import admin_bp  # 管理者専用ページ（投稿・編集・削除・マイページ）
-
-
-def _is_production() -> bool:
-    """実行環境が「本番」かどうかを判定する（判定式をここ1か所に集約）。
-
-    DATABASE_URL が設定されている、または FLASK_ENV=production なら本番とみなす。
-    SQLite 運用（USE_SQLITE=1）では DATABASE_URL を使わないため、必ず
-    FLASK_ENV=production を設定して SECRET_KEY 必須化・Secure Cookie を有効にすること。
-    """
-    return (
-        os.getenv("DATABASE_URL") is not None
-        or os.getenv("FLASK_ENV") == "production"
-    )
-
-
-def _configure_logging(app: Flask, is_production: bool) -> None:
-    """app.logger の出力先（stderr）とフォーマットを設定する。
-
-    各ビューは current_app.logger.exception('...') を呼ぶだけで、メッセージと
-    トレースバックがここへ流れる。PythonAnywhere は WSGI の stderr を Error log に
-    書き出すため、追加設定なしで本番・開発の双方でログを確認できる。
-    レベルは環境変数 LOG_LEVEL 優先、無ければ本番=INFO / 開発=DEBUG。
-    """
-    level_name = os.getenv('LOG_LEVEL', 'INFO' if is_production else 'DEBUG').upper()
-    # 不正な値でも落ちないよう INFO にフォールバック
-    level = getattr(logging, level_name, logging.INFO)
-
-    # Flask 既定のハンドラを外す（残すと同じログが2行出る）
-    app.logger.removeHandler(default_handler)
-
-    # 自前ハンドラの多重登録を防ぐ（create_app はテスト等で複数回呼ばれ得る）。
-    # 目印の属性を付けておき、既にあれば付け替える。
-    for handler in list(app.logger.handlers):
-        if getattr(handler, '_mitoblog_handler', False):
-            app.logger.removeHandler(handler)
-
-    formatter = logging.Formatter(
-        '[%(asctime)s] %(levelname)s in %(module)s.%(funcName)s:%(lineno)d - %(message)s'
-    )
-    stream_handler = logging.StreamHandler(sys.stderr)
-    stream_handler.setFormatter(formatter)
-    stream_handler.setLevel(level)
-    stream_handler._mitoblog_handler = True   # 多重登録判定用の目印
-
-    app.logger.addHandler(stream_handler)
-    app.logger.setLevel(level)
-
-    # ルートロガーへ伝播させない（環境によっては二重出力になる）
-    app.logger.propagate = False
-
-    app.logger.info('ログ設定を初期化しました (level=%s, production=%s)',
-                    level_name, is_production)
-
-
-def _register_static_url_helper(app: Flask) -> None:
-    """テンプレート用の static_url() を登録し、静的ファイルのキャッシュ期間を延ばす。
-
-    static_url はファイルの mtime を ?v=... として URL に付けるため、更新すると
-    URL が変わって即反映される（長期キャッシュでも古い CSS が残らない）。
-    あわせて SEND_FILE_MAX_AGE_DEFAULT を 1 年に設定する（?v= が付くので安全）。
-    """
-    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 60 * 60 * 24 * 365  # 1 年（秒）
-
-    @app.template_global()
-    def static_url(filename: str) -> str:
-        """url_for('static', ...) に ?v=mtime を付けて返す。
-
-        使い方: href="{{ static_url('css/index.css') }}"
-        ファイルが見つからない場合は v=0 とし、500 を避けて url_for 同等の URL を返す。
-        """
-        try:
-            path = os.path.join(app.static_folder, filename)
-            version = int(os.path.getmtime(path)) if os.path.exists(path) else 0
-        except OSError:
-            # 稀な I/O エラーでもテンプレート描画を止めない
-            version = 0
-        return url_for('static', filename=filename, v=version)
-
-
-def _register_cli_commands(app: Flask) -> None:
-    """`flask <コマンド名>` で実行できる管理コマンドを登録する。
-
-    rerender-posts（本文 HTML の再生成）/ clean-orphan-images（孤児画像の掃除）。
-    """
-
-    # rendering.py 変更 + RENDER_VERSION 更新後に、既存記事のキャッシュ HTML を
-    # まとめて作り直すコマンド。
-    @app.cli.command('rerender-posts')
-    @click.option('--all', 'rerender_all', is_flag=True, default=False,
-                  help='バージョンに関係なく全記事を再生成する。')
-    @click.option('--dry-run', 'dry_run', is_flag=True, default=False,
-                  help='対象を表示するだけで DB には保存しない。')
-    def rerender_posts(rerender_all: bool, dry_run: bool):
-        """記事本文のキャッシュ HTML（body_html / toc_html）を再生成する。"""
-
-        # 対象の絞り込み。render_version != RENDER_VERSION を SQL で書くと NULL 行が
-        # 漏れるため、判定は Python 側で明示的に行う。
-        posts = Post.query.order_by(Post.id).all()
-
-        targets = [
-            p for p in posts
-            if rerender_all
-            or p.body_html is None
-            or p.render_version != RENDER_VERSION
-        ]
-
-        click.echo(f'全記事: {len(posts)} 件 / 再生成の対象: {len(targets)} 件 '
-                   f'(RENDER_VERSION = {RENDER_VERSION})')
-
-        if not targets:
-            click.echo('再生成が必要な記事はありません。')
-            return
-
-        if dry_run:
-            for p in targets:
-                click.echo(f'  [dry-run] post_id={p.id} '
-                           f'version={p.render_version} title={p.title[:30]!r}')
-            click.echo('--dry-run のため保存は行いませんでした。')
-            return
-
-        # 1件ずつ再生成して render_version を更新。
-        # updated_at は「記事内容の更新日時」なので HTML を作り直すだけのここでは触らない。
-        for p in targets:
-            p.body_html, p.toc_html = render_post_body(
-                p.body, p.img_name, p.img_captions
-            )
-            p.render_version = RENDER_VERSION
-
-        try:
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
-            app.logger.exception('本文 HTML の一括再生成に失敗しました。')
-            raise click.ClickException(
-                '再生成の保存に失敗しました。詳細はログを確認してください。'
-            )
-
-        click.echo(f'{len(targets)} 件の記事を再生成しました。')
-
-    @app.cli.command('clean-orphan-images')
-    @click.option('--delete', 'do_delete', is_flag=True, default=False,
-                  help='実際にファイルを削除する（付けないと一覧表示のみ）。')
-    def clean_orphan_images(do_delete: bool):
-        """static/img/posts/ 内の「どの記事からも参照されていない」孤児画像を掃除する。
-
-        commit 失敗後の片付け漏れや手動配置などで残った未参照ファイルがディスクを
-        食い潰すため、列挙・削除できるようにする。対象は本文画像（img_name）と
-        サムネイル専用画像（thumbnail_img）が保存される static/img/posts/ のみで、
-        プリセットの default_thumb（static/img/thbnails/）は対象外。
-        既定は一覧表示のみ（ドライラン）で、--delete を付けたときだけ削除する。
-        """
-        posts_dir = os.path.join(app.static_folder, 'img', 'posts')
-        if not os.path.isdir(posts_dir):
-            click.echo(f'ディレクトリが見つかりません: {posts_dir}')
-            return
-
-        # DB が参照しているファイル名を集める（img_name のカンマ区切りと thumbnail_img）
-        referenced: set[str] = set()
-        rows = Post.query.with_entities(Post.img_name, Post.thumbnail_img).all()
-        for img_name, thumbnail_img in rows:
-            if img_name:
-                referenced.update(x.strip() for x in img_name.split(',') if x.strip())
-            if thumbnail_img and thumbnail_img.strip():
-                referenced.add(thumbnail_img.strip())
-
-        # 実ファイルを走査して孤児を判定
-        orphans = []
-        for entry in os.listdir(posts_dir):
-            full = os.path.join(posts_dir, entry)
-            if not os.path.isfile(full):
-                continue          # サブディレクトリ等はスキップ
-            if entry not in referenced:
-                orphans.append(entry)
-
-        if not orphans:
-            click.echo(f'孤児画像はありません（DB 参照 {len(referenced)} 件）。')
-            return
-
-        click.echo(f'孤児画像: {len(orphans)} 件（DB 参照 {len(referenced)} 件）')
-        for f in orphans:
-            click.echo(f'  orphan: {f}')
-
-        if not do_delete:
-            click.echo('--delete を付けると実際に削除します。')
-            return
-
-        deleted = 0
-        for f in orphans:
-            try:
-                os.remove(os.path.join(posts_dir, f))
-                deleted += 1
-            except OSError:
-                app.logger.exception('孤児画像の削除に失敗しました (file=%s)', f)
-
-        click.echo(f'{deleted} / {len(orphans)} 件を削除しました。')
-        app.logger.info('孤児画像を掃除しました (deleted=%d, total=%d)',
-                        deleted, len(orphans))
-
-
-def create_app():
-    """Flask アプリインスタンスを生成して返すファクトリ関数。"""
-
-    app = Flask(__name__)
-
-    # 本番判定（以降の設定で共用）
-    is_production = _is_production()
-
-    # ログ設定は、以降の初期化で問題が起きても記録が残るよう最初に済ませる
-    _configure_logging(app, is_production)
-
-    # ProxyFix: リバースプロキシ（Render / Heroku / PythonAnywhere 等）配下では
-    # HTTPS がプロキシで終端され request.is_secure が False になるため、
-    # X-Forwarded-Proto / X-Forwarded-Host を信頼して補正する。
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
-
-    # SECRET_KEY（セッション・CSRF トークンの署名用）。
-    # 本番は未設定を許さず起動を停止、開発はローカル用の固定値でフォールバックする。
-    secret_key = os.getenv("SECRET_KEY")
-
-    if not secret_key:
-        if is_production:
-            raise ValueError("【重大なエラー】本番環境の環境変数 'SECRET_KEY' が設定されていません。")
-        else:
-            secret_key = "dev-secret-key-for-local-use"
-
-    app.config['SECRET_KEY'] = secret_key
-
-    # セッション Cookie: HttpOnly で JS からの読み取りを防ぎ、SameSite=Lax で
-    # 外部サイトからの送信を制限する。Secure は本番（HTTPS）でのみ有効。
-    app.config['SESSION_COOKIE_HTTPONLY'] = True
-    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
-    app.config['SESSION_COOKIE_SECURE']   = is_production
-
-    # ファイルアップロードサイズ制限（30MB）
-    app.config['MAX_CONTENT_LENGTH'] = 30 * 1024 * 1024  # 30MB
-
-    # DB 接続 URL（優先順位）:
-    #   (1) DATABASE_URL があれば最優先（Postgres / SQLite どちらでも可）
-    #   (2) USE_SQLITE=1 なら instance/blog.db を SQLite として使う（PythonAnywhere 無料枠向け）
-    #   (3) どちらも無ければローカル開発の PostgreSQL（docker-compose）に接続
-    database_url = os.getenv("DATABASE_URL")
-    use_sqlite   = os.getenv("USE_SQLITE", "").lower() in ("1", "true", "yes")
-
-    if database_url:
-        app.config['SQLALCHEMY_DATABASE_URI'] = database_url
-        app.logger.info('DB 接続先: DATABASE_URL（明示指定）を使用します。')
-
-    elif use_sqlite:
-        # DB ファイルの絶対パスは app.py の位置から自動計算する
-        basedir      = os.path.abspath(os.path.dirname(__file__))
-        instance_dir = os.path.join(basedir, 'instance')
-        os.makedirs(instance_dir, exist_ok=True)   # instance/ がなければ作成
-        sqlite_path  = os.path.join(instance_dir, 'blog.db')
-        app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{sqlite_path}"
-        app.logger.info('DB 接続先: SQLite (%s)', sqlite_path)
-
-    else:
-        local_db_url = (
-            f"postgresql+psycopg://{config.postgre_user}:{config.postgre_password}"
-            f"@localhost:15432/{config.postgre_DB}"
-        )
-        app.config['SQLALCHEMY_DATABASE_URI'] = local_db_url
-        app.logger.info('DB 接続先: ローカル PostgreSQL (localhost:15432)')
-
-    # モデル変更イベント発行は使わないのでオフ（メモリ節約）
-    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-
-    # テンプレートが static_url('...') を呼べるようにする（未登録だと UndefinedError）
-    _register_static_url_helper(app)
-
-    # 拡張機能の初期化（extensions.py のインスタンスを app に紐付け）
-    db.init_app(app)
-    migrate.init_app(app, db)
-    login_manager.init_app(app)
-
-    # CSRF 保護
-    csrf = CSRFProtect()
-    csrf.init_app(app)
-
-    # Flask-Login の詳細設定
-    login_manager.login_view = None
-
-    @login_manager.unauthorized_handler
-    def unauthorized():
-        # 未ログインで @login_required ページへのアクセスは、ログインへ誘導せず
-        # 404 を返して存在を偽装する。
-        abort(404)
-
-    @login_manager.user_loader
-    def load_user(user_id):
-        # セッションの user_id から User を取得（無ければ None）。get() は主キー取得の推奨 API。
-        return db.session.get(User, int(user_id))
-
-    # セキュリティヘッダー: MIME スニッフィング防止・クリックジャッキング防止・
-    # リファラ制限（既に付いていれば上書きしない）
-    @app.after_request
-    def set_security_headers(response):
-        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
-        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
-        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
-        return response
-
-    # カスタムエラーハンドラー（404 / 500 / 413）
-
-    @app.errorhandler(404)
-    def page_not_found(error):
-        # 未ログインでの @login_required アクセス（unauthorized_handler → abort(404)）も
-        # ここに来る。存在隠蔽の意図を保ったまま見た目だけ整える。
-        return render_template('404.html'), 404
-
-    @app.errorhandler(500)
-    def internal_server_error(error):
-        # 例外発生時はセッションが中途半端な状態のことがあるため必ず戻す。
-        db.session.rollback()
-        # errorhandler 内では例外情報が有効なので exception() でトレースバックを記録できる
-        app.logger.exception('500 Internal Server Error が発生しました。')
-        return render_template('500.html'), 500
-
-    @app.errorhandler(413)
-    def request_entity_too_large(error):
-        app.logger.warning('アップロードサイズ超過を検出しました (limit=%s bytes)',
-                           app.config.get('MAX_CONTENT_LENGTH'))
-        flash("アップロードされたファイルの合計サイズが30MBを超えています。", "danger")
-
-        # ログイン済みはマイページへ。未ログインだと admin.mypage は 404 になるため、
-        # 直前ページ（同一オリジンのみ）かトップへ戻す。
-        if current_user.is_authenticated:
-            return redirect(url_for('admin.mypage'))
-
-        referrer = request.referrer
-        if referrer:
-            ref = urlparse(referrer)
-            req = urlparse(request.url)
-            same_origin = (ref.scheme == req.scheme and ref.netloc == req.netloc)
-            if same_origin:
-                return redirect(referrer)
-
-        return redirect(url_for('blog.index'))
-
-    # Blueprint の登録
-    app.register_blueprint(auth_bp)   # /login, /logout 系
-    app.register_blueprint(blog_bp)   # /, /about, /genre, /<id>/detail 系
-    app.register_blueprint(admin_bp)  # /create, /<id>/update, /<id>/delete, /mypage 系
-
-    # 管理コマンドの登録（flask rerender-posts / clean-orphan-images）
-    _register_cli_commands(app)
-
-    app.logger.info('アプリケーションの初期化が完了しました。')
-
-    return app
+# グループ構造をここに集約し、genre.html はこの定義をループ描画するだけにする
+# （ジャンルの追加/削除/グループ変更はこのファイル1か所で完結）。
+# タプルとリストの並び順が、そのまま一覧ページ（アコーディオン）の表示順になる。
+# ユーザーが「+ 新しいジャンルを作成する」で追加した独自ジャンルはここには含まれず、
+# blog.py 側で「その他」グループとして一覧末尾に自動表示される。
+GENRE_GROUPS = [
+    ('ライフスタイル', ['日常', '健康', '旅行', '趣味', 'イラスト']),
+    ('社会・経済',     ['ニュース', '経済', '投資']),
+    ('技術・勉強',     ['プログラミング学習', '開発記録', '資格勉強', '勉強']),
+    ('スポーツ',       ['サッカー', '野球', '競馬']),
+    ('娯楽',           ['アニメ', '漫画', '本', 'ゲーム', '音楽',
+                        '国内映画', '海外映画', '国内ドラマ', '海外ドラマ']),
+    ('仕事',           ['バイト', '就活', '仕事']),
+]
+
+
+# DEFAULT_GENRES : GENRE_GROUPS を平坦化したフラットなジャンル一覧。
+# グループ構造が不要な箇所（選択肢・検索・独自ジャンル判定）で使う。
+# GENRE_GROUPS から派生させることで二重管理を避ける（正本は GENRE_GROUPS）。
+DEFAULT_GENRES = [genre for _group_name, genres in GENRE_GROUPS for genre in genres]
 
 
 # ======================================================================
-# 直接実行時のエントリポイント（python app.py で起動）
+# ABOUT_POST_ID : 「Blog」リンクボタンが指す紹介記事の投稿 ID
 # ======================================================================
-# PythonAnywhere は WSGI ファイルから create_app() を呼んで application として
-# 公開するため app.run() は使わない。この __main__ ブロックはローカル開発でのみ実行される。
-
-if __name__ == '__main__':
-    app = create_app()
-
-    # デバッグモードは「本番でない」かつ FLASK_DEBUG=1/true のときだけ有効にする
-    debug_mode = (
-        not _is_production()
-        and os.getenv("FLASK_DEBUG", "").lower() in ("1", "true")
-    )
-
-    app.run(debug=debug_mode)
+# ヘッダー（PC）・ドロワー（スマホ）・フッターの「Blog」リンク、および
+# about.html「📝 このブログについて」欄の「詳細はこちら」ボタンは、すべて
+# この ID の記事詳細（blog.detail → templates/detail.html）へ遷移する。
+# 本アプリの開発経緯・開発記録をまとめた記事を想定している。
+#
+# 【ここに定数として置く理由】
+#   リンク先を書いたテンプレートが base.html / _footer.html / about.html の
+#   3 か所あり、ビュー側（views/blog.py の detail()）でも「この記事だけは
+#   非公開なら 404」という分岐で同じ ID を参照する。計 4 か所に数字 2 を
+#   直書きすると、記事を作り直して ID が変わったときに直し漏れが出るため、
+#   正本をここ 1 か所に集約する（GENRE_GROUPS と同じ DRY の方針）。
+#
+# 【記事を差し替えるとき】
+#   新しい記事の ID（/<id>/detail の <id> 部分）へこの数字を書き換えるだけで、
+#   ヘッダー・ドロワー・フッター・about の 4 か所すべてが追従する。
+#
+# 【テンプレートからの参照方法】
+#   app.py の _register_template_globals() が Jinja のグローバル変数として
+#   登録しているため、テンプレートでは import なしで
+#       {{ url_for('blog.detail', id=ABOUT_POST_ID) }}
+#   と書ける。
+#
+# 【非公開・削除時の挙動】
+#   この記事を非公開（is_published = False）にした場合や記事ごと削除した
+#   場合、リンクを踏んだ一般利用者には 404（templates/404.html）を返す。
+#   通常記事のように「トップへリダイレクト＋フラッシュメッセージ」にすると、
+#   ナビゲーションの固定リンクから毎回トップに飛ばされて理由も分かりづらい
+#   ため、サイト内に存在しないページとして扱う（views/blog.py detail() 参照）。
+#   ※ 投稿者本人がログイン中の場合は、従来どおり非公開記事も閲覧できる
+#     （下書きの確認ができなくなるのを避けるため）。
+ABOUT_POST_ID = 2
 </file>
 
 <file path="templates/_macros.html">
@@ -6577,65 +6214,6 @@ if __name__ == '__main__':
     </div>
 </article>
 {% endmacro %}
-</file>
-
-<file path="templates/about.html">
-{% extends "base.html" %}
-
-{# ページタイトル: 管理者名を反映する。 #}
-{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<div class="info-page-container">
-    <div class="info-page-header">
-        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
-           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
-        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
-        <h1 class="info-page-title">
-            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
-        </h1>
-    </div>
-
-    <div class="info-page-body">
-        <section class="info-section">
-            <h2 class="info-section-title">👤 自己紹介</h2>
-            <p>
-                はじめまして!「MITO Blog」管理者の MITO です。<br>
-                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
-                最近はAIを活用したWebアプリ開発に挑戦中です。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">💡 興味・関心</h2>
-            <p>
-                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関連する知識や技術習得のため、
-                AIの活用法をはじめ、フロントエンドデザイン、セキュリティ設計、機械学習について勉強中です。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">📝 このブログについて</h2>
-            <p>
-                このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
-                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
-            </p>
-        </section>
-    </div>
-
-    <div class="info-page-footer">
-        <a href="/" class="info-back-btn">← トップに戻る</a>
-    </div>
-</div>
-
-{% endblock %}
 </file>
 
 <file path="templates/disclaimer.html">
@@ -6968,73 +6546,511 @@ if __name__ == '__main__':
 </section>
 </file>
 
-<file path="templates/_footer.html">
-{# ======================================================================
-   _footer.html — 全ページ共通フッター
-   ======================================================================
-   base.html の本文（{% block content %}）直後で {% include %} される
-   共通パーツ。全テンプレートが base.html を継承しているため、
-   このファイル1か所を直せば全ページのフッターに反映される。
+<file path="app.py">
+# ======================================================================
+# app.py — Flask アプリケーションのエントリーポイント
+# ======================================================================
+# create_app() でアプリを組み立てる Application Factory パターン。
+# extensions.py と組み合わせて循環インポートを避け、テスト時に設定を
+# 変えた別アプリも作りやすくする。
+#
+# 主な構成: ログ設定 / static_url（キャッシュバスティング）/ テンプレート
+#   グローバル（ABOUT_POST_ID）/ 管理コマンド（rerender-posts・
+#   clean-orphan-images）/ create_app() 本体。
+# ======================================================================
 
-   構成:
-     ① ブランド行   … ロゴアイコン ＋ サイト名 ＋ ひとこと紹介 ＋ ナビ
-     ② コピーライト … © 2026 MITO Blog
+import os
+import sys
+import logging
+import click                                       # CLI コマンドのオプション定義に使用
+from urllib.parse import urlparse                  # 413 の遷移先判定（Open Redirect 対策）に使用
+from flask import (Flask, flash, redirect, url_for, abort,
+                   render_template, request)
+from flask.logging import default_handler          # Flask が既定で付ける StreamHandler
+from flask_login import current_user               # 413 の遷移先をログイン状態で分岐
+from flask_wtf.csrf import CSRFProtect  # 全フォームへの CSRF トークン強制適用
+from werkzeug.middleware.proxy_fix import ProxyFix  # リバースプロキシ配下での HTTPS 判定補正
+from extensions import db, login_manager, migrate
+from models import User, Post
+from rendering import render_post_body, RENDER_VERSION
+from constants import ABOUT_POST_ID   # テンプレートへ渡す「Blog」リンク先の記事 ID
+import config
 
-   免責事項の本文はフッターには書かず、独立ページ（disclaimer.html /
-   ルート: blog.disclaimer）へのリンクとしてナビに置く。
-   以前はトップページの hero.html（自己紹介欄）にも同じリンクボタンがあったが、
-   このフッターと内容が重複していたため自己紹介欄ごと廃止した。現在この
-   フッターのナビが About・免責事項への唯一の導線になっている。
+# Blueprint: 機能ごとにルートをまとめたモジュール（views/ 配下で定義）
+from views.auth  import auth_bp   # ログイン・ログアウト関連
+from views.blog  import blog_bp   # 一般公開ページ（一覧・詳細・ジャンル）
+from views.admin import admin_bp  # 管理者専用ページ（投稿・編集・削除・マイページ）
 
-   【年の更新について】
-     コピーライトの年は下の .site-footer-copyright の1か所だけに書いてある。
-     年を変えたいときはそこだけ直せばよい。
 
-   【スタイル】static/css/footer.css（ライト／ダーク両方を内包）
-   ====================================================================== #}
-<footer class="site-footer">
-    <div class="site-footer-container">
+def _is_production() -> bool:
+    """実行環境が「本番」かどうかを判定する（判定式をここ1か所に集約）。
 
-        {# ---------- ① ブランド行（ロゴ・紹介文・フッターナビ） ---------- #}
-        <div class="site-footer-top">
-            <div class="site-footer-brand-block">
-                {# ロゴはヘッダーと同じ favicon.svg を流用し、サイト名はすぐ隣の
-                   テキストで読めるため img は alt="" の装飾画像扱いにする。
-                   画面下部にあり初期表示では見えないことが多いので loading="lazy"。 #}
-                <div class="site-footer-brand">
-                    <img class="site-footer-logo-icon"
-                         src="{{ static_url('favicon/favicon.svg') }}"
-                         alt="" width="32" height="32"
-                         decoding="async" loading="lazy">
-                    <span class="site-footer-logo-text">MITO Blog</span>
-                </div>
-                <p class="site-footer-tagline">
-                    日々の出来事や趣味・技術メモなどを気ままに発信している個人ブログです。
-                </p>
-            </div>
+    DATABASE_URL が設定されている、または FLASK_ENV=production なら本番とみなす。
+    SQLite 運用（USE_SQLITE=1）では DATABASE_URL を使わないため、必ず
+    FLASK_ENV=production を設定して SECRET_KEY 必須化・Secure Cookie を有効にすること。
+    """
+    return (
+        os.getenv("DATABASE_URL") is not None
+        or os.getenv("FLASK_ENV") == "production"
+    )
 
-            {# 免責事項は以前 .is-notice クラスでドット（・）のマーカーを付けていたが、
-               他のナビ項目と見た目を揃えるため、クラスごと廃止してただのリンクにした
-               （footer.css 側の .is-notice::before も削除済み）。 #}
-            <nav class="site-footer-nav" aria-label="フッターナビゲーション">
-                <ul>
-                    <li><a href="{{ url_for('blog.index') }}">Home</a></li>
-                    <li><a href="{{ url_for('blog.genre_list') }}">Search</a></li>
-                    <li><a href="{{ url_for('blog.about') }}">About</a></li>
-                    <li><a href="{{ url_for('blog.disclaimer') }}">免責事項</a></li>
-                </ul>
-            </nav>
-        </div>
 
-        {# ---------- ② コピーライト ---------- #}
-        <div class="site-footer-bottom">
-            <p class="site-footer-copyright">
-                <small>&copy; 2026 MITO Blog</small>
-            </p>
-        </div>
+def _configure_logging(app: Flask, is_production: bool) -> None:
+    """app.logger の出力先（stderr）とフォーマットを設定する。
 
+    各ビューは current_app.logger.exception('...') を呼ぶだけで、メッセージと
+    トレースバックがここへ流れる。PythonAnywhere は WSGI の stderr を Error log に
+    書き出すため、追加設定なしで本番・開発の双方でログを確認できる。
+    レベルは環境変数 LOG_LEVEL 優先、無ければ本番=INFO / 開発=DEBUG。
+    """
+    level_name = os.getenv('LOG_LEVEL', 'INFO' if is_production else 'DEBUG').upper()
+    # 不正な値でも落ちないよう INFO にフォールバック
+    level = getattr(logging, level_name, logging.INFO)
+
+    # Flask 既定のハンドラを外す（残すと同じログが2行出る）
+    app.logger.removeHandler(default_handler)
+
+    # 自前ハンドラの多重登録を防ぐ（create_app はテスト等で複数回呼ばれ得る）。
+    # 目印の属性を付けておき、既にあれば付け替える。
+    for handler in list(app.logger.handlers):
+        if getattr(handler, '_mitoblog_handler', False):
+            app.logger.removeHandler(handler)
+
+    formatter = logging.Formatter(
+        '[%(asctime)s] %(levelname)s in %(module)s.%(funcName)s:%(lineno)d - %(message)s'
+    )
+    stream_handler = logging.StreamHandler(sys.stderr)
+    stream_handler.setFormatter(formatter)
+    stream_handler.setLevel(level)
+    stream_handler._mitoblog_handler = True   # 多重登録判定用の目印
+
+    app.logger.addHandler(stream_handler)
+    app.logger.setLevel(level)
+
+    # ルートロガーへ伝播させない（環境によっては二重出力になる）
+    app.logger.propagate = False
+
+    app.logger.info('ログ設定を初期化しました (level=%s, production=%s)',
+                    level_name, is_production)
+
+
+def _register_static_url_helper(app: Flask) -> None:
+    """テンプレート用の static_url() を登録し、静的ファイルのキャッシュ期間を延ばす。
+
+    static_url はファイルの mtime を ?v=... として URL に付けるため、更新すると
+    URL が変わって即反映される（長期キャッシュでも古い CSS が残らない）。
+    あわせて SEND_FILE_MAX_AGE_DEFAULT を 1 年に設定する（?v= が付くので安全）。
+    """
+    app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 60 * 60 * 24 * 365  # 1 年（秒）
+
+    @app.template_global()
+    def static_url(filename: str) -> str:
+        """url_for('static', ...) に ?v=mtime を付けて返す。
+
+        使い方: href="{{ static_url('css/index.css') }}"
+        ファイルが見つからない場合は v=0 とし、500 を避けて url_for 同等の URL を返す。
+        """
+        try:
+            path = os.path.join(app.static_folder, filename)
+            version = int(os.path.getmtime(path)) if os.path.exists(path) else 0
+        except OSError:
+            # 稀な I/O エラーでもテンプレート描画を止めない
+            version = 0
+        return url_for('static', filename=filename, v=version)
+
+
+def _register_template_globals(app: Flask) -> None:
+    """全テンプレートから import なしで参照できる定数を Jinja に登録する。
+
+    ここで登録した名前は base.html / _footer.html / about.html など、
+    どのテンプレートからでも `{{ ABOUT_POST_ID }}` のように参照できる。
+
+    ABOUT_POST_ID:
+        ヘッダー（PC）・ドロワー（スマホ）・フッターの「Blog」リンクと、
+        about.html「📝 このブログについて」欄の「詳細はこちら」ボタンが指す
+        紹介記事の投稿 ID。正本は constants.py にあり、リンク先を変えたい
+        ときはそちらの数字だけを書き換える。
+
+        テンプレート側では
+            <a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}">Blog</a>
+        のように使う。context_processor（リクエストごとに辞書を作る仕組み）
+        ではなく jinja_env.globals を使うのは、値がリクエストに依存しない
+        ただの定数で、毎リクエストの辞書生成が不要なため。
+    """
+    app.jinja_env.globals['ABOUT_POST_ID'] = ABOUT_POST_ID
+
+
+def _register_cli_commands(app: Flask) -> None:
+    """`flask <コマンド名>` で実行できる管理コマンドを登録する。
+
+    rerender-posts（本文 HTML の再生成）/ clean-orphan-images（孤児画像の掃除）。
+    """
+
+    # rendering.py 変更 + RENDER_VERSION 更新後に、既存記事のキャッシュ HTML を
+    # まとめて作り直すコマンド。
+    @app.cli.command('rerender-posts')
+    @click.option('--all', 'rerender_all', is_flag=True, default=False,
+                  help='バージョンに関係なく全記事を再生成する。')
+    @click.option('--dry-run', 'dry_run', is_flag=True, default=False,
+                  help='対象を表示するだけで DB には保存しない。')
+    def rerender_posts(rerender_all: bool, dry_run: bool):
+        """記事本文のキャッシュ HTML（body_html / toc_html）を再生成する。"""
+
+        # 対象の絞り込み。render_version != RENDER_VERSION を SQL で書くと NULL 行が
+        # 漏れるため、判定は Python 側で明示的に行う。
+        posts = Post.query.order_by(Post.id).all()
+
+        targets = [
+            p for p in posts
+            if rerender_all
+            or p.body_html is None
+            or p.render_version != RENDER_VERSION
+        ]
+
+        click.echo(f'全記事: {len(posts)} 件 / 再生成の対象: {len(targets)} 件 '
+                   f'(RENDER_VERSION = {RENDER_VERSION})')
+
+        if not targets:
+            click.echo('再生成が必要な記事はありません。')
+            return
+
+        if dry_run:
+            for p in targets:
+                click.echo(f'  [dry-run] post_id={p.id} '
+                           f'version={p.render_version} title={p.title[:30]!r}')
+            click.echo('--dry-run のため保存は行いませんでした。')
+            return
+
+        # 1件ずつ再生成して render_version を更新。
+        # updated_at は「記事内容の更新日時」なので HTML を作り直すだけのここでは触らない。
+        for p in targets:
+            p.body_html, p.toc_html = render_post_body(
+                p.body, p.img_name, p.img_captions
+            )
+            p.render_version = RENDER_VERSION
+
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            app.logger.exception('本文 HTML の一括再生成に失敗しました。')
+            raise click.ClickException(
+                '再生成の保存に失敗しました。詳細はログを確認してください。'
+            )
+
+        click.echo(f'{len(targets)} 件の記事を再生成しました。')
+
+    @app.cli.command('clean-orphan-images')
+    @click.option('--delete', 'do_delete', is_flag=True, default=False,
+                  help='実際にファイルを削除する（付けないと一覧表示のみ）。')
+    def clean_orphan_images(do_delete: bool):
+        """static/img/posts/ 内の「どの記事からも参照されていない」孤児画像を掃除する。
+
+        commit 失敗後の片付け漏れや手動配置などで残った未参照ファイルがディスクを
+        食い潰すため、列挙・削除できるようにする。対象は本文画像（img_name）と
+        サムネイル専用画像（thumbnail_img）が保存される static/img/posts/ のみで、
+        プリセットの default_thumb（static/img/thbnails/）は対象外。
+        既定は一覧表示のみ（ドライラン）で、--delete を付けたときだけ削除する。
+        """
+        posts_dir = os.path.join(app.static_folder, 'img', 'posts')
+        if not os.path.isdir(posts_dir):
+            click.echo(f'ディレクトリが見つかりません: {posts_dir}')
+            return
+
+        # DB が参照しているファイル名を集める（img_name のカンマ区切りと thumbnail_img）
+        referenced: set[str] = set()
+        rows = Post.query.with_entities(Post.img_name, Post.thumbnail_img).all()
+        for img_name, thumbnail_img in rows:
+            if img_name:
+                referenced.update(x.strip() for x in img_name.split(',') if x.strip())
+            if thumbnail_img and thumbnail_img.strip():
+                referenced.add(thumbnail_img.strip())
+
+        # 実ファイルを走査して孤児を判定
+        orphans = []
+        for entry in os.listdir(posts_dir):
+            full = os.path.join(posts_dir, entry)
+            if not os.path.isfile(full):
+                continue          # サブディレクトリ等はスキップ
+            if entry not in referenced:
+                orphans.append(entry)
+
+        if not orphans:
+            click.echo(f'孤児画像はありません（DB 参照 {len(referenced)} 件）。')
+            return
+
+        click.echo(f'孤児画像: {len(orphans)} 件（DB 参照 {len(referenced)} 件）')
+        for f in orphans:
+            click.echo(f'  orphan: {f}')
+
+        if not do_delete:
+            click.echo('--delete を付けると実際に削除します。')
+            return
+
+        deleted = 0
+        for f in orphans:
+            try:
+                os.remove(os.path.join(posts_dir, f))
+                deleted += 1
+            except OSError:
+                app.logger.exception('孤児画像の削除に失敗しました (file=%s)', f)
+
+        click.echo(f'{deleted} / {len(orphans)} 件を削除しました。')
+        app.logger.info('孤児画像を掃除しました (deleted=%d, total=%d)',
+                        deleted, len(orphans))
+
+
+def create_app():
+    """Flask アプリインスタンスを生成して返すファクトリ関数。"""
+
+    app = Flask(__name__)
+
+    # 本番判定（以降の設定で共用）
+    is_production = _is_production()
+
+    # ログ設定は、以降の初期化で問題が起きても記録が残るよう最初に済ませる
+    _configure_logging(app, is_production)
+
+    # ProxyFix: リバースプロキシ（Render / Heroku / PythonAnywhere 等）配下では
+    # HTTPS がプロキシで終端され request.is_secure が False になるため、
+    # X-Forwarded-Proto / X-Forwarded-Host を信頼して補正する。
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
+    # SECRET_KEY（セッション・CSRF トークンの署名用）。
+    # 本番は未設定を許さず起動を停止、開発はローカル用の固定値でフォールバックする。
+    secret_key = os.getenv("SECRET_KEY")
+
+    if not secret_key:
+        if is_production:
+            raise ValueError("【重大なエラー】本番環境の環境変数 'SECRET_KEY' が設定されていません。")
+        else:
+            secret_key = "dev-secret-key-for-local-use"
+
+    app.config['SECRET_KEY'] = secret_key
+
+    # セッション Cookie: HttpOnly で JS からの読み取りを防ぎ、SameSite=Lax で
+    # 外部サイトからの送信を制限する。Secure は本番（HTTPS）でのみ有効。
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+    app.config['SESSION_COOKIE_SECURE']   = is_production
+
+    # ファイルアップロードサイズ制限（30MB）
+    app.config['MAX_CONTENT_LENGTH'] = 30 * 1024 * 1024  # 30MB
+
+    # DB 接続 URL（優先順位）:
+    #   (1) DATABASE_URL があれば最優先（Postgres / SQLite どちらでも可）
+    #   (2) USE_SQLITE=1 なら instance/blog.db を SQLite として使う（PythonAnywhere 無料枠向け）
+    #   (3) どちらも無ければローカル開発の PostgreSQL（docker-compose）に接続
+    database_url = os.getenv("DATABASE_URL")
+    use_sqlite   = os.getenv("USE_SQLITE", "").lower() in ("1", "true", "yes")
+
+    if database_url:
+        app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+        app.logger.info('DB 接続先: DATABASE_URL（明示指定）を使用します。')
+
+    elif use_sqlite:
+        # DB ファイルの絶対パスは app.py の位置から自動計算する
+        basedir      = os.path.abspath(os.path.dirname(__file__))
+        instance_dir = os.path.join(basedir, 'instance')
+        os.makedirs(instance_dir, exist_ok=True)   # instance/ がなければ作成
+        sqlite_path  = os.path.join(instance_dir, 'blog.db')
+        app.config['SQLALCHEMY_DATABASE_URI'] = f"sqlite:///{sqlite_path}"
+        app.logger.info('DB 接続先: SQLite (%s)', sqlite_path)
+
+    else:
+        local_db_url = (
+            f"postgresql+psycopg://{config.postgre_user}:{config.postgre_password}"
+            f"@localhost:15432/{config.postgre_DB}"
+        )
+        app.config['SQLALCHEMY_DATABASE_URI'] = local_db_url
+        app.logger.info('DB 接続先: ローカル PostgreSQL (localhost:15432)')
+
+    # モデル変更イベント発行は使わないのでオフ（メモリ節約）
+    app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+
+    # テンプレートが static_url('...') を呼べるようにする（未登録だと UndefinedError）
+    _register_static_url_helper(app)
+
+    # テンプレート共通の定数（ABOUT_POST_ID）を Jinja グローバルに登録する。
+    # base.html / _footer.html / about.html の「Blog」リンクがこれを参照する。
+    _register_template_globals(app)
+
+    # 拡張機能の初期化（extensions.py のインスタンスを app に紐付け）
+    db.init_app(app)
+    migrate.init_app(app, db)
+    login_manager.init_app(app)
+
+    # CSRF 保護
+    csrf = CSRFProtect()
+    csrf.init_app(app)
+
+    # Flask-Login の詳細設定
+    login_manager.login_view = None
+
+    @login_manager.unauthorized_handler
+    def unauthorized():
+        # 未ログインで @login_required ページへのアクセスは、ログインへ誘導せず
+        # 404 を返して存在を偽装する。
+        abort(404)
+
+    @login_manager.user_loader
+    def load_user(user_id):
+        # セッションの user_id から User を取得（無ければ None）。get() は主キー取得の推奨 API。
+        return db.session.get(User, int(user_id))
+
+    # セキュリティヘッダー: MIME スニッフィング防止・クリックジャッキング防止・
+    # リファラ制限（既に付いていれば上書きしない）
+    @app.after_request
+    def set_security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        return response
+
+    # カスタムエラーハンドラー（404 / 500 / 413）
+
+    @app.errorhandler(404)
+    def page_not_found(error):
+        # 未ログインでの @login_required アクセス（unauthorized_handler → abort(404)）も
+        # ここに来る。存在隠蔽の意図を保ったまま見た目だけ整える。
+        return render_template('404.html'), 404
+
+    @app.errorhandler(500)
+    def internal_server_error(error):
+        # 例外発生時はセッションが中途半端な状態のことがあるため必ず戻す。
+        db.session.rollback()
+        # errorhandler 内では例外情報が有効なので exception() でトレースバックを記録できる
+        app.logger.exception('500 Internal Server Error が発生しました。')
+        return render_template('500.html'), 500
+
+    @app.errorhandler(413)
+    def request_entity_too_large(error):
+        app.logger.warning('アップロードサイズ超過を検出しました (limit=%s bytes)',
+                           app.config.get('MAX_CONTENT_LENGTH'))
+        flash("アップロードされたファイルの合計サイズが30MBを超えています。", "danger")
+
+        # ログイン済みはマイページへ。未ログインだと admin.mypage は 404 になるため、
+        # 直前ページ（同一オリジンのみ）かトップへ戻す。
+        if current_user.is_authenticated:
+            return redirect(url_for('admin.mypage'))
+
+        referrer = request.referrer
+        if referrer:
+            ref = urlparse(referrer)
+            req = urlparse(request.url)
+            same_origin = (ref.scheme == req.scheme and ref.netloc == req.netloc)
+            if same_origin:
+                return redirect(referrer)
+
+        return redirect(url_for('blog.index'))
+
+    # Blueprint の登録
+    app.register_blueprint(auth_bp)   # /login, /logout 系
+    app.register_blueprint(blog_bp)   # /, /about, /genre, /<id>/detail 系
+    app.register_blueprint(admin_bp)  # /create, /<id>/update, /<id>/delete, /mypage 系
+
+    # 管理コマンドの登録（flask rerender-posts / clean-orphan-images）
+    _register_cli_commands(app)
+
+    app.logger.info('アプリケーションの初期化が完了しました。')
+
+    return app
+
+
+# ======================================================================
+# 直接実行時のエントリポイント（python app.py で起動）
+# ======================================================================
+# PythonAnywhere は WSGI ファイルから create_app() を呼んで application として
+# 公開するため app.run() は使わない。この __main__ ブロックはローカル開発でのみ実行される。
+
+if __name__ == '__main__':
+    app = create_app()
+
+    # デバッグモードは「本番でない」かつ FLASK_DEBUG=1/true のときだけ有効にする
+    debug_mode = (
+        not _is_production()
+        and os.getenv("FLASK_DEBUG", "").lower() in ("1", "true")
+    )
+
+    app.run(debug=debug_mode)
+</file>
+
+<file path="templates/about.html">
+{% extends "base.html" %}
+
+{# ページタイトル: 管理者名を反映する。 #}
+{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="info-page-container">
+    <div class="info-page-header">
+        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
+           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
+        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
+             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
+        <h1 class="info-page-title">
+            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
+        </h1>
     </div>
-</footer>
+
+    <div class="info-page-body">
+        <section class="info-section">
+            <h2 class="info-section-title">👤 自己紹介</h2>
+            <p>
+                はじめまして!「MITO Blog」管理者の MITO です。<br>
+                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
+                最近はAIを活用したWebアプリ開発に挑戦中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">💡 興味・関心</h2>
+            <p>
+                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関連する知識や技術習得のため、
+                AIの活用法をはじめ、フロントエンドデザイン、セキュリティ設計、機械学習について勉強中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">📝 このブログについて</h2>
+            <p>
+                このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
+                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
+            </p>
+
+            {# ---------- 「詳細はこちら」リンクボタン ----------
+               本ブログアプリの開発経緯・開発記録をまとめた紹介記事
+               （constants.ABOUT_POST_ID の記事詳細 = templates/detail.html）へ遷移する。
+               ヘッダー（PC）・ドロワー（スマホ）・フッターの「Blog」ボタンと同じ遷移先で、
+               リンク先 ID の正本は constants.py（app.py が Jinja グローバルとして渡す）。
+
+               ・段落のすぐ下に置きたいので <p> の外、.info-section の中に配置する
+                 （.info-section p は margin: 0 のため、余白は .info-section-actions 側で付ける）。
+               ・見た目は top_sections.css の .info-detail-btn（塗りつぶしの丸ボタン）。
+                 ページ下部の「← トップに戻る」（.info-back-btn＝枠線のみ）とは
+                 役割が違うため、あえて塗りつぶしで主導線だと分かるようにしている。
+               ・記事が非公開／削除されている場合、遷移先は 404 ページになる
+                 （views/blog.py detail() の ABOUT_POST_ID 分岐）。 #}
+            <div class="info-section-actions">
+                <a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="info-detail-btn">
+                    詳細はこちら<span class="info-detail-btn-arrow" aria-hidden="true">→</span>
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <div class="info-page-footer">
+        <a href="/" class="info-back-btn">← トップに戻る</a>
+    </div>
+</div>
+
+{% endblock %}
 </file>
 
 <file path="templates/genre.html">
@@ -7852,6 +7868,84 @@ html[data-theme="dark"] .error-message {
 html[data-theme="dark"] .preview-item.preview-item--thumb img {
     background: var(--dk-surface-2);
 }
+</file>
+
+<file path="templates/_footer.html">
+{# ======================================================================
+   _footer.html — 全ページ共通フッター
+   ======================================================================
+   base.html の本文（{% block content %}）直後で {% include %} される
+   共通パーツ。全テンプレートが base.html を継承しているため、
+   このファイル1か所を直せば全ページのフッターに反映される。
+
+   構成:
+     ① ブランド行   … ロゴアイコン ＋ サイト名 ＋ ひとこと紹介 ＋ ナビ
+     ② コピーライト … © 2026 MITO Blog
+
+   免責事項の本文はフッターには書かず、独立ページ（disclaimer.html /
+   ルート: blog.disclaimer）へのリンクとしてナビに置く。
+   以前はトップページの hero.html（自己紹介欄）にも同じリンクボタンがあったが、
+   このフッターと内容が重複していたため自己紹介欄ごと廃止した。現在この
+   フッターのナビが About・免責事項への唯一の導線になっている。
+
+   ナビ項目は Home / Search / About / Blog / 免責事項 の 5 つ。
+   「Blog」はヘッダー（PC）・ドロワー（スマホ）と同じ紹介記事
+   （constants.ABOUT_POST_ID の記事詳細）への導線で、About の右隣に置く。
+
+   【年の更新について】
+     コピーライトの年は下の .site-footer-copyright の1か所だけに書いてある。
+     年を変えたいときはそこだけ直せばよい。
+
+   【スタイル】static/css/footer.css（ライト／ダーク両方を内包）
+   ====================================================================== #}
+<footer class="site-footer">
+    <div class="site-footer-container">
+
+        {# ---------- ① ブランド行（ロゴ・紹介文・フッターナビ） ---------- #}
+        <div class="site-footer-top">
+            <div class="site-footer-brand-block">
+                {# ロゴはヘッダーと同じ favicon.svg を流用し、サイト名はすぐ隣の
+                   テキストで読めるため img は alt="" の装飾画像扱いにする。
+                   画面下部にあり初期表示では見えないことが多いので loading="lazy"。 #}
+                <div class="site-footer-brand">
+                    <img class="site-footer-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="32" height="32"
+                         decoding="async" loading="lazy">
+                    <span class="site-footer-logo-text">MITO Blog</span>
+                </div>
+                <p class="site-footer-tagline">
+                    日々の出来事や趣味・技術メモなどを気ままに発信している個人ブログです。
+                </p>
+            </div>
+
+            {# 免責事項は以前 .is-notice クラスでドット（・）のマーカーを付けていたが、
+               他のナビ項目と見た目を揃えるため、クラスごと廃止してただのリンクにした
+               （footer.css 側の .is-notice::before も削除済み）。 #}
+            <nav class="site-footer-nav" aria-label="フッターナビゲーション">
+                <ul>
+                    <li><a href="{{ url_for('blog.index') }}">Home</a></li>
+                    <li><a href="{{ url_for('blog.genre_list') }}">Search</a></li>
+                    <li><a href="{{ url_for('blog.about') }}">About</a></li>
+                    {# 「Blog」… ヘッダー・ドロワーと同じく、当ブログの開発経緯・
+                       開発記録をまとめた紹介記事（constants.ABOUT_POST_ID）の
+                       詳細ページへ遷移する。リンク先 ID は constants.py が正本で、
+                       app.py が Jinja グローバルとして渡している。 #}
+                    <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}">Blog</a></li>
+                    <li><a href="{{ url_for('blog.disclaimer') }}">免責事項</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        {# ---------- ② コピーライト ---------- #}
+        <div class="site-footer-bottom">
+            <p class="site-footer-copyright">
+                <small>&copy; 2026 MITO Blog</small>
+            </p>
+        </div>
+
+    </div>
+</footer>
 </file>
 
 <file path="rendering.py">
@@ -10190,6 +10284,253 @@ html[data-theme="dark"] .page-top-btn:focus-visible {
 {% endblock %}
 </file>
 
+<file path="static/css/link_card.css">
+/* ============================================================
+   link_card.css — 記事本文の [link:...] タグが変換されるリンクカードの見た目
+   detail.html（実表示）/ create.html・update.html（挿入モーダルのプレビュー）で読み込む。
+   配色は地図/YouTube 埋め込み（detail.css）と同じアクセントブルー系にそろえる。
+   ダークモードは html[data-theme="dark"] を前置して上書き（読み込み順に非依存）。
+   ============================================================ */
+
+
+/* ============================================================
+   [1] リンクカード本体（詳細ページで表示される実カード）
+   ============================================================ */
+.post-link-card {
+    display: flex;
+    align-items: stretch;
+    margin: 24px 0;
+    border: 1px solid #7dd3fa;
+    border-left: 4px solid #0ea5e9;
+    border-radius: 0 10px 10px 0;
+    background: #ffffff;
+    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
+    text-decoration: none;
+    overflow: hidden;
+    transition: box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
+}
+
+.post-link-card:hover {
+    background: #f0f9ff;
+    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.20);
+    transform: translateY(-1px);
+}
+
+.post-link-card-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;  /* 右画像より背が低いとき縦中央にそろえる */
+    gap: 6px;
+    padding: 14px 16px;
+    min-width: 0;             /* 子要素の省略（…）を効かせるため */
+    flex: 1 1 auto;           /* 残りの幅（右のファビコンパネル以外）を占有 */
+}
+
+.post-link-card-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.4;
+    color: #0369a1;
+    /* タイトルは最大 2 行で省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+}
+
+.post-link-card-desc {
+    font-size: 13px;
+    line-height: 1.5;
+    color: #555555;
+    /* 説明文は最大 2 行で省略 */
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+}
+
+/* ドメイン名（.com）は左カラムの最下段にテキストだけで表示する */
+.post-link-card-domain {
+    margin-top: 2px;
+    font-size: 12px;
+    color: #0ea5e9;
+    word-break: break-all;
+}
+
+/* ------------------------------------------------------------
+   右側のファビコン表示パネル（大きく表示）
+   ------------------------------------------------------------
+   左の body（テキスト）の隣に固定幅で置く。親 .post-link-card の
+   align-items: stretch により、このパネルはカードの高さいっぱいに伸びる。
+   薄いアクセント背景の上に、ファビコンを中央で大きく表示する。 */
+.post-link-card-thumb {
+    flex: 0 0 120px;          /* 幅 120px 固定（伸び縮みしない） */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: #f0f9ff;      /* 薄いアクセント背景 */
+    border-left: 1px solid #e0f2fe;
+}
+
+/* ファビコン本体。右パネル内で大きく（最大 72px 角）中央表示する。
+   favicon は正方形のロゴ画像なので、引き伸ばさず contain で全体を見せる。 */
+.post-link-card-favicon {
+    width: 72px;
+    height: 72px;
+    max-width: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    background: #ffffff;      /* 透過ファビコンでも見えるよう白地を敷く */
+    padding: 6px;
+    box-sizing: border-box;
+    box-shadow: 0 1px 3px rgba(12, 31, 53, 0.12);
+}
+
+
+/* ============================================================
+   [2] モーダル内プレビュー用の微調整
+   ============================================================
+   プレビューはクリックできないダミーカードのため、
+   ホバーの浮き上がりを無効化する。 */
+.post-link-card--preview {
+    margin: 0;
+    width: 100%;
+    cursor: default;
+}
+.post-link-card--preview:hover {
+    background: #ffffff;
+    transform: none;
+    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
+}
+
+/* ------------------------------------------------------------
+   モーダル全体のサイズ調整（画面外へのはみ出し防止）
+   ------------------------------------------------------------
+   流用元の .map-modal は「入力1つ＋プレビュー」前提で、デスクトップでは
+   高さ上限も内部スクロールも持たない（モバイルのみ max-height + スクロール）。
+   リンクモーダルは入力欄が3つ＋説明＋注記＋プレビューと要素が多く、
+   そのままだと縦に伸びて画面外へはみ出す。そこでリンクモーダルだけ
+   高さに上限を設け、ヘッダー／フッターは固定のまま本文部分だけを
+   内部スクロールさせる。 */
+#link-modal {
+    max-height: 90vh;          /* ビューポートを超えない */
+}
+#link-modal .map-modal-body {
+    overflow-y: auto;          /* 本文が長いときは本文だけスクロール */
+    flex: 1 1 auto;
+    min-height: 0;             /* flex 子要素がスクロールできるように */
+}
+
+/* プレビュー表示エリア（_link_modal.html の #link-preview-area）。
+   地図/YouTube のプレビュー枠（.map-preview-area）は中央寄せ＆高さ固定だが、
+   リンクカードは高さが可変なので、左寄せ・パディング付きに上書きする。
+   縦の高さは内容ぶんだけに抑え、固定の 260px を使わない。 */
+.link-preview-area {
+    display: block;
+    height: auto;
+    min-height: 0;
+    padding: 12px;
+    text-align: left;
+}
+
+/* モーダルの各入力欄の間隔（2 つ目以降のラベル上に余白を足す） */
+.link-modal-label-gap {
+    margin-top: 10px;
+}
+
+/* 入力欄の下余白を少し詰めて、全体の縦幅を圧縮する */
+#link-modal .map-modal-input {
+    margin-bottom: 10px;
+}
+
+/* 説明文は textarea。他の入力欄（.map-modal-input）と見た目をそろえつつ
+   複数行入力できるように高さと折り返しだけ調整する。 */
+.link-modal-textarea {
+    resize: vertical;
+    min-height: 46px;
+    line-height: 1.5;
+    font-family: inherit;
+}
+
+.link-modal-hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
+}
+
+
+/* ============================================================
+   [3] レスポンシブ（スマホ）
+   ============================================================ */
+@media (max-width: 767px) {
+    .post-link-card {
+        margin: 16px 0;
+    }
+    .post-link-card-body {
+        padding: 12px 14px;
+    }
+    .post-link-card-title {
+        font-size: 14px;
+    }
+    /* スマホでは右パネルとファビコンを少し小さくする */
+    .post-link-card-thumb {
+        flex-basis: 92px;
+        padding: 10px;
+    }
+    .post-link-card-favicon {
+        width: 56px;
+        height: 56px;
+    }
+}
+
+
+/* ============================================================
+   [4] ダークモード（html[data-theme="dark"] で上書き）
+   ============================================================ */
+html[data-theme="dark"] .post-link-card {
+    background: #1b2b3a;
+    border-color: #2a6f97;
+    border-left-color: #38bdf8;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .post-link-card:hover {
+    background: #22384a;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+}
+html[data-theme="dark"] .post-link-card-title {
+    color: #7dd3fc;
+}
+html[data-theme="dark"] .post-link-card-desc {
+    color: #c7d2da;
+}
+html[data-theme="dark"] .post-link-card-domain {
+    color: #56c2f0;
+}
+html[data-theme="dark"] .post-link-card-thumb {
+    background: #15222f;
+    border-left-color: #2a6f97;
+}
+html[data-theme="dark"] .post-link-card-favicon {
+    background: #e8eef3;      /* 透過ファビコンが暗所でも見えるよう明るい地を残す */
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+/* モーダル内プレビュー（ダーク時） */
+html[data-theme="dark"] .post-link-card--preview:hover {
+    background: #1b2b3a;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
+}
+html[data-theme="dark"] .link-modal-hint {
+    color: #94a3b8;
+}
+</file>
+
 <file path="static/css/dark-mode.css">
 /* ============================================================
    dark-mode.css — ダークモード「Coastal Dawn Night」
@@ -10670,6 +11011,37 @@ html[data-theme="dark"] .toggle-status-btn.published {
     color: #06131e;
 }
 
+
+/* about.html「このブログについて」の「詳細はこちら」ボタン（アクセント塗り）。
+   ライト側（top_sections.css の .info-detail-btn）は白文字＋セルリアン塗りだが、
+   暗色面の上では明るい水色の塗りに暗い文字を載せたほうがコントラストが取れる
+   （同じ方針の .page-btn.active / .toggle-status-btn.published に揃える）。
+   影もライト側の青い影のままだと暗い面に溶けるため、暗色用の影に差し替える。
+   影の大きさはライト側（top_sections.css）のボタン縮小に合わせて一段小さくしてある。 */
+html[data-theme="dark"] .info-detail-btn {
+    background: var(--dk-accent);
+    border-color: var(--dk-accent);
+    color: #06131e;
+    box-shadow: 0 1px 6px rgba(2, 8, 16, 0.45);
+}
+
+html[data-theme="dark"] .info-detail-btn:hover {
+    background: var(--dk-link);
+    border-color: var(--dk-link);
+    color: #06131e;
+    box-shadow: 0 3px 10px rgba(2, 8, 16, 0.55);
+}
+
+html[data-theme="dark"] .info-detail-btn:active {
+    background: var(--dk-accent-strong);
+    border-color: var(--dk-accent-strong);
+    color: #06131e;
+}
+
+html[data-theme="dark"] .info-detail-btn:focus-visible {
+    outline-color: var(--dk-link);
+}
+
 /* 危険（削除）系ボタン */
 html[data-theme="dark"] .btn-delete,
 html[data-theme="dark"] .hashtag-filter-clear,
@@ -11001,253 +11373,6 @@ html[data-theme="dark"] .auth-container h2 {
 }
 </file>
 
-<file path="static/css/link_card.css">
-/* ============================================================
-   link_card.css — 記事本文の [link:...] タグが変換されるリンクカードの見た目
-   detail.html（実表示）/ create.html・update.html（挿入モーダルのプレビュー）で読み込む。
-   配色は地図/YouTube 埋め込み（detail.css）と同じアクセントブルー系にそろえる。
-   ダークモードは html[data-theme="dark"] を前置して上書き（読み込み順に非依存）。
-   ============================================================ */
-
-
-/* ============================================================
-   [1] リンクカード本体（詳細ページで表示される実カード）
-   ============================================================ */
-.post-link-card {
-    display: flex;
-    align-items: stretch;
-    margin: 24px 0;
-    border: 1px solid #7dd3fa;
-    border-left: 4px solid #0ea5e9;
-    border-radius: 0 10px 10px 0;
-    background: #ffffff;
-    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
-    text-decoration: none;
-    overflow: hidden;
-    transition: box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
-}
-
-.post-link-card:hover {
-    background: #f0f9ff;
-    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.20);
-    transform: translateY(-1px);
-}
-
-.post-link-card-body {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;  /* 右画像より背が低いとき縦中央にそろえる */
-    gap: 6px;
-    padding: 14px 16px;
-    min-width: 0;             /* 子要素の省略（…）を効かせるため */
-    flex: 1 1 auto;           /* 残りの幅（右のファビコンパネル以外）を占有 */
-}
-
-.post-link-card-title {
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.4;
-    color: #0369a1;
-    /* タイトルは最大 2 行で省略 */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    word-break: break-word;
-}
-
-.post-link-card-desc {
-    font-size: 13px;
-    line-height: 1.5;
-    color: #555555;
-    /* 説明文は最大 2 行で省略 */
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;              /* 標準プロパティ（互換性のため併記） */
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    word-break: break-word;
-}
-
-/* ドメイン名（.com）は左カラムの最下段にテキストだけで表示する */
-.post-link-card-domain {
-    margin-top: 2px;
-    font-size: 12px;
-    color: #0ea5e9;
-    word-break: break-all;
-}
-
-/* ------------------------------------------------------------
-   右側のファビコン表示パネル（大きく表示）
-   ------------------------------------------------------------
-   左の body（テキスト）の隣に固定幅で置く。親 .post-link-card の
-   align-items: stretch により、このパネルはカードの高さいっぱいに伸びる。
-   薄いアクセント背景の上に、ファビコンを中央で大きく表示する。 */
-.post-link-card-thumb {
-    flex: 0 0 120px;          /* 幅 120px 固定（伸び縮みしない） */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 12px;
-    background: #f0f9ff;      /* 薄いアクセント背景 */
-    border-left: 1px solid #e0f2fe;
-}
-
-/* ファビコン本体。右パネル内で大きく（最大 72px 角）中央表示する。
-   favicon は正方形のロゴ画像なので、引き伸ばさず contain で全体を見せる。 */
-.post-link-card-favicon {
-    width: 72px;
-    height: 72px;
-    max-width: 100%;
-    object-fit: contain;
-    border-radius: 8px;
-    background: #ffffff;      /* 透過ファビコンでも見えるよう白地を敷く */
-    padding: 6px;
-    box-sizing: border-box;
-    box-shadow: 0 1px 3px rgba(12, 31, 53, 0.12);
-}
-
-
-/* ============================================================
-   [2] モーダル内プレビュー用の微調整
-   ============================================================
-   プレビューはクリックできないダミーカードのため、
-   ホバーの浮き上がりを無効化する。 */
-.post-link-card--preview {
-    margin: 0;
-    width: 100%;
-    cursor: default;
-}
-.post-link-card--preview:hover {
-    background: #ffffff;
-    transform: none;
-    box-shadow: 0 3px 10px rgba(14, 165, 233, 0.10);
-}
-
-/* ------------------------------------------------------------
-   モーダル全体のサイズ調整（画面外へのはみ出し防止）
-   ------------------------------------------------------------
-   流用元の .map-modal は「入力1つ＋プレビュー」前提で、デスクトップでは
-   高さ上限も内部スクロールも持たない（モバイルのみ max-height + スクロール）。
-   リンクモーダルは入力欄が3つ＋説明＋注記＋プレビューと要素が多く、
-   そのままだと縦に伸びて画面外へはみ出す。そこでリンクモーダルだけ
-   高さに上限を設け、ヘッダー／フッターは固定のまま本文部分だけを
-   内部スクロールさせる。 */
-#link-modal {
-    max-height: 90vh;          /* ビューポートを超えない */
-}
-#link-modal .map-modal-body {
-    overflow-y: auto;          /* 本文が長いときは本文だけスクロール */
-    flex: 1 1 auto;
-    min-height: 0;             /* flex 子要素がスクロールできるように */
-}
-
-/* プレビュー表示エリア（_link_modal.html の #link-preview-area）。
-   地図/YouTube のプレビュー枠（.map-preview-area）は中央寄せ＆高さ固定だが、
-   リンクカードは高さが可変なので、左寄せ・パディング付きに上書きする。
-   縦の高さは内容ぶんだけに抑え、固定の 260px を使わない。 */
-.link-preview-area {
-    display: block;
-    height: auto;
-    min-height: 0;
-    padding: 12px;
-    text-align: left;
-}
-
-/* モーダルの各入力欄の間隔（2 つ目以降のラベル上に余白を足す） */
-.link-modal-label-gap {
-    margin-top: 10px;
-}
-
-/* 入力欄の下余白を少し詰めて、全体の縦幅を圧縮する */
-#link-modal .map-modal-input {
-    margin-bottom: 10px;
-}
-
-/* 説明文は textarea。他の入力欄（.map-modal-input）と見た目をそろえつつ
-   複数行入力できるように高さと折り返しだけ調整する。 */
-.link-modal-textarea {
-    resize: vertical;
-    min-height: 46px;
-    line-height: 1.5;
-    font-family: inherit;
-}
-
-.link-modal-hint {
-    margin: 6px 0 0;
-    font-size: 12px;
-    color: #64748b;
-    line-height: 1.5;
-}
-
-
-/* ============================================================
-   [3] レスポンシブ（スマホ）
-   ============================================================ */
-@media (max-width: 767px) {
-    .post-link-card {
-        margin: 16px 0;
-    }
-    .post-link-card-body {
-        padding: 12px 14px;
-    }
-    .post-link-card-title {
-        font-size: 14px;
-    }
-    /* スマホでは右パネルとファビコンを少し小さくする */
-    .post-link-card-thumb {
-        flex-basis: 92px;
-        padding: 10px;
-    }
-    .post-link-card-favicon {
-        width: 56px;
-        height: 56px;
-    }
-}
-
-
-/* ============================================================
-   [4] ダークモード（html[data-theme="dark"] で上書き）
-   ============================================================ */
-html[data-theme="dark"] .post-link-card {
-    background: #1b2b3a;
-    border-color: #2a6f97;
-    border-left-color: #38bdf8;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-}
-html[data-theme="dark"] .post-link-card:hover {
-    background: #22384a;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
-}
-html[data-theme="dark"] .post-link-card-title {
-    color: #7dd3fc;
-}
-html[data-theme="dark"] .post-link-card-desc {
-    color: #c7d2da;
-}
-html[data-theme="dark"] .post-link-card-domain {
-    color: #56c2f0;
-}
-html[data-theme="dark"] .post-link-card-thumb {
-    background: #15222f;
-    border-left-color: #2a6f97;
-}
-html[data-theme="dark"] .post-link-card-favicon {
-    background: #e8eef3;      /* 透過ファビコンが暗所でも見えるよう明るい地を残す */
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-/* モーダル内プレビュー（ダーク時） */
-html[data-theme="dark"] .post-link-card--preview:hover {
-    background: #1b2b3a;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.45);
-}
-html[data-theme="dark"] .link-modal-hint {
-    color: #94a3b8;
-}
-</file>
-
 <file path="templates/base.html">
 <!DOCTYPE html>
 <html lang="ja">
@@ -11332,6 +11457,12 @@ html[data-theme="dark"] .link-modal-hint {
                             <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                             <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            {# 「Blog」… 当ブログの開発経緯・開発記録をまとめた紹介記事
+                               （constants.ABOUT_POST_ID）の詳細ページへ遷移する。
+                               リンク先 ID は constants.py に集約し、app.py が Jinja の
+                               グローバル変数として渡しているため、ここでは import 不要。
+                               記事を差し替えるときは constants.ABOUT_POST_ID だけ直す。 #}
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
                             <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                             <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
                         {% else %}
@@ -11339,6 +11470,7 @@ html[data-theme="dark"] .link-modal-hint {
                             <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                             <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
                         {% endif %}
                     </ul>
                 </nav>
@@ -11379,6 +11511,9 @@ html[data-theme="dark"] .link-modal-hint {
                 <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                 <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                {# 「Blog」… PC ヘッダと同じく紹介記事（constants.ABOUT_POST_ID）へ。
+                   スマホでは About のすぐ下に並べる。 #}
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
                 <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
                 <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
             {% else %}
@@ -11386,6 +11521,7 @@ html[data-theme="dark"] .link-modal-hint {
                 <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
 
                 <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
             {% endif %}
         </ul>
     </div>
@@ -11424,11 +11560,61 @@ html[data-theme="dark"] .link-modal-hint {
 </html>
 </file>
 
+<file path="templates/hero.html">
+{# ======================================================================
+   hero.html — トップ（記事一覧）の「更新状況」セクション
+   ======================================================================
+   index.html の末尾から {% include %} される共通パーツ。
+
+   【デザイン変更（自己紹介の廃止）】
+     以前はこのファイルが「管理者アバター ＋ ブログ名 ＋ ひとこと紹介 ＋
+     『👤 自己紹介』『📄 免責事項』のリンクボタン」という自己紹介欄で、
+     その下にサイト統計を置いていた。
+     しかし共通フッター（_footer.html）が同じ紹介文と About / 免責事項への
+     リンクを既に持っており、同じ情報が 1 画面に二重で出ていたため、
+     自己紹介の行（アバター画像を含む .hero-main 一式）はすべて削除し、
+     このセクションはサイト統計の表示専用にした。
+     見出しも「MITO Blogについて」→「更新状況」に変更している。
+
+     これに伴い不要になったスタイル（.hero-main / .hero-avatar / .hero-body /
+     .hero-name / .hero-bio / .hero-links / .hero-link-btn 系）は
+     top_sections.css・dark-mode.css からも削除済み。
+     自己紹介の本文そのものは about.html（/about）に残っており、
+     フッターの「About」リンクから辿れる。
+
+   【stats について】
+     統計はページ番号や絞り込み条件に左右されないサイト全体の情報なので、
+     views/blog.py の index() が全ページ共通で渡す（取得は同ファイルの
+     _get_site_stats() がキャッシュ付きで行う）。そのため記事一覧を
+     2・3 ページ目へ送っても統計は消えない。
+     下の {% if stats %} は、stats を渡さないページから誤って include された
+     ときに空のカードだけが残らないようにするための保険。
+
+   【スタイル】static/css/top_sections.css（見出しの文字サイズは index.css）
+   ====================================================================== #}
+{% if stats %}
+
+    <h3 class="hero-section-title">更新状況</h3>
+
+    <section class="hero-section">
+        {# 統計カードのラッパ。全幅・均等配置にする上書きは
+           top_sections.css の .hero-stats .stats-section を参照。 #}
+        <div class="hero-stats">
+            <p class="hero-stats-title">📊 MITO Blog統計情報</p>
+            {% include 'stats.html' %}
+        </div>
+    </section>
+
+{% endif %}
+</file>
+
 <file path="static/css/top_sections.css">
 /* ============================================================
    top_sections.css — 複数ページ共用の「セクション単位」パーツ
    index.html（hero・stats・記事一覧見出し・検索エリア）、
-   about.html / howto.html（静的情報ページ共通レイアウト）。
+   about.html / howto.html（静的情報ページ共通レイアウト）、
+   about.html のセクション内リンクボタン（.info-section-actions /
+   .info-detail-btn＝「詳細はこちら」）。
 
    【デザイン変更】hero セクションは自己紹介欄をやめ、サイト統計の
    表示専用（見出し「更新状況」）になった。これに伴いアバター・
@@ -11714,6 +11900,103 @@ html[data-theme="dark"] .link-modal-hint {
     line-height: 1.8;
     margin: 0;
 }
+
+/* ============================================================
+   【about.html】セクション内のリンクボタン（「詳細はこちら」）
+   ============================================================
+   about.html「📝 このブログについて」欄の末尾に置く、紹介記事
+   （constants.ABOUT_POST_ID の記事詳細）への導線。
+   ヘッダー／ドロワー／フッターの「Blog」ボタンと遷移先は同じだが、
+   本文の流れの中で押してもらう主導線なので、枠線だけの
+   「← トップに戻る」（.info-back-btn）と区別して塗りつぶしにする。
+   ============================================================ */
+
+/* ボタンを載せるラッパー。.info-section p は margin: 0 なので、
+   段落との間隔はこちらの margin-top で作る。将来ボタンが 2 つ以上に
+   増えても並べられるよう flex + wrap にしてある。 */
+.info-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+/* 【サイズ調整】本文より目立ちすぎて文章が読まれにくかったため、
+   padding・文字サイズ・影を一段階ずつ小さくした（高さ約 41px → 約 36px）。
+   色と塗りつぶしはそのままなので「押せる場所」としての分かりやすさは保ち、
+   本文（15px）に対してボタンの文字を 13px と一段小さくすることで、
+   視線が先に本文へ行くようにしている。
+   PC・スマホとも同じ値を使う（スマホ用の上書きはこのファイル下部の
+   @media (max-width: 600px) にも置いていない＝ここ 1 か所で両方に効く）。
+   さらに小さくしたい場合は padding の 8px 16px と font-size の 13px を
+   下げるが、スマホのタップ領域として 36px 程度は確保しておきたいので、
+   padding の縦方向はこれ以上は詰めないほうがよい。 */
+.info-detail-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #0ea5e9;
+    border: 1px solid #0ea5e9;
+    border-radius: 18px;
+    text-decoration: none;
+    box-shadow: 0 1px 5px rgba(14, 165, 233, 0.22);
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+                box-shadow 0.18s ease, transform 0.13s ease;
+}
+
+.info-detail-btn:hover {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+    text-decoration: none;
+    box-shadow: 0 3px 9px rgba(14, 165, 233, 0.3);
+    transform: translateY(-1px);
+}
+
+.info-detail-btn:active {
+    background: #0369a1;
+    border-color: #0369a1;
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(14, 165, 233, 0.26);
+}
+
+/* キーボード操作（Tab）でも位置が分かるようにフォーカスリングを出す */
+.info-detail-btn:focus-visible {
+    outline: 2px solid #7dd3fa;
+    outline-offset: 2px;
+}
+
+/* 末尾の矢印（→）。ホバーで少し右へ動かし、遷移することを伝える。
+   装飾なので about.html 側で aria-hidden="true" を付け、読み上げ対象から外す。 */
+.info-detail-btn-arrow {
+    display: inline-block;
+    transition: transform 0.18s ease;
+}
+
+.info-detail-btn:hover .info-detail-btn-arrow {
+    transform: translateX(2px);
+}
+
+/* 「動きを減らす」設定の端末では、浮き上がり・矢印移動を無効にする */
+@media (prefers-reduced-motion: reduce) {
+    .info-detail-btn,
+    .info-detail-btn-arrow {
+        transition: none;
+    }
+
+    .info-detail-btn:hover {
+        transform: none;
+    }
+
+    .info-detail-btn:hover .info-detail-btn-arrow {
+        transform: none;
+    }
+}
+
 
 /* 「← トップに戻る」フッターボタン */
 .info-page-footer {
@@ -12150,54 +12433,6 @@ html[data-theme="dark"] .link-modal-hint {
 }
 </file>
 
-<file path="templates/hero.html">
-{# ======================================================================
-   hero.html — トップ（記事一覧）の「更新状況」セクション
-   ======================================================================
-   index.html の末尾から {% include %} される共通パーツ。
-
-   【デザイン変更（自己紹介の廃止）】
-     以前はこのファイルが「管理者アバター ＋ ブログ名 ＋ ひとこと紹介 ＋
-     『👤 自己紹介』『📄 免責事項』のリンクボタン」という自己紹介欄で、
-     その下にサイト統計を置いていた。
-     しかし共通フッター（_footer.html）が同じ紹介文と About / 免責事項への
-     リンクを既に持っており、同じ情報が 1 画面に二重で出ていたため、
-     自己紹介の行（アバター画像を含む .hero-main 一式）はすべて削除し、
-     このセクションはサイト統計の表示専用にした。
-     見出しも「MITO Blogについて」→「更新状況」に変更している。
-
-     これに伴い不要になったスタイル（.hero-main / .hero-avatar / .hero-body /
-     .hero-name / .hero-bio / .hero-links / .hero-link-btn 系）は
-     top_sections.css・dark-mode.css からも削除済み。
-     自己紹介の本文そのものは about.html（/about）に残っており、
-     フッターの「About」リンクから辿れる。
-
-   【stats について】
-     統計はページ番号や絞り込み条件に左右されないサイト全体の情報なので、
-     views/blog.py の index() が全ページ共通で渡す（取得は同ファイルの
-     _get_site_stats() がキャッシュ付きで行う）。そのため記事一覧を
-     2・3 ページ目へ送っても統計は消えない。
-     下の {% if stats %} は、stats を渡さないページから誤って include された
-     ときに空のカードだけが残らないようにするための保険。
-
-   【スタイル】static/css/top_sections.css（見出しの文字サイズは index.css）
-   ====================================================================== #}
-{% if stats %}
-
-    <h3 class="hero-section-title">更新状況</h3>
-
-    <section class="hero-section">
-        {# 統計カードのラッパ。全幅・均等配置にする上書きは
-           top_sections.css の .hero-stats .stats-section を参照。 #}
-        <div class="hero-stats">
-            <p class="hero-stats-title">📊 MITO Blog統計情報</p>
-            {% include 'stats.html' %}
-        </div>
-    </section>
-
-{% endif %}
-</file>
-
 <file path="views/blog.py">
 # ======================================================================
 # views/blog.py — 一般公開ページ（誰でも閲覧できるページ）
@@ -12214,18 +12449,22 @@ html[data-theme="dark"] .link-modal-hint {
 #   ・統計（stats）は hero（更新状況）セクションとして一覧のどのページでも表示する
 #     ため毎回渡す。統計 3 クエリは _get_site_stats() 内で一定時間キャッシュする。
 #   ・SQL で「常に真」を表すときは Python の True ではなく sqlalchemy.true() を使う。
+#   ・閲覧できない記事への detail() アクセスは原則「トップへリダイレクト＋
+#     フラッシュメッセージ」だが、ナビゲーションの固定リンク（Blog ボタン）が
+#     指す constants.ABOUT_POST_ID の記事だけは 404（templates/404.html）を返す。
 # ======================================================================
 
 import time                                 # 統計キャッシュの有効期限判定に使用
 
 from flask import (Blueprint, render_template, request, redirect, flash,
-                   current_app, url_for, Response)
+                   current_app, url_for, Response, abort)
 from flask_login import current_user
 from sqlalchemy import func, true          # true(): SQL 式としての「常に真」
 from xml.sax.saxutils import escape as xml_escape  # sitemap.xml の URL を XML エスケープ
 from extensions import db
 from models import Post, Hashtag, User
-from constants import DEFAULT_GENRES, GENRE_GROUPS  # GENRE_GROUPS: ジャンル一覧のグループ描画に使用
+from constants import (DEFAULT_GENRES, GENRE_GROUPS,  # GENRE_GROUPS: ジャンル一覧のグループ描画に使用
+                       ABOUT_POST_ID)               # ABOUT_POST_ID: 「Blog」リンク先の紹介記事 ID
 from rendering import render_post_body, RENDER_VERSION  # 本文変換とそのバージョン
 from services.hashtags import sort_hashtags_by_kana  # ジャンル内タグ一覧のあいうえお順並び替え
 import config
@@ -12552,6 +12791,14 @@ def detail(id):
     非公開記事は投稿者のみ閲覧可。body_html が NULL、または render_version が
     現在の RENDER_VERSION と不一致のときはその場で生成し直し、ベストエフォートで
     保存（遅延バックフィル）してから表示する。
+
+    閲覧できない（存在しない・非公開で投稿者以外）ときの挙動は記事によって違う:
+      ・通常の記事            … トップへリダイレクト＋フラッシュメッセージ
+      ・constants.ABOUT_POST_ID の記事 … 404（templates/404.html）
+    後者はヘッダー・ドロワー・フッターの「Blog」ボタンと about.html の
+    「詳細はこちら」が常に指している固定リンクであり、非公開化や削除のあとに
+    踏まれたときは「サイト内に存在しないページ」として扱うほうが自然なため
+    （毎回トップに飛ばされるより、404 ページのほうが利用者に状況が伝わる）。
     """
     # 記事取得。detail.html は post.user.nickname を参照するため joinedload(Post.user) で
     # 同一クエリ（LEFT JOIN）にまとめ、タグも selectinload で先読みして N+1 を避ける。
@@ -12565,15 +12812,36 @@ def detail(id):
         .first()
     )
 
-    if not post:
-        flash("指定された記事が見つかりません。")
-        return redirect('/')
+    # ------------------------------------------------------------------
+    # 閲覧可否の判定
+    # ------------------------------------------------------------------
+    # 閲覧できるのは「公開記事」か「非公開でも自分が書いた記事」のどちらか。
+    # 判定を1つの変数にまとめることで、この下の分岐（通常記事＝リダイレクト /
+    # Blog 紹介記事＝404）を記事の有無と非公開で共通化している。
+    is_viewable = bool(post) and (
+        post.is_published
+        or (current_user.is_authenticated and post.user_id == current_user.id)
+    )
 
-    # 非公開記事のアクセス制御
-    if not post.is_published:
-        if not current_user.is_authenticated or post.user_id != current_user.id:
+    if not is_viewable:
+        # 「Blog」リンクボタンが指す紹介記事（constants.ABOUT_POST_ID）は、
+        # 非公開に設定された／記事ごと削除された場合に 404 を表示する。
+        # ヘッダー・ドロワー・フッター・about.html から常時リンクされている
+        # 固定 URL なので、トップへのリダイレクトではなく「存在しないページ」
+        # として扱う（abort(404) → app.py の errorhandler → templates/404.html）。
+        if id == ABOUT_POST_ID:
+            current_app.logger.info(
+                'Blog 紹介記事が閲覧不可のため 404 を返しました '
+                '(post_id=%s, exists=%s)', id, bool(post)
+            )
+            abort(404)
+
+        # 通常の記事は従来どおりトップへ戻す（理由をフラッシュで伝える）。
+        if not post:
+            flash("指定された記事が見つかりません。")
+        else:
             flash("この記事は非公開に設定されているため閲覧できません。")
-            return redirect('/')
+        return redirect('/')
 
     # キャッシュが使えるのは body_html が保存済み かつ render_version が現行値と一致する場合。
     # RENDER_VERSION を上げた後や、仕組み導入前の記事（render_version が NULL）は再生成する。
@@ -12973,8 +13241,11 @@ a:hover {
     text-decoration: none !important;
 }
 
-/* 【共通ヘッダー】PC用ナビゲーション（新規投稿／Search／Home／About／Guide／マイページ／ログアウト）。
-   背景・枠線・丸みを持たない文字だけのリンクで、ホバー時に文字色のみ変化する。 */
+/* 【共通ヘッダー】PC用ナビゲーション
+   （新規投稿／Search／Home／About／Blog／マイページ／ログアウト）。
+   背景・枠線・丸みを持たない文字だけのリンクで、ホバー時に文字色のみ変化する。
+   「Blog」は About の右隣に置く、ブログ紹介記事（constants.ABOUT_POST_ID の
+   記事詳細）への導線。未ログイン時は Search／Home／About／Blog の 4 項目。 */
 .header-nav {
     flex: 0 0 auto;
     display: flex;
@@ -13015,9 +13286,38 @@ a:hover {
     text-decoration: none;
 }
 
-/* 英語表記のナビリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
+/* 英語表記のナビリンク（Search / Home / About / Blog）。バランス調整で文字サイズだけ少し大きく。 */
 .header-nav ul li a.nav-link-en {
     font-size: 18px;
+}
+
+
+/* タブレット〜小型ノート（768〜1023px）でのナビ詰め。
+   ------------------------------------------------------------
+   ログイン中のナビは「新規投稿／Search／Home／About／Blog／マイページ／
+   ログアウト」の 7 項目になり、gap 22px のままだとロゴ＋ナビ＋テーマ切替
+   ボタンの合計幅が 768px 前後の画面に収まらず、ロゴやナビが潰れて見える。
+   項目の増減ではなく間隔と文字サイズだけを少し詰めて収める（スマホ幅
+   767px 以下ではそもそも .header-nav を display:none にしてドロワーへ
+   切り替えるため、この指定はその手前の帯域だけに効く）。
+   ------------------------------------------------------------ */
+@media (min-width: 768px) and (max-width: 1023px) {
+
+    .header-nav ul {
+        gap: 14px;
+    }
+
+    .header-nav ul li a {
+        font-size: 14px;
+    }
+
+    .header-nav ul li a.nav-link-en {
+        font-size: 16px;
+    }
+
+    .header-container {
+        gap: 14px;
+    }
 }
 
 
@@ -13215,7 +13515,7 @@ a:hover {
     border-left-color: #0ea5e9;
 }
 
-/* 英語表記のドロワーリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
+/* 英語表記のドロワーリンク（Search / Home / About / Blog）。バランス調整で文字サイズだけ少し大きく。 */
 .mobile-nav-drawer ul li a.nav-link-en {
     font-size: 18px;
 }

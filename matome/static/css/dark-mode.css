@@ -482,19 +482,20 @@ html[data-theme="dark"] .toggle-status-btn.published {
    ライト側（top_sections.css の .info-detail-btn）は白文字＋セルリアン塗りだが、
    暗色面の上では明るい水色の塗りに暗い文字を載せたほうがコントラストが取れる
    （同じ方針の .page-btn.active / .toggle-status-btn.published に揃える）。
-   影もライト側の青い影のままだと暗い面に溶けるため、暗色用の影に差し替える。 */
+   影もライト側の青い影のままだと暗い面に溶けるため、暗色用の影に差し替える。
+   影の大きさはライト側（top_sections.css）のボタン縮小に合わせて一段小さくしてある。 */
 html[data-theme="dark"] .info-detail-btn {
     background: var(--dk-accent);
     border-color: var(--dk-accent);
     color: #06131e;
-    box-shadow: 0 2px 10px rgba(2, 8, 16, 0.5);
+    box-shadow: 0 1px 6px rgba(2, 8, 16, 0.45);
 }
 
 html[data-theme="dark"] .info-detail-btn:hover {
     background: var(--dk-link);
     border-color: var(--dk-link);
     color: #06131e;
-    box-shadow: 0 4px 14px rgba(2, 8, 16, 0.6);
+    box-shadow: 0 3px 10px rgba(2, 8, 16, 0.55);
 }
 
 html[data-theme="dark"] .info-detail-btn:active {

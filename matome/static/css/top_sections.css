@@ -307,22 +307,32 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
-    margin-top: 18px;
+    margin-top: 16px;
 }
 
+/* 【サイズ調整】本文より目立ちすぎて文章が読まれにくかったため、
+   padding・文字サイズ・影を一段階ずつ小さくした（高さ約 41px → 約 36px）。
+   色と塗りつぶしはそのままなので「押せる場所」としての分かりやすさは保ち、
+   本文（15px）に対してボタンの文字を 13px と一段小さくすることで、
+   視線が先に本文へ行くようにしている。
+   PC・スマホとも同じ値を使う（スマホ用の上書きはこのファイル下部の
+   @media (max-width: 600px) にも置いていない＝ここ 1 か所で両方に効く）。
+   さらに小さくしたい場合は padding の 8px 16px と font-size の 13px を
+   下げるが、スマホのタップ領域として 36px 程度は確保しておきたいので、
+   padding の縦方向はこれ以上は詰めないほうがよい。 */
 .info-detail-btn {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 11px 22px;
-    font-size: 14px;
+    gap: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
     font-weight: 700;
     color: #ffffff;
     background: #0ea5e9;
     border: 1px solid #0ea5e9;
-    border-radius: 20px;
+    border-radius: 18px;
     text-decoration: none;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.28);
+    box-shadow: 0 1px 5px rgba(14, 165, 233, 0.22);
     transition: background-color 0.18s ease, border-color 0.18s ease,
                 box-shadow 0.18s ease, transform 0.13s ease;
 }
@@ -332,7 +342,7 @@
     border-color: #0284c7;
     color: #ffffff;
     text-decoration: none;
-    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.36);
+    box-shadow: 0 3px 9px rgba(14, 165, 233, 0.3);
     transform: translateY(-1px);
 }
 
@@ -340,12 +350,12 @@
     background: #0369a1;
     border-color: #0369a1;
     transform: translateY(0);
-    box-shadow: 0 1px 4px rgba(14, 165, 233, 0.3);
+    box-shadow: 0 1px 3px rgba(14, 165, 233, 0.26);
 }
 
 /* キーボード操作（Tab）でも位置が分かるようにフォーカスリングを出す */
 .info-detail-btn:focus-visible {
-    outline: 3px solid #7dd3fa;
+    outline: 2px solid #7dd3fa;
     outline-offset: 2px;
 }
 
@@ -357,7 +367,7 @@
 }
 
 .info-detail-btn:hover .info-detail-btn-arrow {
-    transform: translateX(3px);
+    transform: translateX(2px);
 }
 
 /* 「動きを減らす」設定の端末では、浮き上がり・矢印移動を無効にする */
