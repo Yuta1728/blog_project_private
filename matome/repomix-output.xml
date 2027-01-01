@@ -6241,41 +6241,6 @@ if __name__ == '__main__':
 {% endblock %}
 </file>
 
-<file path="templates/login.html">
-{% extends "base.html" %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/auth.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<div class="auth-container">
-    <h2>管理者画面</h2>
-
-    <form action="{{ url_for('auth.secret_login') }}" method="post" class="login-form">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <div class="form-group">
-            <label for="">ユーザー名</label>
-            <input type="password" name="username" autocomplete="username" required>
-        </div>
-
-        <div class="form-group">
-            <label for="">パスワード</label>
-            <input type="password" name="password" autocomplete="current-password" required>
-        </div>
-
-        <div class="form-button">
-            <input type="submit" value="ログイン" class="submit-btn">
-        </div>
-
-    </form>
-</div>
-{% endblock %}
-</file>
-
 <file path="templates/mypage.html">
 {% extends "base.html" %}
 {% from '_macros.html' import post_card with context %}
@@ -6962,111 +6927,49 @@ def _replace_link(m: re.Match) -> str:
 {% endblock %}
 </file>
 
-<file path="static/css/auth.css">
-/* static/css/auth.css — login.html（管理者ログインページ）専用スタイル */
+<file path="templates/login.html">
+{% extends "base.html" %}
 
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/auth.css') }}">
+{% endblock %}
 
-/* カード全体（フォームを囲む枠） */
-.auth-container {
-    max-width: 400px;
-    margin: 72px auto 60px;
-    padding: 40px 40px 36px;
-    background-color: #ffffff;
-    border-radius: 0 12px 12px 0;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-    box-sizing: border-box;
-    font-family: inherit;
-}
+{% block content %}
 
-/* 見出し「管理者画面」 */
-h2 {
-    text-align: center;
-    color: #0c1f35;
-    margin: 0 0 20px;
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
+<div class="auth-container">
+    {# 見出し「管理者画面」の左隣に、施錠された南京錠（ロック）アイコンを置く。
+       絵文字（🔒）は環境によってカラー表示になるため、単色の inline SVG を使い、
+       fill="currentColor" で h2 の文字色（ライト: インク色 / ダーク: 明色）を継承させる。
+       装飾目的なので aria-hidden="true" でスクリーンリーダーからは隠す。 #}
+    <h2>
+        <svg class="auth-lock-icon" viewBox="0 0 24 24" width="20" height="20"
+             fill="currentColor" aria-hidden="true" focusable="false">
+            <path d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5zm0 2a3 3 0 0 1 3 3v3H9V7a3 3 0 0 1 3-3zm0 10a1.75 1.75 0 0 1 1 3.19V18.5a1 1 0 0 1-2 0v-1.31A1.75 1.75 0 0 1 12 14z"/>
+        </svg>
+        <span>管理者画面</span>
+    </h2>
 
-/* フォームグループ（ユーザー名／パスワード欄の間隔） */
-.form-group {
-    margin-bottom: 20px;
-}
+    <form action="{{ url_for('auth.secret_login') }}" method="post" class="login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-/* 各入力欄のラベル（「ユーザー名」「パスワード」） */
-label {
-    display: block;
-    margin-bottom: 8px;
-    font-weight: 700;
-    font-size: 13px;
-    color: #0369a1;
-    letter-spacing: 0.03em;
-}
+        <div class="form-group">
+            <label for="">ユーザー名</label>
+            <input type="password" name="username" autocomplete="username" required>
+        </div>
 
-/* ユーザー名・パスワードの入力欄 */
-input[type="text"],
-input[type="password"] {
-    width: 100%;
-    padding: 11px 14px;
-    border: 1px solid #7dd3fa;
-    border-radius: 8px;
-    box-sizing: border-box;
-    font-size: 16px;
-    outline: none;
-    background: #f0f9ff;
-    color: #0c1f35;
-    transition: border-color 0.18s, background 0.18s;
-    font-family: inherit;
-}
+        <div class="form-group">
+            <label for="">パスワード</label>
+            <input type="password" name="password" autocomplete="current-password" required>
+        </div>
 
-input[type="text"]:focus,
-input[type="password"]:focus {
-    border-color: #0ea5e9;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
-}
+        <div class="form-button">
+            <input type="submit" value="ログイン" class="submit-btn">
+        </div>
 
-/* 「ログイン」送信ボタン */
-.submit-btn {
-    width: 100%;
-    padding: 12px;
-    background-color: #0ea5e9;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-    margin-top: 15px;
-    transition: background-color 0.18s;
-    font-family: inherit;
-}
-
-.submit-btn:hover {
-    background-color: #0369a1;
-}
-
-/* カード下部の補足リンク用の予備クラス（現在テンプレート未使用） */
-.footer-link {
-    text-align: center;
-    margin-top: 18px;
-    font-size: 13px;
-    color: #0369a1;
-}
-
-/* レスポンシブ（スマホ） */
-@media (max-width: 767px) {
-    .auth-container {
-        margin: 24px 16px;
-        padding: 28px 22px;
-        border-radius: 0 10px 10px 0;
-    }
-    h2 { font-size: 18px; margin-bottom: 20px; }
-    .form-group { margin-bottom: 16px; }
-    .submit-btn { padding: 14px; font-size: 15px; }
-}
+    </form>
+</div>
+{% endblock %}
 </file>
 
 <file path="static/css/error.css">
@@ -7735,6 +7638,131 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 }
 </file>
 
+<file path="static/css/auth.css">
+/* static/css/auth.css — login.html（管理者ログインページ）専用スタイル */
+
+
+/* カード全体（フォームを囲む枠） */
+.auth-container {
+    max-width: 400px;
+    margin: 72px auto 60px;
+    padding: 40px 40px 36px;
+    background-color: #ffffff;
+    border-radius: 0 12px 12px 0;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+/* 見出し「管理者画面」（左隣にロックアイコンを並べる）
+   アイコンと文字を横並び＆中央寄せにするため flex を使う。
+   text-align は flex 配下では効かないので justify-content: center で中央寄せする。 */
+h2 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    text-align: center;
+    color: #0c1f35;
+    margin: 0 0 20px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+/* ロックアイコン（inline SVG）。
+   fill="currentColor" のため色は h2 の color を継承する
+   （ライト: #0c1f35 / ダーク: dark-mode.css の var(--dk-text)）。
+   文字のベースラインより気持ち上に浮かないよう高さを文字サイズに合わせる。 */
+.auth-lock-icon {
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    display: block;
+}
+
+/* フォームグループ（ユーザー名／パスワード欄の間隔） */
+.form-group {
+    margin-bottom: 20px;
+}
+
+/* 各入力欄のラベル（「ユーザー名」「パスワード」） */
+label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    color: #0369a1;
+    letter-spacing: 0.03em;
+}
+
+/* ユーザー名・パスワードの入力欄 */
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 16px;
+    outline: none;
+    background: #f0f9ff;
+    color: #0c1f35;
+    transition: border-color 0.18s, background 0.18s;
+    font-family: inherit;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus {
+    border-color: #0ea5e9;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+/* 「ログイン」送信ボタン */
+.submit-btn {
+    width: 100%;
+    padding: 12px;
+    background-color: #0ea5e9;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 15px;
+    transition: background-color 0.18s;
+    font-family: inherit;
+}
+
+.submit-btn:hover {
+    background-color: #0369a1;
+}
+
+/* カード下部の補足リンク用の予備クラス（現在テンプレート未使用） */
+.footer-link {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 13px;
+    color: #0369a1;
+}
+
+/* レスポンシブ（スマホ） */
+@media (max-width: 767px) {
+    .auth-container {
+        margin: 24px 16px;
+        padding: 28px 22px;
+        border-radius: 0 10px 10px 0;
+    }
+    h2 { font-size: 18px; margin-bottom: 20px; gap: 6px; }
+    .auth-lock-icon { width: 17px; height: 17px; }
+    .form-group { margin-bottom: 16px; }
+    .submit-btn { padding: 14px; font-size: 15px; }
+}
+</file>
+
 <file path="static/css/genre.css">
 /* ============================================================
    genre.css — genre.html（ジャンル一覧）専用
@@ -7999,506 +8027,6 @@ details[open] .group-title .genre-count {
     /* 記事数バッジ（スマホ）: 横幅が狭いので余白をわずかに詰める */
     .genre-count { min-width: 22px; padding: 2px 7px; font-size: 11px; }
     .sub-genre-list .genre-count { margin-left: 6px; min-width: 20px; padding: 1px 6px; font-size: 11px; }
-}
-</file>
-
-<file path="static/css/base.css">
-/* ============================================================
-   base.css — base.html（全ページ共通）の土台スタイル
-   リセット／背景／見出し／リンク／フラッシュ、固定ヘッダー
-   （ロゴ・PCナビ・テーマ切替・ハンバーガー）、スマホ用ドロワー、
-   スクロール連動のヘッダー表示／非表示を扱う。
-   ============================================================ */
-
-/* 【共通】グローバルリセット */
-*, *::before, *::after {
-    box-sizing: border-box;
-}
-
-
-/* 【共通レイアウト】ページ背景（html要素） */
-html {
-    background-color: #f0f9ff;
-}
-
-
-/* ------------------------------------------------------------
-   【共通レイアウト】ページ背景（body要素）
-   ------------------------------------------------------------
-   padding-top はヘッダーを position: fixed で固定しているぶん、
-   本文がヘッダーの下に潜り込まないよう高さ分（85px）を空けている。
-   transition はダークモード切り替え時に背景・文字色を
-   なめらかに変化させるためのもの。
-   ------------------------------------------------------------ */
-body {
-    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    color: #2a4a5e;
-    background-color: #f0f9ff;
-    line-height: 1.7;
-    font-weight: 500;
-    margin: 0;
-    padding: 0;
-    padding-top: 85px;
-    min-height: 100vh;
-    min-height: 100dvh;
-    -webkit-font-smoothing: antialiased;
-    transition: background-color 0.25s ease, color 0.25s ease;
-}
-
-/* 【共通】見出し（h2）の汎用スタイル */
-h2 {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    margin: 24px 0;
-    text-align: center;
-    color: #0c1f35;
-}
-
-/* 【共通】リンクの基本スタイル */
-a {
-    color: #0369a1;
-    text-decoration: none;
-}
-
-a:hover {
-    color: #0ea5e9;
-    text-decoration: underline;
-}
-
-
-/* ------------------------------------------------------------
-   【共通】フラッシュメッセージ（ログイン成功／エラー通知など）
-   ------------------------------------------------------------
-   .danger を付けたものはエラー用に赤系配色へ切り替わる。
-   ------------------------------------------------------------ */
-.flash-messages {
-    list-style: none;
-    padding: 0;
-    max-width: 680px;
-    margin: 16px auto;
-    text-align: center;
-}
-
-.flash-messages li {
-    font-size: 14px;
-    color: #033f5f;
-    background-color: #f4fbff;
-    border: 1px solid #7dd3fa;
-    padding: 10px 16px;
-    margin-bottom: 8px;
-    border-radius: 6px;
-}
-
-.flash-messages li.danger {
-    color: #922b21;
-    background-color: #fff0ee;
-    border: 1px solid #f5b7b1;
-}
-
-
-/* ============================================================
-   【共通ヘッダー】ヘッダー本体（画面上部に固定）
-   ============================================================
-   position: fixed で常に画面上部に表示する。
-   下スクロール時は JS が .header-hidden を付与し、
-   transform: translateY(-100%) で画面外へスライドアウトさせる。
-   ============================================================ */
-.main-header {
-    background-color: #ffffff;
-    border-bottom: 3px solid #0ea5e9;
-    width: 100%;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    z-index: 100;
-    transform: translateY(0);
-    visibility: visible;
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-                visibility 0s linear 0s,
-                background-color 0.25s ease,
-                border-color 0.25s ease;
-}
-
-/* 下スクロール時にヘッダーを画面外へスライドアウトさせる状態（JSが付与） */
-.main-header.header-hidden {
-    transform: translateY(-100%);
-    visibility: hidden;
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-                visibility 0s linear 0.2s;
-}
-
-/* ヘッダー内側のレイアウト（ロゴを左、操作群を右に両端配置） */
-.header-container {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 0 20px;
-    height: 85px;
-    gap: 24px;
-}
-
-/* ------------------------------------------------------------
-   【共通ヘッダー】ヘッダー右側の操作群
-   ------------------------------------------------------------
-   PCナビ・テーマ切り替えボタン・ハンバーガーを1つの塊にまとめ、
-   ロゴ（左）とこの操作群（右）を親の space-between で両端に配置する。
-   ------------------------------------------------------------ */
-.header-right {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex: 0 0 auto;
-}
-
-/* ------------------------------------------------------------
-   【共通ヘッダー】ロゴ（「MIT Blog」）
-   ------------------------------------------------------------
-   白背景の上でくっきり読めるよう、インク色（#0c1f35）で表示する。
-   ------------------------------------------------------------ */
-.header-logo {
-    flex: 0 0 auto;
-}
-
-.header-logo a {
-    color: #0c1f35 !important;
-    text-decoration: none !important;
-    font-size: 35px;
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    display: block;
-}
-
-.header-logo a:hover {
-    color: #0369a1 !important;
-    text-decoration: none !important;
-}
-
-/* 【共通ヘッダー】PC用ナビゲーション（新規投稿／Search／Home／About／Guide／マイページ／ログアウト）。
-   背景・枠線・丸みを持たない文字だけのリンクで、ホバー時に文字色のみ変化する。 */
-.header-nav {
-    flex: 0 0 auto;
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-}
-
-.header-nav ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    gap: 22px;
-}
-
-.header-nav ul li {
-    display: inline-block;
-    line-height: 1;
-}
-
-.header-nav ul li a {
-    color: #0369a1;
-    text-decoration: none;
-    font-size: 15px;
-    font-weight: 600;
-    padding: 4px 2px;
-    background: none;
-    border: none;
-    border-radius: 0;
-    transition: color 0.18s ease;
-    display: inline-block;
-    white-space: nowrap;
-}
-
-.header-nav ul li a:hover {
-    color: #0ea5e9;
-    text-decoration: none;
-}
-
-/* 英語表記のナビリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
-.header-nav ul li a.nav-link-en {
-    font-size: 17px;
-}
-
-
-/* ------------------------------------------------------------
-   【共通ヘッダー】ダークモード切り替えボタン（🌙 / ☀️）
-   ------------------------------------------------------------
-   PC・スマホ共通で常時表示する。クリックで data-theme を切り替え、
-   選択内容は localStorage に保存される（処理は base.html 側の JS）。
-   ------------------------------------------------------------ */
-.theme-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 40px;
-    height: 40px;
-    padding: 0;
-    border-radius: 50%;
-    border: 1.5px solid #38bdf8;
-    background-color: #e0f2fe;
-    cursor: pointer;
-    font-size: 18px;
-    line-height: 1;
-    flex-shrink: 0;
-    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.13s ease;
-}
-
-.theme-toggle-btn:hover {
-    background-color: #bae6fd;
-    border-color: #0ea5e9;
-    transform: translateY(-1px);
-}
-
-.theme-toggle-btn:active {
-    transform: translateY(0);
-    background-color: #7dd3fa;
-}
-
-.theme-toggle-icon {
-    display: block;
-    pointer-events: none;
-}
-
-
-/* ------------------------------------------------------------
-   【共通ヘッダー】ハンバーガーボタン（スマホでドロワーを開くボタン）
-   ------------------------------------------------------------
-   PCでは非表示（display: none）。スマホのメディアクエリで表示に切り替える。
-   ------------------------------------------------------------ */
-.hamburger-btn {
-    display: none;
-    background: none;
-    border: 1.5px solid #bae6fd;
-    border-radius: 8px;
-    padding: 10px 12px;
-    cursor: pointer;
-    flex-direction: column;
-    gap: 5px;
-    flex-shrink: 0;
-}
-
-.hamburger-btn span {
-    display: block;
-    width: 20px;
-    height: 2px;
-    background-color: #0369a1;
-    border-radius: 2px;
-    transition: all 0.25s ease;
-}
-
-
-/* ============================================================
-   【共通ヘッダー】スマホ用ドロワーメニュー（ハンバーガーで開閉）
-   ============================================================
-   .open クラスの付け外し（base.html の JS）で開閉する。
-   背景を覆うオーバーレイと、右からスライドインする本体で構成する。
-   ============================================================ */
-
-/* 背景を暗く覆うオーバーレイ */
-.mobile-nav-overlay {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(12, 31, 53, 0.45);
-    z-index: 999;
-}
-
-.mobile-nav-overlay.open {
-    display: block;
-}
-
-/* 右からスライドインするドロワー本体 */
-.mobile-nav-drawer {
-    position: fixed;
-    top: 0;
-    right: -290px;
-    width: 270px;
-    height: 100dvh;
-    background: #ffffff;
-    box-shadow: -4px 0 20px rgba(14, 165, 233, 0.15);
-    z-index: 1000;
-    transition: right 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-    padding: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-}
-
-.mobile-nav-drawer.open {
-    right: 0;
-}
-
-/* ドロワー上部（ロゴ＋閉じるボタン） */
-.mobile-nav-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 20px;
-    border-bottom: 3px solid #0ea5e9;
-    background: #ffffff;
-}
-
-.mobile-nav-header-logo {
-    font-size: 22px;
-    font-weight: 700;
-    letter-spacing: -0.04em;
-    color: #0c1f35;
-}
-
-.mobile-nav-close {
-    background: none;
-    border: none;
-    font-size: 24px;
-    cursor: pointer;
-    color: #5a8ba8;
-    padding: 4px;
-    line-height: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    transition: background 0.15s;
-}
-
-.mobile-nav-close:hover,
-.mobile-nav-close:active {
-    background: #e0f2fe;
-}
-
-/* ドロワー内のメニュー項目（アイコンなしの文字だけのリンクボタン） */
-.mobile-nav-drawer ul {
-    list-style: none;
-    margin: 12px 0 0;
-    padding: 0 12px;
-}
-
-.mobile-nav-drawer ul li {
-    border-radius: 8px;
-    overflow: hidden;
-    margin-bottom: 6px;
-}
-
-.mobile-nav-drawer ul li a {
-    display: block;
-    padding: 14px 16px;
-    color: #0369a1;
-    text-decoration: none;
-    font-size: 16px;
-    font-weight: 500;
-    transition: background 0.15s;
-    border-radius: 8px;
-    min-height: 48px;
-    border-left: 3px solid transparent;
-}
-
-.mobile-nav-drawer ul li a:hover,
-.mobile-nav-drawer ul li a:active {
-    background: #e0f2fe;
-    border-left-color: #0ea5e9;
-}
-
-/* 英語表記のドロワーリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
-.mobile-nav-drawer ul li a.nav-link-en {
-    font-size: 18px;
-}
-
-/* 「新規投稿」リンクだけ塗りつぶしで強調表示する。
-   ------------------------------------------------------------
-   以前は :first-child（ドロワー先頭の項目）を強調していたが、未ログイン時は
-   先頭が Search になるため、Search に水色の塗りマスが付いてしまっていた。
-   強調したいのは「新規投稿」だけなので、専用クラス .nav-link-primary
-   （base.html のドロワー内リンクに付与）で指定する。これにより Search / Home /
-   About は背景なしの素のテキストリンクで統一される。 */
-.mobile-nav-drawer ul li a.nav-link-primary {
-    background-color: #0ea5e9;
-    color: #fff;
-    margin-bottom: 12px;
-    text-align: center;
-    border-left-color: transparent;
-    font-weight: 700;
-}
-
-.mobile-nav-drawer ul li a.nav-link-primary:hover,
-.mobile-nav-drawer ul li a.nav-link-primary:active {
-    background-color: #0369a1;
-}
-
-/* 【共通】floatクリア用ユーティリティ */
-.clear { clear: both; }
-
-
-/* ==========================================================================
-   【共通ヘッダー】レスポンシブ（スマホ）
-   ========================================================================== */
-
-@media (max-width: 767px) {
-
-    /* スマホで文字が細く見える問題への対応。
-       WebKit 系の antialiased は線を細く描くため、スマホでは font-smoothing を
-       auto に戻す。html, body に指定するとページ内すべての文字に継承で効く。 */
-    html,
-    body {
-        -webkit-font-smoothing: auto;
-        -moz-osx-font-smoothing: auto;
-    }
-
-    .header-container {
-        padding: 0 15px;
-        height: 63px;
-        gap: 12px;
-    }
-
-    /* スマホではヘッダー高さが 63px になるため、
-       本文の押し下げ量（padding-top）もそれに合わせて上書きする。 */
-    body {
-        padding-top: 63px;
-    }
-
-    .header-logo a {
-        font-size: 26px;
-    }
-
-    /* スマホでは PC ナビを隠し、ハンバーガー＋ドロワーに切り替える */
-    .header-nav {
-        display: none;
-    }
-
-    /* ナビが消えるぶん、右側の操作群の間隔を詰める */
-    .header-right {
-        gap: 10px;
-    }
-
-    /* テーマ切り替えボタンはスマホでも常時表示（少しだけ小さく） */
-    .theme-toggle-btn {
-        width: 38px;
-        height: 38px;
-        font-size: 17px;
-    }
-
-    .hamburger-btn {
-        display: flex;
-    }
-
-    .flash-messages {
-        margin: 12px 16px;
-    }
-
-    .flash-messages li {
-        font-size: 13px;
-    }
-
-    h2 {
-        font-size: 20px;
-        margin: 16px 0;
-    }
 }
 </file>
 
@@ -12333,7 +11861,15 @@ html[data-theme="dark"] .link-modal-hint {
     <header class="main-header" id="mainHeader">
         <div class="header-container">
             <div class="header-logo">
-                <a href="{{ url_for('blog.index') }}">MITO Blog</a>
+                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
+                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
+                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
+                <a href="{{ url_for('blog.index') }}">
+                    <img class="header-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="38" height="38" decoding="async">
+                    <span class="header-logo-text">MITO Blog</span>
+                </a>
             </div>
 
             <div class="header-right">
@@ -12376,7 +11912,13 @@ html[data-theme="dark"] .link-modal-hint {
     <!-- スマホ用ドロワー -->
     <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
         <div class="mobile-nav-header">
-            <span class="mobile-nav-header-logo">MIT Blog</span>
+            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
+            <span class="mobile-nav-header-logo">
+                <img class="mobile-nav-header-logo-icon"
+                     src="{{ static_url('favicon/favicon.svg') }}"
+                     alt="" width="28" height="28" decoding="async">
+                <span>MITO Blog</span>
+            </span>
             <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
         </div>
         <ul>
@@ -12413,6 +11955,1099 @@ html[data-theme="dark"] .link-modal-hint {
     <script src="{{ static_url('js/base.js') }}"></script>
 </body>
 </html>
+</file>
+
+<file path="static/css/base.css">
+/* ============================================================
+   base.css — base.html（全ページ共通）の土台スタイル
+   リセット／背景／見出し／リンク／フラッシュ、固定ヘッダー
+   （ロゴ・PCナビ・テーマ切替・ハンバーガー）、スマホ用ドロワー、
+   スクロール連動のヘッダー表示／非表示を扱う。
+   ============================================================ */
+
+/* 【共通】グローバルリセット */
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+
+/* 【共通レイアウト】ページ背景（html要素） */
+html {
+    background-color: #f0f9ff;
+}
+
+
+/* ------------------------------------------------------------
+   【共通レイアウト】ページ背景（body要素）
+   ------------------------------------------------------------
+   padding-top はヘッダーを position: fixed で固定しているぶん、
+   本文がヘッダーの下に潜り込まないよう高さ分（85px）を空けている。
+   transition はダークモード切り替え時に背景・文字色を
+   なめらかに変化させるためのもの。
+   ------------------------------------------------------------ */
+body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #2a4a5e;
+    background-color: #f0f9ff;
+    line-height: 1.7;
+    font-weight: 500;
+    margin: 0;
+    padding: 0;
+    padding-top: 85px;
+    min-height: 100vh;
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* 【共通】見出し（h2）の汎用スタイル */
+h2 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 24px 0;
+    text-align: center;
+    color: #0c1f35;
+}
+
+/* 【共通】リンクの基本スタイル */
+a {
+    color: #0369a1;
+    text-decoration: none;
+}
+
+a:hover {
+    color: #0ea5e9;
+    text-decoration: underline;
+}
+
+
+/* ------------------------------------------------------------
+   【共通】フラッシュメッセージ（ログイン成功／エラー通知など）
+   ------------------------------------------------------------
+   .danger を付けたものはエラー用に赤系配色へ切り替わる。
+   ------------------------------------------------------------ */
+.flash-messages {
+    list-style: none;
+    padding: 0;
+    max-width: 680px;
+    margin: 16px auto;
+    text-align: center;
+}
+
+.flash-messages li {
+    font-size: 14px;
+    color: #033f5f;
+    background-color: #f4fbff;
+    border: 1px solid #7dd3fa;
+    padding: 10px 16px;
+    margin-bottom: 8px;
+    border-radius: 6px;
+}
+
+.flash-messages li.danger {
+    color: #922b21;
+    background-color: #fff0ee;
+    border: 1px solid #f5b7b1;
+}
+
+
+/* ============================================================
+   【共通ヘッダー】ヘッダー本体（画面上部に固定）
+   ============================================================
+   position: fixed で常に画面上部に表示する。
+   下スクロール時は JS が .header-hidden を付与し、
+   transform: translateY(-100%) で画面外へスライドアウトさせる。
+   ============================================================ */
+.main-header {
+    background-color: #ffffff;
+    border-bottom: 3px solid #0ea5e9;
+    width: 100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                visibility 0s linear 0s,
+                background-color 0.25s ease,
+                border-color 0.25s ease;
+}
+
+/* 下スクロール時にヘッダーを画面外へスライドアウトさせる状態（JSが付与） */
+.main-header.header-hidden {
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                visibility 0s linear 0.2s;
+}
+
+/* ヘッダー内側のレイアウト（ロゴを左、操作群を右に両端配置） */
+.header-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 20px;
+    height: 85px;
+    gap: 24px;
+}
+
+/* ------------------------------------------------------------
+   【共通ヘッダー】ヘッダー右側の操作群
+   ------------------------------------------------------------
+   PCナビ・テーマ切り替えボタン・ハンバーガーを1つの塊にまとめ、
+   ロゴ（左）とこの操作群（右）を親の space-between で両端に配置する。
+   ------------------------------------------------------------ */
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 0 0 auto;
+}
+
+/* ------------------------------------------------------------
+   【共通ヘッダー】ロゴ（ロゴアイコン ＋ 「MITO Blog」）
+   ------------------------------------------------------------
+   白背景の上でくっきり読めるよう、インク色（#0c1f35）で表示する。
+   favicon と同じロゴアイコンを左隣に並べるため、リンク自体を
+   inline-flex にしてアイコンと文字を縦中央で揃える。
+   ------------------------------------------------------------ */
+/* ロゴ枠自体もフレックスコンテナにしておく。
+   こうしないと中の <a> が「インラインの行（行ボックス）」の上に乗ってしまい、
+   親 .header-logo の高さに、親のフォント由来の下余白（ストラットの
+   ディセンダ分）が約 7px 余計に足される。その余白は常に下側に付くため、
+   ヘッダー中央揃えの際にロゴだけが数px 上にずれて見える原因になる。 */
+.header-logo {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    line-height: 1;            /* 行ボックスの影響を完全に断つための保険 */
+}
+
+.header-logo a {
+    color: #0c1f35 !important;
+    text-decoration: none !important;
+    font-size: 35px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    display: flex;             /* inline-flex にするとストラット分だけ上にずれる */
+    align-items: center;       /* 文字の中心とアイコンの中心を揃える */
+    gap: 10px;                 /* アイコンと「MITO Blog」の間隔 */
+}
+
+/* ロゴアイコン本体（static/favicon/favicon.svg）。
+   SVG 側で角丸（rx=112）を持っているため CSS 側の border-radius は不要。
+   高さを文字に合わせて固定し、縮まないよう flex-shrink: 0 を指定する。 */
+.header-logo-icon {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 auto;
+    display: block;
+}
+
+/* サイト名部分。
+   ------------------------------------------------------------
+   縦位置は .header-logo a の align-items: center が「文字の行ボックス」を
+   中央に揃えることで決まるが、行ボックスの上下端はフォントのアセンダ／
+   ディセンダで決まるため、字面（大文字の上端〜ベースライン）の中心とは
+   わずかにずれる。加えてロゴ画像は絵柄（太陽と水平線）が下寄りで、
+   上側の余白（空）が広いため、幾何学的に中央でも文字が上に浮いて見える。
+   そこで下記のつまみで光学的な微調整を行う。
+     --logo-text-shift : 正の値で下、負の値で上へ。0 で無調整。
+   transform はレイアウトに影響しないので、gap やアイコン位置は動かない。
+   ------------------------------------------------------------ */
+.header-logo-text {
+    display: block;
+    --logo-text-shift: 0;
+    transform: translateY(var(--logo-text-shift));
+}
+
+.header-logo a:hover {
+    color: #0369a1 !important;
+    text-decoration: none !important;
+}
+
+/* 【共通ヘッダー】PC用ナビゲーション（新規投稿／Search／Home／About／Guide／マイページ／ログアウト）。
+   背景・枠線・丸みを持たない文字だけのリンクで、ホバー時に文字色のみ変化する。 */
+.header-nav {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.header-nav ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+
+.header-nav ul li {
+    display: inline-block;
+    line-height: 1;
+}
+
+.header-nav ul li a {
+    color: #0369a1;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 4px 2px;
+    background: none;
+    border: none;
+    border-radius: 0;
+    transition: color 0.18s ease;
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.header-nav ul li a:hover {
+    color: #0ea5e9;
+    text-decoration: none;
+}
+
+/* 英語表記のナビリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
+.header-nav ul li a.nav-link-en {
+    font-size: 18px;
+}
+
+
+/* ------------------------------------------------------------
+   【共通ヘッダー】ダークモード切り替えボタン（🌙 / ☀️）
+   ------------------------------------------------------------
+   PC・スマホ共通で常時表示する。クリックで data-theme を切り替え、
+   選択内容は localStorage に保存される（処理は base.html 側の JS）。
+   ------------------------------------------------------------ */
+.theme-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid #38bdf8;
+    background-color: #e0f2fe;
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.13s ease;
+}
+
+.theme-toggle-btn:hover {
+    background-color: #bae6fd;
+    border-color: #0ea5e9;
+    transform: translateY(-1px);
+}
+
+.theme-toggle-btn:active {
+    transform: translateY(0);
+    background-color: #7dd3fa;
+}
+
+.theme-toggle-icon {
+    display: block;
+    pointer-events: none;
+}
+
+
+/* ------------------------------------------------------------
+   【共通ヘッダー】ハンバーガーボタン（スマホでドロワーを開くボタン）
+   ------------------------------------------------------------
+   PCでは非表示（display: none）。スマホのメディアクエリで表示に切り替える。
+   ------------------------------------------------------------ */
+.hamburger-btn {
+    display: none;
+    background: none;
+    border: 1.5px solid #bae6fd;
+    border-radius: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    flex-direction: column;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.hamburger-btn span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    background-color: #0369a1;
+    border-radius: 2px;
+    transition: all 0.25s ease;
+}
+
+
+/* ============================================================
+   【共通ヘッダー】スマホ用ドロワーメニュー（ハンバーガーで開閉）
+   ============================================================
+   .open クラスの付け外し（base.html の JS）で開閉する。
+   背景を覆うオーバーレイと、右からスライドインする本体で構成する。
+   ============================================================ */
+
+/* 背景を暗く覆うオーバーレイ */
+.mobile-nav-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(12, 31, 53, 0.45);
+    z-index: 999;
+}
+
+.mobile-nav-overlay.open {
+    display: block;
+}
+
+/* 右からスライドインするドロワー本体 */
+.mobile-nav-drawer {
+    position: fixed;
+    top: 0;
+    right: -290px;
+    width: 270px;
+    height: 100dvh;
+    background: #ffffff;
+    box-shadow: -4px 0 20px rgba(14, 165, 233, 0.15);
+    z-index: 1000;
+    transition: right 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    padding: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.mobile-nav-drawer.open {
+    right: 0;
+}
+
+/* ドロワー上部（ロゴ＋閉じるボタン） */
+.mobile-nav-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px;
+    border-bottom: 3px solid #0ea5e9;
+    background: #ffffff;
+}
+
+/* ドロワー上部のロゴ（ロゴアイコン ＋ 「MITO Blog」）。
+   PC ヘッダの .header-logo と同じ構成・同じ表記に揃えている。 */
+.mobile-nav-header-logo {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: #0c1f35;
+    display: flex;             /* 親が flex なので inline-flex でも同義だが、
+                                  ヘッダー側と書き方を揃えて flex で統一する */
+    align-items: center;       /* 文字の中心とアイコンの中心を揃える */
+    gap: 8px;                  /* アイコンと「MITO Blog」の間隔 */
+    line-height: 1;
+}
+
+/* ドロワー用ロゴアイコン。ヘッダ（38px）より小さい 28px で、
+   閉じるボタンと並んでも窮屈に見えないサイズにしている。 */
+.mobile-nav-header-logo-icon {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    display: block;
+}
+
+.mobile-nav-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #5a8ba8;
+    padding: 4px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    transition: background 0.15s;
+}
+
+.mobile-nav-close:hover,
+.mobile-nav-close:active {
+    background: #e0f2fe;
+}
+
+/* ドロワー内のメニュー項目（アイコンなしの文字だけのリンクボタン） */
+.mobile-nav-drawer ul {
+    list-style: none;
+    margin: 12px 0 0;
+    padding: 0 12px;
+}
+
+.mobile-nav-drawer ul li {
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 6px;
+}
+
+.mobile-nav-drawer ul li a {
+    display: block;
+    padding: 14px 16px;
+    color: #0369a1;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 500;
+    transition: background 0.15s;
+    border-radius: 8px;
+    min-height: 48px;
+    border-left: 3px solid transparent;
+}
+
+.mobile-nav-drawer ul li a:hover,
+.mobile-nav-drawer ul li a:active {
+    background: #e0f2fe;
+    border-left-color: #0ea5e9;
+}
+
+/* 英語表記のドロワーリンク（Search / Home / About / Guide）。バランス調整で文字サイズだけ少し大きく。 */
+.mobile-nav-drawer ul li a.nav-link-en {
+    font-size: 18px;
+}
+
+/* 「新規投稿」リンクだけ塗りつぶしで強調表示する。
+   ------------------------------------------------------------
+   以前は :first-child（ドロワー先頭の項目）を強調していたが、未ログイン時は
+   先頭が Search になるため、Search に水色の塗りマスが付いてしまっていた。
+   強調したいのは「新規投稿」だけなので、専用クラス .nav-link-primary
+   （base.html のドロワー内リンクに付与）で指定する。これにより Search / Home /
+   About は背景なしの素のテキストリンクで統一される。 */
+.mobile-nav-drawer ul li a.nav-link-primary {
+    background-color: #0ea5e9;
+    color: #fff;
+    margin-bottom: 12px;
+    text-align: center;
+    border-left-color: transparent;
+    font-weight: 700;
+}
+
+.mobile-nav-drawer ul li a.nav-link-primary:hover,
+.mobile-nav-drawer ul li a.nav-link-primary:active {
+    background-color: #0369a1;
+}
+
+/* 【共通】floatクリア用ユーティリティ */
+.clear { clear: both; }
+
+
+/* ==========================================================================
+   【共通ヘッダー】レスポンシブ（スマホ）
+   ========================================================================== */
+
+@media (max-width: 767px) {
+
+    /* スマホで文字が細く見える問題への対応。
+       WebKit 系の antialiased は線を細く描くため、スマホでは font-smoothing を
+       auto に戻す。html, body に指定するとページ内すべての文字に継承で効く。 */
+    html,
+    body {
+        -webkit-font-smoothing: auto;
+        -moz-osx-font-smoothing: auto;
+    }
+
+    .header-container {
+        padding: 0 15px;
+        height: 63px;
+        gap: 12px;
+    }
+
+    /* スマホではヘッダー高さが 63px になるため、
+       本文の押し下げ量（padding-top）もそれに合わせて上書きする。 */
+    body {
+        padding-top: 63px;
+    }
+
+    .header-logo a {
+        font-size: 25px;
+        gap: 8px;
+    }
+
+    /* スマホはアイコン30px に対して文字26px と差が小さく、字面が上寄りに
+       見えやすいため、文字だけ 1px 下げて光学的に中央へ揃える。
+       実機で見て強すぎる／弱ければ、この値だけを 0〜2px の範囲で調整する。 */
+    .header-logo-text {
+        --logo-text-shift: 1px;
+    }
+
+    /* スマホはヘッダー高さが 63px になるため、ロゴアイコンも一回り小さくする */
+    .header-logo-icon {
+        width: 29px;
+        height: 29px;
+    }
+
+    /* スマホでは PC ナビを隠し、ハンバーガー＋ドロワーに切り替える */
+    .header-nav {
+        display: none;
+    }
+
+    /* ナビが消えるぶん、右側の操作群の間隔を詰める */
+    .header-right {
+        gap: 10px;
+    }
+
+    /* テーマ切り替えボタンはスマホでも常時表示（少しだけ小さく） */
+    .theme-toggle-btn {
+        width: 38px;
+        height: 38px;
+        font-size: 17px;
+    }
+
+    .hamburger-btn {
+        display: flex;
+    }
+
+    .flash-messages {
+        margin: 12px 16px;
+    }
+
+    .flash-messages li {
+        font-size: 13px;
+    }
+
+    h2 {
+        font-size: 20px;
+        margin: 16px 0;
+    }
+}
+</file>
+
+<file path="static/css/index.css">
+/* ============================================================
+   index.css — index.html（トップ・記事一覧）専用
+   一覧全体レイアウト（.page-wrapper）・記事カード（.post-card 系。mypage と共用）・
+   ページ送り（.index-pagination 系）。
+   ============================================================ */
+
+
+/* 【index.html】メインレイアウト（記事一覧全体を囲む余白） */
+.page-wrapper {
+    max-width: 940px;
+    margin: 0 auto;
+    padding: 32px 28px 60px;
+    margin-top: 15px;
+}
+
+/* ------------------------------------------------------------
+   【index.html】ページ送り後に記事一覧の先頭へスクロールさせる目印
+   ------------------------------------------------------------
+   ページ番号リンクは URL 末尾に #index-articles-anchor を付けており、
+   遷移後にこの空要素までスクロールする。
+   ヘッダーは position: fixed で画面上部に固定されているため、
+   scroll-margin-top をヘッダーの高さぶん確保して、
+   スクロール先がヘッダーの下に隠れないようにしている。
+   ------------------------------------------------------------ */
+#index-articles-anchor {
+    scroll-margin-top: 100px;
+}
+
+@media (max-width: 767px) {
+    #index-articles-anchor {
+        scroll-margin-top: 80px;
+    }
+}
+
+
+/* 【index.html / mypage.html 共通】記事カードの「編集」リンクボタン */
+.btn-edit {
+    display: inline-block;
+    padding: 3px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #0369a1;
+    border: 1.2px solid #7dd3fa;
+    border-radius: 4px;
+    margin-right: 7px;
+    background: transparent;
+    text-decoration: none;
+}
+
+a[role="button"]:hover {
+    color: #0c1f35;
+    border-color: #0ea5e9;
+    background: #e0f2fe;
+    text-decoration: none;
+}
+
+
+/* 【index.html】検索・絞り込み結果ラベル（「🔍「◯◯」の検索結果」） */
+.filter-label {
+    font-size: 19px;
+    color: #0c1f35;
+    font-weight: 600;
+    margin-bottom: 10px;
+    display: inline-block;
+}
+
+
+/* 「最新の記事一覧」セクション見出し。フォント指定はこのファイルが優先
+   （基本デザインは top_sections.css）。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
+.posts-section-title {
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    color: #0c1f35;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+}
+
+
+/* 自己紹介（hero）セクションの見出しのフォント指定。
+   本体レイアウトは top_sections.css。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
+.hero-section-title {
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    color: #0c1f35;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+}
+
+
+/* 【index.html / mypage.html 共通】記事カードのジャンル・非公開バッジ */
+.badge-genre {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0369a1;
+    background: #dbeafe;
+    border: 1px solid #38bdf8;
+    border-radius: 7px;
+    padding: 2px 10px;
+    white-space: nowrap;
+}
+
+.badge-private {
+    font-size: 12px;
+    font-weight: 700;
+    color: #c0392b;
+    background: #fff0ee;
+    border: 1.2px solid #f5b7b1;
+    border-radius: 12px;
+    padding: 2px 10px;
+    white-space: nowrap;
+}
+
+
+/* ============================================================
+   【index.html / mypage.html 共通】記事カード本体
+   ============================================================
+   左にサムネイル、右に本文（ジャンル・タイトル・日付・操作ボタン）を
+   横並びにしたカード。カード全体がリンクになっており、
+   ホバーするとゴールド系の配色に切り替わって浮き上がる。
+   ============================================================ */
+.post-card {
+    display: flex;
+    gap: 30px;
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    padding: 16px 22px;
+    margin-bottom: 19px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    transition: transform 0.22s ease, box-shadow 0.22s ease,
+                border-left-color 0.22s ease, border-color 0.22s ease,
+                background-color 0.22s ease;
+    position: relative;
+    cursor: pointer;
+}
+
+.post-card:hover {
+    transform: translateY(-3px);
+    background: #fffbeb;
+    border: 1.5px solid #fbbf24;
+    border-left: 5px solid #f59e0b;
+    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.20),
+                0 2px 8px rgba(14, 165, 233, 0.08);
+}
+
+/* カード左側のサムネイル画像枠。
+   カード高さは右側コンテンツ（.post-content）だけで決め、サムネイルはその高さに
+   追従させる。そのため内部の画像（.thumb-img）を position: absolute でフローから外し、
+   画像の比率が枠の高さを決めないようにする。
+   - position: relative … 絶対配置する画像の基準枠
+   - align-self: stretch … 右側コンテンツの高さまで伸ばす
+   - min-height: 170px   … 右側が短い記事でサムネイルが潰れないための下限
+   画像の収め方（contain）は後から読み込む thumbnail_fit.css が上書きする。 */
+.post-thumbnail {
+    flex: 0 0 270px;
+    align-self: stretch;     /* カード（＝右側コンテンツ）の高さまで引き伸ばす */
+    min-height: 170px;       /* 右側が短いときの下限（従来の固定値を踏襲） */
+    position: relative;      /* 中の画像（absolute）の位置基準 */
+    border-radius: 8px;
+    overflow: hidden;
+    background-color: #e0f2fe;
+    border: 1.5px solid #7dd3fa;
+    transition: border-color 0.22s ease;
+}
+
+.post-card:hover .post-thumbnail {
+    border-color: #fbbf24;
+    background-color: #fef3c7;
+}
+
+/* サムネイル画像本体。
+   position: absolute + inset: 0 で枠いっぱいに敷き詰め、かつ高さ計算からは
+   外す。これにより「画像の縦横比が枠の高さを押し広げる」ことがなくなり、
+   枠は右側コンテンツの高さにだけ追従する。 */
+.thumb-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+
+/* カード右側のコンテンツ（ジャンル・タイトル・日付・操作ボタン）レイアウト */
+.post-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.post-header-meta {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+    font-size: 0.95rem;
+    flex-wrap: wrap;
+}
+
+/* 【index.html / mypage.html 共通】記事タイトルリンク */
+.post-title {
+    margin: 8px 0 8px 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left !important;
+}
+
+.post-title a {
+    color: #0c1f35;
+    text-decoration: none;
+    display: inline-block;
+    transition: color 0.22s ease;
+}
+
+/* カード全域をタップ可能にする透明レイヤー
+   （タイトルリンクを ::after でカード全面に広げ、
+     カードのどこを押しても記事詳細へ遷移できるようにする） */
+.post-title a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+}
+
+.post-card:hover .post-title a {
+    color: #0369a1;
+    font-weight: 700;
+}
+
+/* 【index.html / mypage.html 共通】「編集」「削除」ボタン行(投稿者本人のみ表示) */
+.post-actions {
+    position: relative;
+    z-index: 2;
+    margin-top: 8px;
+}
+
+/* 編集・削除ボタンを横並びにするため、削除フォームをインライン表示にする */
+.post-actions form {
+    display: inline;
+}
+
+.btn-delete {
+    background: transparent;
+    border: 1.2px solid #f5b7b1;
+    color: #c0392b;
+    padding: 3px 14px;
+    font-size: 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.18s;
+}
+
+.btn-delete:hover {
+    background-color: #fff0ee;
+    border-color: #e74c3c;
+    color: #a93226;
+}
+
+/* 【index.html / mypage.html 共通】投稿日・更新日の表示 */
+.post-date {
+    margin: 1px 0 0 0;
+    font-size: 0.80rem;
+    color: #0369a1;
+    font-weight: 500;
+    transition: color 0.22s ease;
+}
+
+.post-card:hover .post-date {
+    color: #b45309;
+}
+
+
+/* 【index.html】検索・絞り込みで該当記事がないときの空メッセージ */
+.index-empty-message {
+    text-align: center;
+    color: #aaa;
+    margin-top: 60px;
+}
+
+
+/* 【index.html】ページ番号によるページ送り。
+   Jinja 側がページ数 2 以上のときだけ <nav> を出力するため常に flex 表示。
+   ボタンはページ番号（現在は .active）/ 前へ次へ（.page-btn-arrow）/
+   先頭末尾での無効表示（.page-btn-disabled）の3種類。 */
+
+/* ページ送りナビ全体 */
+.index-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: 8px 0 40px;
+    flex-wrap: wrap;
+}
+
+/* ページ番号・前へ／次へ の共通ボタンデザイン
+   （リンク <a> と、現在ページ・無効状態の <span> で共用する） */
+.page-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: inherit;
+    color: #0369a1;
+    background-color: #ffffff;
+    border: 1px solid #7dd3fa;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
+    transition: background-color 0.2s ease, border-color 0.2s ease,
+                color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.page-btn:hover {
+    background-color: #dbeafe;
+    border-color: #38bdf8;
+    color: #0c1f35;
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.16);
+    transform: translateY(-1px);
+    text-decoration: none;
+}
+
+.page-btn:active {
+    transform: translateY(0);
+    box-shadow: none;
+    background-color: #bae6fd;
+}
+
+/* 現在表示中のページ番号（塗りつぶし強調、<span> で出力） */
+.page-btn.active {
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #ffffff;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+    cursor: default;
+}
+
+/* 現在ページはリンクではないのでホバーで浮かせない */
+.page-btn.active:hover {
+    background-color: #0ea5e9;
+    border-color: #0ea5e9;
+    color: #ffffff;
+    transform: none;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+}
+
+/* 「‹」「›」前へ／次へ ボタン */
+.page-btn-arrow {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* 先頭・末尾ページで無効化された前へ／次へ（<span> で出力）
+   ------------------------------------------------------------
+   <a> と違い <span> は :disabled を持てないため、専用クラスで
+   見た目を無効化する。pointer-events: none によりホバー効果も
+   無効になる。 */
+.page-btn-disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+    pointer-events: none;
+}
+
+/* ページ番号の省略記号（…） */
+.page-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 40px;
+    color: #7dd3fa;
+    font-size: 14px;
+    font-weight: 700;
+    user-select: none;
+}
+
+
+/* ==========================================================================
+   【index.html / mypage.html 共通】レスポンシブ（スマホ）
+   ==========================================================================
+   スマホは記事カードを縦積み（上:サムネイル / 下:本文）にする（.post-card を
+   flex-direction: column、.post-thumbnail を width 100% の上段枠、.post-content を
+   下段）。カードが縦に伸びすぎないよう、サムネイル高さを抑え、タイトルを 2 行に
+   クランプし、余白を詰めて影を強める。いずれもこの @media 内だけの変更で
+   PC 表示・ダークモードには影響しない。画像の収め方（contain）は thumbnail_fit.css が担当。
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    .page-wrapper {
+        padding: 16px 14px 48px;
+    }
+
+    /* 見出しのスマホ向け文字サイズ（PC は上部で 1.5rem。font-size 以外は上の指定を継承）。 */
+    .posts-section-title,
+    .hero-section-title {
+        font-size: 1.4rem !important;
+    }
+
+    /* 【レイアウト】縦積み（上:サムネイル / 下:本文）にする。
+       flex-direction: column で子要素（サムネイル→本文）を上下に並べ、
+       align-items: stretch で両方ともカード幅いっぱいに広げる。
+
+       【改良 3】内側の余白を広げ（padding 14px）、影を一段強める。
+       淡い水色の背景の上で白いカードがはっきり浮き、記事カードと
+       背景との境目が分かりやすくなる（枠線・左アクセント線は従来どおり）。 */
+    .post-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+        padding: 13px;
+        margin-top: 0;
+        margin-bottom: 15px;
+        border-radius: 0 10px 10px 0;
+        box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
+    }
+
+    /* サムネイルはカード上段の帯にする。画像は position: absolute で高さ計算から
+       外れているため枠側に height（200px）を明示する。横幅は 90% に狭めて
+       align-self: center で中央寄せし、下の本文とのバランスを取る。
+       画像の収め方（contain）は thumbnail_fit.css が担当。 */
+    .post-thumbnail {
+        flex: 0 0 auto;
+        width: 97%;             
+        align-self: center;      
+        height: 205px;
+        min-height: 0;
+    }
+
+    /* 【レイアウト】本文はカード下段で幅いっぱいに広がる。
+       min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
+       きちんと折り返されるようにするための保険。 */
+    .post-content {
+        width: 100%;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .post-header-meta {
+        font-size: 0.85rem;
+        margin-bottom: 4px;
+    }
+
+    /* タイトルはスマホ向けに少し小さめにし、2 行で省略（…）する。
+       【改良 2】クランプを 2 行に抑えることで本文側の高さを詰め、
+       縦積みでもカード 1 枚が高くなりすぎないようにする（＝スクロール減）。
+       縦積みでは本文がカード幅いっぱいに使えるため、2 行でも十分な文字数が入る。 */
+    .post-title {
+        font-size: 1.15rem;
+        line-height: 1.45;
+        margin: 4px 0 8px;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+
+    .post-date {
+        order: 0;
+        font-size: 0.75rem;
+        margin-top: 3px;
+        margin-bottom: 3px;
+    }
+
+    /* 編集・削除ボタンは右側本文内に配置。横並びのレイアウトに合わせて
+       中央寄せ（従来）から左寄せに変更し、狭い右カラムでも収まりよくする。 */
+    .post-actions {
+        display: flex;
+        justify-content: flex-start;
+        align-items: center;
+        gap: 10px;
+        margin-top: 7px;
+        margin-bottom: 3px;
+        width: 100%;
+        order: 1;
+    }
+
+    .btn-edit,
+    .btn-delete {
+        padding: 4px 17px;
+        font-size: 13px;
+        min-height: 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .post-title a::after {
+        inset: 0;
+        z-index: 1;
+    }
+
+    .index-pagination {
+        gap: 6px;
+        margin: 8px 0 32px;
+    }
+
+    .page-btn {
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        font-size: 13px;
+    }
+
+    .page-ellipsis {
+        height: 36px;
+        min-width: 20px;
+    }
+}
 </file>
 
 <file path="static/css/detail.css">
@@ -13173,530 +13808,6 @@ html[data-theme="dark"] .toc-sidebar-link.is-active {
     background-color: var(--dk-surface-3);
     color: var(--dk-text) !important;
     border-left-color: var(--dk-accent);
-}
-</file>
-
-<file path="static/css/index.css">
-/* ============================================================
-   index.css — index.html（トップ・記事一覧）専用
-   一覧全体レイアウト（.page-wrapper）・記事カード（.post-card 系。mypage と共用）・
-   ページ送り（.index-pagination 系）。
-   ============================================================ */
-
-
-/* 【index.html】メインレイアウト（記事一覧全体を囲む余白） */
-.page-wrapper {
-    max-width: 940px;
-    margin: 0 auto;
-    padding: 32px 28px 60px;
-    margin-top: 15px;
-}
-
-/* ------------------------------------------------------------
-   【index.html】ページ送り後に記事一覧の先頭へスクロールさせる目印
-   ------------------------------------------------------------
-   ページ番号リンクは URL 末尾に #index-articles-anchor を付けており、
-   遷移後にこの空要素までスクロールする。
-   ヘッダーは position: fixed で画面上部に固定されているため、
-   scroll-margin-top をヘッダーの高さぶん確保して、
-   スクロール先がヘッダーの下に隠れないようにしている。
-   ------------------------------------------------------------ */
-#index-articles-anchor {
-    scroll-margin-top: 100px;
-}
-
-@media (max-width: 767px) {
-    #index-articles-anchor {
-        scroll-margin-top: 80px;
-    }
-}
-
-
-/* 【index.html / mypage.html 共通】記事カードの「編集」リンクボタン */
-.btn-edit {
-    display: inline-block;
-    padding: 3px 14px;
-    font-size: 14px;
-    font-weight: 500;
-    color: #0369a1;
-    border: 1.2px solid #7dd3fa;
-    border-radius: 4px;
-    margin-right: 7px;
-    background: transparent;
-    text-decoration: none;
-}
-
-a[role="button"]:hover {
-    color: #0c1f35;
-    border-color: #0ea5e9;
-    background: #e0f2fe;
-    text-decoration: none;
-}
-
-
-/* 【index.html】検索・絞り込み結果ラベル（「🔍「◯◯」の検索結果」） */
-.filter-label {
-    font-size: 19px;
-    color: #0c1f35;
-    font-weight: 600;
-    margin-bottom: 10px;
-    display: inline-block;
-}
-
-
-/* 「最新の記事一覧」セクション見出し。フォント指定はこのファイルが優先
-   （基本デザインは top_sections.css）。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
-.posts-section-title {
-    font-size: 1.5rem !important;
-    font-weight: 700;
-    color: #0c1f35;
-    line-height: 1.4;
-    letter-spacing: 0.01em;
-}
-
-
-/* 自己紹介（hero）セクションの見出しのフォント指定。
-   本体レイアウトは top_sections.css。スマホ用サイズは下部の @media (max-width: 600px) 内。 */
-.hero-section-title {
-    font-size: 1.5rem !important;
-    font-weight: 700;
-    color: #0c1f35;
-    line-height: 1.4;
-    letter-spacing: 0.01em;
-}
-
-
-/* 【index.html / mypage.html 共通】記事カードのジャンル・非公開バッジ */
-.badge-genre {
-    font-size: 12px;
-    font-weight: 600;
-    color: #0369a1;
-    background: #dbeafe;
-    border: 1px solid #38bdf8;
-    border-radius: 7px;
-    padding: 2px 10px;
-    white-space: nowrap;
-}
-
-.badge-private {
-    font-size: 12px;
-    font-weight: 700;
-    color: #c0392b;
-    background: #fff0ee;
-    border: 1.2px solid #f5b7b1;
-    border-radius: 12px;
-    padding: 2px 10px;
-    white-space: nowrap;
-}
-
-
-/* ============================================================
-   【index.html / mypage.html 共通】記事カード本体
-   ============================================================
-   左にサムネイル、右に本文（ジャンル・タイトル・日付・操作ボタン）を
-   横並びにしたカード。カード全体がリンクになっており、
-   ホバーするとゴールド系の配色に切り替わって浮き上がる。
-   ============================================================ */
-.post-card {
-    display: flex;
-    gap: 30px;
-    background: #ffffff;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    border-radius: 0 12px 12px 0;
-    padding: 16px 22px;
-    margin-bottom: 19px;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-    transition: transform 0.22s ease, box-shadow 0.22s ease,
-                border-left-color 0.22s ease, border-color 0.22s ease,
-                background-color 0.22s ease;
-    position: relative;
-    cursor: pointer;
-}
-
-.post-card:hover {
-    transform: translateY(-3px);
-    background: #fffbeb;
-    border: 1.5px solid #fbbf24;
-    border-left: 5px solid #f59e0b;
-    box-shadow: 0 8px 28px rgba(245, 158, 11, 0.20),
-                0 2px 8px rgba(14, 165, 233, 0.08);
-}
-
-/* カード左側のサムネイル画像枠。
-   カード高さは右側コンテンツ（.post-content）だけで決め、サムネイルはその高さに
-   追従させる。そのため内部の画像（.thumb-img）を position: absolute でフローから外し、
-   画像の比率が枠の高さを決めないようにする。
-   - position: relative … 絶対配置する画像の基準枠
-   - align-self: stretch … 右側コンテンツの高さまで伸ばす
-   - min-height: 170px   … 右側が短い記事でサムネイルが潰れないための下限
-   画像の収め方（contain）は後から読み込む thumbnail_fit.css が上書きする。 */
-.post-thumbnail {
-    flex: 0 0 270px;
-    align-self: stretch;     /* カード（＝右側コンテンツ）の高さまで引き伸ばす */
-    min-height: 170px;       /* 右側が短いときの下限（従来の固定値を踏襲） */
-    position: relative;      /* 中の画像（absolute）の位置基準 */
-    border-radius: 8px;
-    overflow: hidden;
-    background-color: #e0f2fe;
-    border: 1.5px solid #7dd3fa;
-    transition: border-color 0.22s ease;
-}
-
-.post-card:hover .post-thumbnail {
-    border-color: #fbbf24;
-    background-color: #fef3c7;
-}
-
-/* サムネイル画像本体。
-   position: absolute + inset: 0 で枠いっぱいに敷き詰め、かつ高さ計算からは
-   外す。これにより「画像の縦横比が枠の高さを押し広げる」ことがなくなり、
-   枠は右側コンテンツの高さにだけ追従する。 */
-.thumb-img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center;
-}
-
-/* カード右側のコンテンツ（ジャンル・タイトル・日付・操作ボタン）レイアウト */
-.post-content {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-}
-
-.post-header-meta {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    margin-bottom: 6px;
-    font-size: 0.95rem;
-    flex-wrap: wrap;
-}
-
-/* 【index.html / mypage.html 共通】記事タイトルリンク */
-.post-title {
-    margin: 8px 0 8px 0;
-    font-size: 1.25rem;
-    font-weight: 600;
-    line-height: 1.5;
-    text-align: left !important;
-}
-
-.post-title a {
-    color: #0c1f35;
-    text-decoration: none;
-    display: inline-block;
-    transition: color 0.22s ease;
-}
-
-/* カード全域をタップ可能にする透明レイヤー
-   （タイトルリンクを ::after でカード全面に広げ、
-     カードのどこを押しても記事詳細へ遷移できるようにする） */
-.post-title a::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-}
-
-.post-card:hover .post-title a {
-    color: #0369a1;
-    font-weight: 700;
-}
-
-/* 【index.html / mypage.html 共通】「編集」「削除」ボタン行(投稿者本人のみ表示) */
-.post-actions {
-    position: relative;
-    z-index: 2;
-    margin-top: 8px;
-}
-
-/* 編集・削除ボタンを横並びにするため、削除フォームをインライン表示にする */
-.post-actions form {
-    display: inline;
-}
-
-.btn-delete {
-    background: transparent;
-    border: 1.2px solid #f5b7b1;
-    color: #c0392b;
-    padding: 3px 14px;
-    font-size: 14px;
-    border-radius: 4px;
-    cursor: pointer;
-    font-weight: 500;
-    transition: all 0.18s;
-}
-
-.btn-delete:hover {
-    background-color: #fff0ee;
-    border-color: #e74c3c;
-    color: #a93226;
-}
-
-/* 【index.html / mypage.html 共通】投稿日・更新日の表示 */
-.post-date {
-    margin: 1px 0 0 0;
-    font-size: 0.80rem;
-    color: #0369a1;
-    font-weight: 500;
-    transition: color 0.22s ease;
-}
-
-.post-card:hover .post-date {
-    color: #b45309;
-}
-
-
-/* 【index.html】検索・絞り込みで該当記事がないときの空メッセージ */
-.index-empty-message {
-    text-align: center;
-    color: #aaa;
-    margin-top: 60px;
-}
-
-
-/* 【index.html】ページ番号によるページ送り。
-   Jinja 側がページ数 2 以上のときだけ <nav> を出力するため常に flex 表示。
-   ボタンはページ番号（現在は .active）/ 前へ次へ（.page-btn-arrow）/
-   先頭末尾での無効表示（.page-btn-disabled）の3種類。 */
-
-/* ページ送りナビ全体 */
-.index-pagination {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    margin: 8px 0 40px;
-    flex-wrap: wrap;
-}
-
-/* ページ番号・前へ／次へ の共通ボタンデザイン
-   （リンク <a> と、現在ページ・無効状態の <span> で共用する） */
-.page-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 40px;
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    font-family: inherit;
-    color: #0369a1;
-    background-color: #ffffff;
-    border: 1px solid #7dd3fa;
-    cursor: pointer;
-    text-decoration: none;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
-    transition: background-color 0.2s ease, border-color 0.2s ease,
-                color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
-}
-
-.page-btn:hover {
-    background-color: #dbeafe;
-    border-color: #38bdf8;
-    color: #0c1f35;
-    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.16);
-    transform: translateY(-1px);
-    text-decoration: none;
-}
-
-.page-btn:active {
-    transform: translateY(0);
-    box-shadow: none;
-    background-color: #bae6fd;
-}
-
-/* 現在表示中のページ番号（塗りつぶし強調、<span> で出力） */
-.page-btn.active {
-    background-color: #0ea5e9;
-    border-color: #0ea5e9;
-    color: #ffffff;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
-    cursor: default;
-}
-
-/* 現在ページはリンクではないのでホバーで浮かせない */
-.page-btn.active:hover {
-    background-color: #0ea5e9;
-    border-color: #0ea5e9;
-    color: #ffffff;
-    transform: none;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
-}
-
-/* 「‹」「›」前へ／次へ ボタン */
-.page-btn-arrow {
-    font-size: 16px;
-    font-weight: 700;
-}
-
-/* 先頭・末尾ページで無効化された前へ／次へ（<span> で出力）
-   ------------------------------------------------------------
-   <a> と違い <span> は :disabled を持てないため、専用クラスで
-   見た目を無効化する。pointer-events: none によりホバー効果も
-   無効になる。 */
-.page-btn-disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    box-shadow: none;
-    transform: none;
-    pointer-events: none;
-}
-
-/* ページ番号の省略記号（…） */
-.page-ellipsis {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 40px;
-    color: #7dd3fa;
-    font-size: 14px;
-    font-weight: 700;
-    user-select: none;
-}
-
-
-/* ==========================================================================
-   【index.html / mypage.html 共通】レスポンシブ（スマホ）
-   ==========================================================================
-   スマホは記事カードを縦積み（上:サムネイル / 下:本文）にする（.post-card を
-   flex-direction: column、.post-thumbnail を width 100% の上段枠、.post-content を
-   下段）。カードが縦に伸びすぎないよう、サムネイル高さを抑え、タイトルを 2 行に
-   クランプし、余白を詰めて影を強める。いずれもこの @media 内だけの変更で
-   PC 表示・ダークモードには影響しない。画像の収め方（contain）は thumbnail_fit.css が担当。
-   ========================================================================== */
-
-@media (max-width: 600px) {
-    .page-wrapper {
-        padding: 16px 14px 48px;
-    }
-
-    /* 見出しのスマホ向け文字サイズ（PC は上部で 1.5rem。font-size 以外は上の指定を継承）。 */
-    .posts-section-title,
-    .hero-section-title {
-        font-size: 1.4rem !important;
-    }
-
-    /* 【レイアウト】縦積み（上:サムネイル / 下:本文）にする。
-       flex-direction: column で子要素（サムネイル→本文）を上下に並べ、
-       align-items: stretch で両方ともカード幅いっぱいに広げる。
-
-       【改良 3】内側の余白を広げ（padding 14px）、影を一段強める。
-       淡い水色の背景の上で白いカードがはっきり浮き、記事カードと
-       背景との境目が分かりやすくなる（枠線・左アクセント線は従来どおり）。 */
-    .post-card {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 12px;
-        padding: 13px;
-        margin-top: 0;
-        margin-bottom: 15px;
-        border-radius: 0 10px 10px 0;
-        box-shadow: 0 3px 12px rgba(14, 165, 233, 0.18);
-    }
-
-    /* サムネイルはカード上段の帯にする。画像は position: absolute で高さ計算から
-       外れているため枠側に height（200px）を明示する。横幅は 90% に狭めて
-       align-self: center で中央寄せし、下の本文とのバランスを取る。
-       画像の収め方（contain）は thumbnail_fit.css が担当。 */
-    .post-thumbnail {
-        flex: 0 0 auto;
-        width: 97%;             
-        align-self: center;      
-        height: 205px;
-        min-height: 0;
-    }
-
-    /* 【レイアウト】本文はカード下段で幅いっぱいに広がる。
-       min-width: 0 は、長いタイトル等があっても子要素が横にあふれず
-       きちんと折り返されるようにするための保険。 */
-    .post-content {
-        width: 100%;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .post-header-meta {
-        font-size: 0.85rem;
-        margin-bottom: 4px;
-    }
-
-    /* タイトルはスマホ向けに少し小さめにし、2 行で省略（…）する。
-       【改良 2】クランプを 2 行に抑えることで本文側の高さを詰め、
-       縦積みでもカード 1 枚が高くなりすぎないようにする（＝スクロール減）。
-       縦積みでは本文がカード幅いっぱいに使えるため、2 行でも十分な文字数が入る。 */
-    .post-title {
-        font-size: 1.15rem;
-        line-height: 1.45;
-        margin: 4px 0 8px;
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        line-clamp: 2;
-        overflow: hidden;
-    }
-
-    .post-date {
-        order: 0;
-        font-size: 0.75rem;
-        margin-top: 3px;
-        margin-bottom: 3px;
-    }
-
-    /* 編集・削除ボタンは右側本文内に配置。横並びのレイアウトに合わせて
-       中央寄せ（従来）から左寄せに変更し、狭い右カラムでも収まりよくする。 */
-    .post-actions {
-        display: flex;
-        justify-content: flex-start;
-        align-items: center;
-        gap: 10px;
-        margin-top: 7px;
-        margin-bottom: 3px;
-        width: 100%;
-        order: 1;
-    }
-
-    .btn-edit,
-    .btn-delete {
-        padding: 4px 17px;
-        font-size: 13px;
-        min-height: 20px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-    }
-
-    .post-title a::after {
-        inset: 0;
-        z-index: 1;
-    }
-
-    .index-pagination {
-        gap: 6px;
-        margin: 8px 0 32px;
-    }
-
-    .page-btn {
-        min-width: 36px;
-        height: 36px;
-        padding: 0 10px;
-        font-size: 13px;
-    }
-
-    .page-ellipsis {
-        height: 36px;
-        min-width: 20px;
-    }
 }
 </file>
 
