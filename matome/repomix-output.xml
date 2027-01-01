@@ -1418,248 +1418,6 @@ def parse_img_captions(file_count: int, prefix: str = 'img_caption_') -> list[st
     return captions
 </file>
 
-<file path="services/images.py">
-# ======================================================================
-# services/images.py — 画像の検証・最適化・保存・削除
-# ======================================================================
-# 重い Pillow / filetype は「実際に画像を処理する関数の内側」で遅延 import する。
-# ビューはアプリ起動時に必ず import されるため、トップレベルで読み込むと
-# 閲覧しかしないワーカーまで起動時に Pillow を抱えてしまう。遅延 import により
-# 画像アップロード時に初めて読み込み、起動時間とベースメモリを節約する。
-#
-# 公開 API（views/admin.py から呼ぶ）: save_images / delete_images / save_thumbnail
-# （validate_image / allowed_file はテスト等からも使える公開ユーティリティ）
-# ======================================================================
-
-import os
-import uuid
-from flask import current_app
-
-
-# ---- アップロード検証用ホワイトリスト ---------------------------------
-# 拡張子チェック（第1層）とファイル先頭バイトの MIME チェック（第2層）で
-# 拡張子を偽装したファイルを弾く。
-ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
-ALLOWED_MIME_TYPES = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'}
-
-# ---- 画像最適化パラメータ --------------------------------------------
-# 本文画像は1サイズのみ配信。表示幅（detail.css の max-width 860px）と
-# 高精細ディスプレイを考慮しても長辺 1200px あれば足りる。
-# 大きすぎるとモバイル回線で転送量が無駄に増える。
-# ※ 変更しても既存のアップロード済み画像は縮小し直されない。
-BODY_IMAGE_MAX_EDGE = 1200
-THUMBNAIL_MAX_WIDTH = 400
-JPEG_QUALITY       = 85   # 再エンコード品質（0〜100。大きいほど高画質・大サイズ）
-WEBP_QUALITY_BODY  = 82
-WEBP_QUALITY_THUMB = 80
-
-
-# Pillow のリサンプリング定数を初回だけ解決してキャッシュする。
-# Pillow 9.1 以降は Image.Resampling 名前空間、それ以前はトップレベル定数。
-_RESAMPLE = None
-
-
-def _resample():
-    """Pillow の高品質リサンプリング定数（LANCZOS）を遅延解決して返す。"""
-    global _RESAMPLE
-    if _RESAMPLE is None:
-        from PIL import Image
-        try:
-            _RESAMPLE = Image.Resampling.LANCZOS
-        except AttributeError:  # Pillow < 9.1 用のフォールバック
-            _RESAMPLE = Image.LANCZOS
-    return _RESAMPLE
-
-
-def allowed_file(filename: str) -> bool:
-    """ファイル名の拡張子がホワイトリストに含まれるかを返す。"""
-    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
-
-
-def validate_image(file) -> None:
-    """アップロード1ファイルを多層検証する（拡張子 + 先頭バイトの MIME）。
-
-    問題があれば ValueError を送出する。検証後はストリーム位置を先頭へ戻すので、
-    続けて Image.open() / file.save() が読み込める。弾いた事実は偽装検知のため
-    warning に記録する。
-    """
-    if not allowed_file(file.filename):
-        current_app.logger.warning(
-            '許可されていない拡張子のアップロードを拒否しました (filename=%r)', file.filename
-        )
-        raise ValueError('許可されていない拡張子が含まれています。(PNG, JPG, GIF, WebP のみ)')
-
-    # 先頭バイトから MIME タイプを判定（拡張子偽装の検出）
-    header = file.stream.read(2048)
-    file.stream.seek(0)
-
-    import filetype  # 画像アップロード時のみ遅延 import
-    kind = filetype.guess(header)
-    if kind is None or kind.mime not in ALLOWED_MIME_TYPES:
-        current_app.logger.warning(
-            '内容が画像でないファイルのアップロードを拒否しました '
-            '(filename=%r, detected_mime=%s)',
-            file.filename, kind.mime if kind else 'unknown'
-        )
-        raise ValueError('ファイルの内容が不正です。画像偽装の可能性があります。')
-
-
-def _optimize_body_image_save(file, save_path: str, ext: str) -> None:
-    """本文画像1枚を Pillow で最適化して save_path に保存する。
-
-    EXIF の向きを反映し、長辺が BODY_IMAGE_MAX_EDGE を超える場合のみ縮小、
-    元の形式を尊重して再エンコードする。アニメーション GIF は劣化を避けるため
-    原本をそのまま保存する。画像処理に失敗した場合は ValueError を送出する。
-    """
-    # import 失敗（未インストール等）は下の except で握り潰さず表面化させたいため try の外に置く
-    from PIL import Image, ImageOps
-
-    ext = ext.lower()
-    try:
-        img = Image.open(file.stream)
-
-        # アニメーション GIF は原本を保存してフレーム・ループを保持する
-        if getattr(img, 'is_animated', False):
-            file.stream.seek(0)
-            file.save(save_path)
-            return
-
-        img = ImageOps.exif_transpose(img)  # 撮影時の回転情報を画素に焼き込む
-        img.thumbnail((BODY_IMAGE_MAX_EDGE, BODY_IMAGE_MAX_EDGE), _resample())
-
-        if ext in ('.jpg', '.jpeg'):
-            img = img.convert('RGB')  # JPEG は透過を持てない
-            img.save(save_path, 'JPEG', quality=JPEG_QUALITY, optimize=True, progressive=True)
-        elif ext == '.png':
-            img.save(save_path, 'PNG', optimize=True)
-        elif ext == '.webp':
-            img.save(save_path, 'WEBP', quality=WEBP_QUALITY_BODY, method=6)
-        elif ext == '.gif':
-            img.save(save_path, 'GIF')
-        else:
-            img.save(save_path)
-    except ValueError:
-        raise
-    except Exception:
-        # Pillow 由来の例外はユーザー向け ValueError に正規化するが、
-        # 原因追跡のためトレースバックを記録しておく。
-        current_app.logger.exception(
-            '本文画像の変換に失敗しました (filename=%r, ext=%s, save_path=%s)',
-            getattr(file, 'filename', None), ext, save_path
-        )
-        raise ValueError('画像の処理中にエラーが発生しました。別の画像でお試しください。')
-
-
-def save_images(files: list) -> list[str]:
-    """本文画像を検証・最適化・保存し、保存したファイル名のリストを返す。
-
-    途中でエラーが出た場合は、それまで保存したファイルを掃除してから再送出する
-    （全成功のときだけファイルを残すアトミック保証）。検証・画像処理エラーは ValueError。
-    """
-    filename_list = []
-
-    try:
-        for file in files:
-            if not file or file.filename == '':
-                continue
-
-            validate_image(file)
-
-            ext = '.' + file.filename.rsplit('.', 1)[1].lower()
-
-            # UUID でファイル名をランダム化し、掃除対象へ先行登録
-            filename  = f"{uuid.uuid4()}{ext}"
-            filename_list.append(filename)
-            save_path = os.path.join(current_app.static_folder, 'img', 'posts', filename)
-
-            _optimize_body_image_save(file, save_path, ext)
-
-    except Exception:
-        # 途中まで保存したファイルを掃除する。例外詳細は送出元で記録済みのため、
-        # ここでは後始末の事実だけを warning に残す。
-        if filename_list:
-            current_app.logger.warning(
-                '本文画像の保存が中断されたため、保存済みの %d 件を削除します: %s',
-                len(filename_list), ','.join(filename_list)
-            )
-            delete_images(','.join(filename_list))
-        raise
-
-    return filename_list
-
-
-def delete_images(img_name_str: str) -> None:
-    """カンマ区切りファイル名をもとに static/img/posts/ 以下の実ファイルを削除する。
-
-    必ず DB の commit 成功後に呼ぶこと。この関数は後片付けなので、1ファイルの
-    削除失敗で全体を止めず、失敗はログに残して次へ進む（DB の状態は確定済みで
-    巻き戻すべきではなく、消し残しは `flask clean-orphan-images` で掃除できる）。
-
-    @param img_name_str: post.img_name の値（例: "uuid1.jpg,uuid2.png"）
-    """
-    if not img_name_str:
-        return
-
-    for img_file in img_name_str.split(','):
-        img_path = os.path.join(current_app.static_folder, 'img', 'posts', img_file.strip())
-        try:
-            if os.path.exists(img_path):
-                os.remove(img_path)
-        except OSError:
-            current_app.logger.exception(
-                '画像ファイルの削除に失敗しました。孤児ファイルとして残ります (path=%s)',
-                img_path
-            )
-
-
-def save_thumbnail(file) -> str | None:
-    """サムネイル専用画像を検証し、幅 THUMBNAIL_MAX_WIDTH の軽量 WebP に変換して保存する。
-
-    保存したファイル名（.webp）を返す。ファイル未選択なら None。
-    検証・画像処理エラーは ValueError。
-    """
-    if not file or file.filename == '':
-        return None
-
-    validate_image(file)
-
-    from PIL import Image, ImageOps  # ファイル未選択なら上で return 済み
-
-    filename  = f"{uuid.uuid4()}.webp"   # サムネイルは形式を WebP に統一
-    save_path = os.path.join(current_app.static_folder, 'img', 'posts', filename)
-
-    try:
-        img = Image.open(file.stream)
-        img = ImageOps.exif_transpose(img)
-
-        # WebP は透過を保持したまま変換できる
-        if img.mode in ('P', 'LA'):
-            img = img.convert('RGBA')
-        elif img.mode not in ('RGB', 'RGBA'):
-            img = img.convert('RGB')
-
-        # 幅が上限を超える場合のみアスペクト比を保って縮小（拡大しない）
-        w, h = img.size
-        if w > THUMBNAIL_MAX_WIDTH:
-            new_h = max(1, round(h * THUMBNAIL_MAX_WIDTH / w))
-            img = img.resize((THUMBNAIL_MAX_WIDTH, new_h), _resample())
-
-        img.save(save_path, 'WEBP', quality=WEBP_QUALITY_THUMB, method=6)
-
-    except ValueError:
-        delete_images(filename)
-        raise
-    except Exception:
-        current_app.logger.exception(
-            'サムネイル画像の変換に失敗しました (filename=%r, save_path=%s)',
-            getattr(file, 'filename', None), save_path
-        )
-        delete_images(filename)
-        raise ValueError('サムネイル画像の処理中にエラーが発生しました。別の画像でお試しください。')
-
-    return filename
-</file>
-
 <file path="static/js/editor.js">
 /* ============================================================
    static/js/editor.js
@@ -4507,6 +4265,333 @@ def delete_orphaned_hashtags() -> None:
         db.session.delete(tag)
 </file>
 
+<file path="services/images.py">
+# ======================================================================
+# services/images.py — 画像の検証・最適化・保存・削除
+# ======================================================================
+# 重い Pillow / filetype は「実際に画像を処理する関数の内側」で遅延 import する。
+# ビューはアプリ起動時に必ず import されるため、トップレベルで読み込むと
+# 閲覧しかしないワーカーまで起動時に Pillow を抱えてしまう。遅延 import により
+# 画像アップロード時に初めて読み込み、起動時間とベースメモリを節約する。
+#
+# 公開 API（views/admin.py から呼ぶ）: save_images / delete_images / save_thumbnail
+# （validate_image / allowed_file はテスト等からも使える公開ユーティリティ）
+# （get_image_size は rendering.py が <img width/height> を組み立てるために呼ぶ）
+# ======================================================================
+
+import os
+import uuid
+from flask import current_app
+
+
+# ---- アップロード検証用ホワイトリスト ---------------------------------
+# 拡張子チェック（第1層）とファイル先頭バイトの MIME チェック（第2層）で
+# 拡張子を偽装したファイルを弾く。
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp'}
+ALLOWED_MIME_TYPES = {'image/png', 'image/jpeg', 'image/gif', 'image/webp'}
+
+# ---- 画像最適化パラメータ --------------------------------------------
+# 本文画像は1サイズのみ配信する。アップロード時に下の「横 x 縦」の枠へ
+# 収まるよう自動縮小し（縦横比は保持、拡大はしない）、以降はこの1枚を配信する。
+#
+# 【なぜ「長辺」ではなく「横・縦」を別々に持つのか】
+#   以前は長辺だけを 1200px にそろえていた。しかしスマートフォンの写真は
+#   3:4（例 3024 x 4032）の縦長が多く、長辺基準では 900 x 1200px になる。
+#   PC の記事本文幅（1024px 以上の2カラム時で約 774px）いっぱいに広げると
+#   表示高さが約 1030px となり、1枚が画面に収まらず非常に見づらかった。
+#   そこで横と縦で別々に上限を持ち、縦長写真は「縦」基準で縮小されるようにする。
+#
+# 【値の根拠】
+#   横 1200px : PC の本文表示幅 約 774px の約 1.5 倍。高精細ディスプレイでも十分。
+#   縦 1000px : PC の画像表示高さの上限（detail.css の --body-img-max-h ＝
+#               min(72vh, 680px)）の約 1.5 倍。表示時はさらに CSS が縮めるため、
+#               この値まで落としても画質の差は分からない。
+#               → 3:4 の写真は 750 x 1000px となり、転送量は従来比で約 3 割減。
+#
+# ※ 表示側の上限（detail.css の --body-img-max-h）を変えたときは、
+#    その約 1.5 倍をこの BODY_IMAGE_MAX_HEIGHT に設定し直すこと。
+# ※ 変更しても既存のアップロード済み画像は縮小し直されない
+#    （画面上は detail.css 側の max-height が効くため表示崩れは起きない）。
+BODY_IMAGE_MAX_WIDTH  = 1200
+BODY_IMAGE_MAX_HEIGHT = 1000
+THUMBNAIL_MAX_WIDTH = 400
+JPEG_QUALITY       = 85   # 再エンコード品質（0〜100。大きいほど高画質・大サイズ）
+WEBP_QUALITY_BODY  = 82
+WEBP_QUALITY_THUMB = 80
+
+# ---- 展開後ピクセル数の上限（Decompression Bomb 対策）------------------
+# MAX_CONTENT_LENGTH はファイルサイズの制限でしかなく、圧縮率の高い PNG / WebP は
+# 数百 KB のファイルが展開後に数億ピクセルになりうる（例: 50000 x 50000px の単色 PNG）。
+# スマートフォンの写真は高画素のものでも 1200 万px 程度（例 4032 x 3024 = 約 1219 万px）
+# なので、4000 万px を超える入力は通常ありえないと判断して弾く。
+# Image.open() は遅延読み込みのため、img.size の参照時点ではまだ画素を展開していない。
+MAX_INPUT_PIXELS = 40_000_000
+
+
+# Pillow のリサンプリング定数を初回だけ解決してキャッシュする。
+# Pillow 9.1 以降は Image.Resampling 名前空間、それ以前はトップレベル定数。
+_RESAMPLE = None
+
+
+def _resample():
+    """Pillow の高品質リサンプリング定数（LANCZOS）を遅延解決して返す。"""
+    global _RESAMPLE
+    if _RESAMPLE is None:
+        from PIL import Image
+        try:
+            _RESAMPLE = Image.Resampling.LANCZOS
+        except AttributeError:  # Pillow < 9.1 用のフォールバック
+            _RESAMPLE = Image.LANCZOS
+    return _RESAMPLE
+
+
+def _guard_pixel_count(img, filename: str | None = None) -> None:
+    """展開後のピクセル数が MAX_INPUT_PIXELS を超える画像を弾く（メモリ枯渇の防止）。
+
+    Image.open() 直後（画素を展開する前）に呼ぶこと。超過時は ValueError を送出する。
+    """
+    w, h = img.size
+    if w * h > MAX_INPUT_PIXELS:
+        current_app.logger.warning(
+            '解像度が大きすぎる画像のアップロードを拒否しました '
+            '(filename=%r, size=%dx%d)', filename, w, h
+        )
+        raise ValueError(
+            f'画像の解像度が大きすぎます（{w} x {h} px）。'
+            f'約 {MAX_INPUT_PIXELS // 10_000:,} 万画素までです。'
+            '縮小してからアップロードしてください。'
+        )
+
+
+def get_image_size(img_file: str) -> tuple[int, int] | None:
+    """保存済みの本文画像の実寸（幅, 高さ）を返す。取得できなければ None。
+
+    rendering.py が <img width="..." height="..."> を出力するために使う。
+    width / height 属性があるとブラウザが読み込み前に縦横比を把握できるため、
+    ・画像の読み込み完了時に本文がガタッとずれる（レイアウトシフト）のを防げる
+    ・detail.css の max-height による自動縮小が1回の計算で確定する
+    という 2 つの効果がある。
+
+    画素は読み込まない（Image.open() は遅延読み込みで、ヘッダのみで size が分かる）ため
+    軽量。呼び出しは記事の保存時・本文HTML再生成時だけで、閲覧ごとには発生しない。
+
+    ファイルが無い・壊れている・Pillow 未インストール・アプリコンテキスト外など、
+    どんな理由で失敗しても None を返す（width/height 属性が無いだけで表示は成立する）。
+    """
+    try:
+        from PIL import Image  # 本文HTML生成時のみ遅延 import
+
+        safe_name = os.path.basename(img_file.strip())
+        if not safe_name:
+            return None
+
+        path = os.path.join(current_app.static_folder, 'img', 'posts', safe_name)
+        with Image.open(path) as img:
+            w, h = img.size
+        if w > 0 and h > 0:
+            return w, h
+        return None
+    except Exception:
+        return None
+
+
+def allowed_file(filename: str) -> bool:
+    """ファイル名の拡張子がホワイトリストに含まれるかを返す。"""
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def validate_image(file) -> None:
+    """アップロード1ファイルを多層検証する（拡張子 + 先頭バイトの MIME）。
+
+    問題があれば ValueError を送出する。検証後はストリーム位置を先頭へ戻すので、
+    続けて Image.open() / file.save() が読み込める。弾いた事実は偽装検知のため
+    warning に記録する。
+    """
+    if not allowed_file(file.filename):
+        current_app.logger.warning(
+            '許可されていない拡張子のアップロードを拒否しました (filename=%r)', file.filename
+        )
+        raise ValueError('許可されていない拡張子が含まれています。(PNG, JPG, GIF, WebP のみ)')
+
+    # 先頭バイトから MIME タイプを判定（拡張子偽装の検出）
+    header = file.stream.read(2048)
+    file.stream.seek(0)
+
+    import filetype  # 画像アップロード時のみ遅延 import
+    kind = filetype.guess(header)
+    if kind is None or kind.mime not in ALLOWED_MIME_TYPES:
+        current_app.logger.warning(
+            '内容が画像でないファイルのアップロードを拒否しました '
+            '(filename=%r, detected_mime=%s)',
+            file.filename, kind.mime if kind else 'unknown'
+        )
+        raise ValueError('ファイルの内容が不正です。画像偽装の可能性があります。')
+
+
+def _optimize_body_image_save(file, save_path: str, ext: str) -> None:
+    """本文画像1枚を Pillow で最適化して save_path に保存する。
+
+    EXIF の向きを反映し、BODY_IMAGE_MAX_WIDTH x BODY_IMAGE_MAX_HEIGHT の枠に
+    収まらない場合のみ縦横比を保って縮小し（拡大はしない）、元の形式を尊重して
+    再エンコードする。スマートフォンの縦長写真はここで「縦」基準に縮小される。
+    アニメーション GIF は劣化を避けるため原本をそのまま保存する。
+    画像処理に失敗した場合は ValueError を送出する。
+    """
+    # import 失敗（未インストール等）は下の except で握り潰さず表面化させたいため try の外に置く
+    from PIL import Image, ImageOps
+
+    ext = ext.lower()
+    try:
+        img = Image.open(file.stream)
+        _guard_pixel_count(img, getattr(file, 'filename', None))
+
+        # アニメーション GIF は原本を保存してフレーム・ループを保持する
+        if getattr(img, 'is_animated', False):
+            file.stream.seek(0)
+            file.save(save_path)
+            return
+
+        img = ImageOps.exif_transpose(img)  # 撮影時の回転情報を画素に焼き込む
+
+        # 枠（横 x 縦）に収まるよう縦横比を保って縮小する。thumbnail() は
+        # 「枠より小さい画像は拡大しない」ため、小さい画像はそのまま保存される。
+        # 縦長写真は縦が先に上限へ当たるので、横は自動的にそれより細くなる。
+        img.thumbnail((BODY_IMAGE_MAX_WIDTH, BODY_IMAGE_MAX_HEIGHT), _resample())
+
+        if ext in ('.jpg', '.jpeg'):
+            img = img.convert('RGB')  # JPEG は透過を持てない
+            img.save(save_path, 'JPEG', quality=JPEG_QUALITY, optimize=True, progressive=True)
+        elif ext == '.png':
+            img.save(save_path, 'PNG', optimize=True)
+        elif ext == '.webp':
+            img.save(save_path, 'WEBP', quality=WEBP_QUALITY_BODY, method=6)
+        elif ext == '.gif':
+            img.save(save_path, 'GIF')
+        else:
+            img.save(save_path)
+    except ValueError:
+        raise
+    except Exception:
+        # Pillow 由来の例外はユーザー向け ValueError に正規化するが、
+        # 原因追跡のためトレースバックを記録しておく。
+        current_app.logger.exception(
+            '本文画像の変換に失敗しました (filename=%r, ext=%s, save_path=%s)',
+            getattr(file, 'filename', None), ext, save_path
+        )
+        raise ValueError('画像の処理中にエラーが発生しました。別の画像でお試しください。')
+
+
+def save_images(files: list) -> list[str]:
+    """本文画像を検証・最適化・保存し、保存したファイル名のリストを返す。
+
+    途中でエラーが出た場合は、それまで保存したファイルを掃除してから再送出する
+    （全成功のときだけファイルを残すアトミック保証）。検証・画像処理エラーは ValueError。
+    """
+    filename_list = []
+
+    try:
+        for file in files:
+            if not file or file.filename == '':
+                continue
+
+            validate_image(file)
+
+            ext = '.' + file.filename.rsplit('.', 1)[1].lower()
+
+            # UUID でファイル名をランダム化し、掃除対象へ先行登録
+            filename  = f"{uuid.uuid4()}{ext}"
+            filename_list.append(filename)
+            save_path = os.path.join(current_app.static_folder, 'img', 'posts', filename)
+
+            _optimize_body_image_save(file, save_path, ext)
+
+    except Exception:
+        # 途中まで保存したファイルを掃除する。例外詳細は送出元で記録済みのため、
+        # ここでは後始末の事実だけを warning に残す。
+        if filename_list:
+            current_app.logger.warning(
+                '本文画像の保存が中断されたため、保存済みの %d 件を削除します: %s',
+                len(filename_list), ','.join(filename_list)
+            )
+            delete_images(','.join(filename_list))
+        raise
+
+    return filename_list
+
+
+def delete_images(img_name_str: str) -> None:
+    """カンマ区切りファイル名をもとに static/img/posts/ 以下の実ファイルを削除する。
+
+    必ず DB の commit 成功後に呼ぶこと。この関数は後片付けなので、1ファイルの
+    削除失敗で全体を止めず、失敗はログに残して次へ進む（DB の状態は確定済みで
+    巻き戻すべきではなく、消し残しは `flask clean-orphan-images` で掃除できる）。
+
+    @param img_name_str: post.img_name の値（例: "uuid1.jpg,uuid2.png"）
+    """
+    if not img_name_str:
+        return
+
+    for img_file in img_name_str.split(','):
+        img_path = os.path.join(current_app.static_folder, 'img', 'posts', img_file.strip())
+        try:
+            if os.path.exists(img_path):
+                os.remove(img_path)
+        except OSError:
+            current_app.logger.exception(
+                '画像ファイルの削除に失敗しました。孤児ファイルとして残ります (path=%s)',
+                img_path
+            )
+
+
+def save_thumbnail(file) -> str | None:
+    """サムネイル専用画像を検証し、幅 THUMBNAIL_MAX_WIDTH の軽量 WebP に変換して保存する。
+
+    保存したファイル名（.webp）を返す。ファイル未選択なら None。
+    検証・画像処理エラーは ValueError。
+    """
+    if not file or file.filename == '':
+        return None
+
+    validate_image(file)
+
+    from PIL import Image, ImageOps  # ファイル未選択なら上で return 済み
+
+    filename  = f"{uuid.uuid4()}.webp"   # サムネイルは形式を WebP に統一
+    save_path = os.path.join(current_app.static_folder, 'img', 'posts', filename)
+
+    try:
+        img = Image.open(file.stream)
+        _guard_pixel_count(img, getattr(file, 'filename', None))
+        img = ImageOps.exif_transpose(img)
+
+        # WebP は透過を保持したまま変換できる
+        if img.mode in ('P', 'LA'):
+            img = img.convert('RGBA')
+        elif img.mode not in ('RGB', 'RGBA'):
+            img = img.convert('RGB')
+
+        # 幅が上限を超える場合のみアスペクト比を保って縮小（拡大しない）
+        w, h = img.size
+        if w > THUMBNAIL_MAX_WIDTH:
+            new_h = max(1, round(h * THUMBNAIL_MAX_WIDTH / w))
+            img = img.resize((THUMBNAIL_MAX_WIDTH, new_h), _resample())
+
+        img.save(save_path, 'WEBP', quality=WEBP_QUALITY_THUMB, method=6)
+
+    except ValueError:
+        delete_images(filename)
+        raise
+    except Exception:
+        current_app.logger.exception(
+            'サムネイル画像の変換に失敗しました (filename=%r, save_path=%s)',
+            getattr(file, 'filename', None), save_path
+        )
+        delete_images(filename)
+        raise ValueError('サムネイル画像の処理中にエラーが発生しました。別の画像でお試しください。')
+
+    return filename
+</file>
+
 <file path="static/js/editor-link.js">
 /* ============================================================
    static/js/editor-link.js
@@ -6656,450 +6741,6 @@ if __name__ == '__main__':
 {% endblock %}
 </file>
 
-<file path="rendering.py">
-# ======================================================================
-# rendering.py — 記事本文（Markdown + 独自タグ）→ HTML 変換の共通モジュール
-# ======================================================================
-# 本文（Markdown + [imgN] / [map:] / [youtube:] / [link:] タグ）を HTML に変換する。
-# 投稿・編集時に render_post_body() を呼び、結果を Post.body_html / toc_html に保存し、
-# 詳細表示は保存済み HTML をそのまま出力する（閲覧ごとの再変換は発生しない）。
-# 入力は body / img_name / img_captions のみで、リクエストやログイン状態に依存しない。
-# ======================================================================
-
-import re
-import markdown
-from urllib.parse import quote, urlparse  # 地図 URL のエンコード・リンクのドメイン抽出に使用
-from markupsafe import escape             # HTML 直組み立て時のエスケープに使用
-
-
-# RENDER_VERSION — レンダラのバージョン（キャッシュ無効化用）。
-# body_html / toc_html はキャッシュされるため、出力 HTML を変更したら必ず +1 する。
-# 各記事は生成時のバージョンを Post.render_version に持ち、detail() が
-#     post.body_html is None or post.render_version != RENDER_VERSION
-# で不一致を判定して再生成・保存する。一括再生成は `flask rerender-posts`（--all で全件）。
-#
-# 履歴: 1=初版 / 2=YouTubeサムネ高解像度化 / 3=[link:]対応 / 4=リンクカード2カラム化
-#       5=箇条書き行（●）を <ul class="post-bullet-list"> + <li> へ構造化
-RENDER_VERSION = 5
-
-
-def render_post_body(body: str, img_name: str | None = None,
-                     img_captions: str | None = None) -> tuple[str, str | None]:
-    """記事本文（Markdown + 独自タグ）を HTML へ変換し (本文HTML, 目次HTML) を返す。
-
-    toc_html は冒頭に表示する目次 HTML。本文中に [toc] マーカーがある場合は
-    その位置へ展開済みのため None を返す。出力を変更したら RENDER_VERSION を +1 すること。
-    """
-    # STEP 1. 本文の前処理（連続空行の展開）
-    body_content   = body or ''
-    has_toc_marker = '[toc]' in body_content
-    body_content   = _expand_blank_lines(body_content)
-
-    # STEP 2. Markdown → HTML 変換
-    md = markdown.Markdown(
-        extensions=['toc', 'nl2br'],
-        extension_configs={'toc': {'toc_depth': '2-3', 'marker': '[toc]'}}
-    )
-    display_body = md.convert(body_content)
-
-    # STEP 2-b. 箇条書き行（●…）を <ul class="post-bullet-list"> + <li> に構造化する。
-    # Markdown 変換「後」に行うのは、行内の **太字** やリンクを先に HTML 化させるため。
-    # （先に <ul> を組み立てると、その中身が Markdown 変換の対象外になってしまう）
-    display_body = _convert_bullet_lines(display_body)
-
-    # STEP 3. 目次: [toc] があれば変換時に展開済みなので None、なければ冒頭用の目次 HTML
-    toc_html = None if has_toc_marker else md.toc
-
-    # STEP 4. 画像タグの埋め込み（[imgN] → <img> / <figure>）。
-    # キャプションは | safe で出力される HTML に直接連結されるため escape() で無害化する。
-    if img_name:
-        images   = img_name.split(',')
-        captions = img_captions.split('\t') if img_captions else []
-
-        for index, img_file in enumerate(images):
-            img_file    = re.sub(r'[/\\]', '', img_file.strip())
-            raw_caption = captions[index].strip() if index < len(captions) else ''
-            caption     = escape(raw_caption)  # HTML 特殊文字を無害化
-
-            if caption:
-                # キャプションあり → <figure> + <figcaption>
-                img_tag = (
-                    f'<figure class="post-figure">'
-                    f'<img src="/static/img/posts/{img_file}" alt="{caption}" style="max-width:100%; height:auto;">'
-                    f'<figcaption class="post-figcaption">{caption}</figcaption>'
-                    f'</figure>'
-                )
-            else:
-                # キャプションなし → 中央寄せの <img> のみ
-                img_tag = (
-                    f'<span style="display:block; text-align:center; margin: 15px 0;">'
-                    f'<img src="/static/img/posts/{img_file}" style="max-width:100%; height:auto;">'
-                    f'</span>'
-                )
-
-            display_body = display_body.replace(f'[img{index+1}]', img_tag)
-
-    # STEP 5. 未使用の [imgN] タグを除去
-    display_body = re.sub(r'<p>\[img\d+\]</p>\n?', '', display_body)
-    display_body = re.sub(r'\[img\d+\]', '', display_body)
-
-    # STEP 6. [map:場所名] → Google Maps iframe
-    display_body = re.sub(r'\[map:([^\]]+)\]', _replace_map, display_body)
-
-    # STEP 7. [youtube:] → ファサード埋め込み
-    display_body = re.sub(
-        r'(?:<p>)?\[youtube:([^\]]+)\](?:</p>)?',
-        _replace_youtube,
-        display_body
-    )
-
-    # STEP 8. [link:URL|タイトル|説明] → リンクカード。
-    # 単独行のタグは Markdown が <p>...</p> で囲むため、その <p> ごと差し替える。
-    display_body = re.sub(
-        r'(?:<p>)?\[link:([^\]]+)\](?:</p>)?',
-        _replace_link,
-        display_body
-    )
-
-    return display_body, toc_html
-
-
-# ======================================================================
-# 内部ヘルパー関数群
-# ======================================================================
-
-def _is_structural_line(s: str) -> bool:
-    """空行展開の対象外にすべき「構造行」かを判定する。
-
-    構造行 = 見出し（#）・コードブロック（```）・目次マーカー（[toc]）。
-    これらの前後の空行は Markdown 上の意味を持つため <br> に置き換えてはいけない。
-    """
-    stripped = s.strip()
-    return (
-        stripped.startswith('#') or
-        stripped.startswith('```') or
-        stripped == '[toc]'
-    )
-
-
-def _expand_blank_lines(text: str) -> str:
-    """本文中の「2行以上の連続空行」を <br> に展開して意図的な行間を保持する。
-
-    通常の Markdown は連続空行を段落区切り1つに潰すため、連続空行の2行目以降を
-    <br> に置き換える。ただし前後が構造行、または空行1行だけの場合はそのまま維持する。
-    """
-    lines  = text.split('\n')
-    result = []
-    i      = 0
-
-    while i < len(lines):
-        line = lines[i]
-
-        if line.strip() == '':
-            blank_count = 0
-            while i < len(lines) and lines[i].strip() == '':
-                blank_count += 1
-                i += 1
-
-            prev_line = result[-1] if result else ''
-            next_line = lines[i] if i < len(lines) else ''
-
-            if (_is_structural_line(prev_line) or
-                    _is_structural_line(next_line) or
-                    blank_count == 1):
-                result.extend([''] * blank_count)
-            else:
-                result.append('')
-                result.extend(['<br>'] * (blank_count - 1))
-        else:
-            result.append(line)
-            i += 1
-
-    return '\n'.join(result)
-
-
-# ======================================================================
-# 箇条書き（●）の構造化
-# ======================================================================
-# エディタ（static/js/editor.js）の「リスト」ボタンは、本文に
-#     •␣項目テキスト        （␣ = ノーブレークスペース U+00A0）
-# という「ただの文字列」を挿入する。そのため Markdown 変換しただけでは
-#     <p>•␣項目1<br />•␣項目2</p>
-# という 1 つの段落になり、
-#   ・● が本文と同じ文字サイズで描画されるため大きく見える
-#   ・折り返した 2 行目以降が左端（段落の先頭）まで戻ってしまい、
-#     箇条書きに見えない
-# という問題が起きていた。
-#
-# ここでは変換後の HTML を走査して、●で始まる行を
-#     <ul class="post-bullet-list"><li>項目1</li><li>項目2</li></ul>
-# という本来のリスト構造へ組み替える。● そのものは出力せず、
-# マーカーの大きさ・色・ぶら下げインデント幅は CSS
-# （static/css/detail.css の .post-bullet-list）側で制御する。
-#
-# 【マーカー文字について】
-#   エディタが挿入するマーカーは「•」(U+2022) だが、それ以前に書かれた記事・
-#   下書きは「●」(U+25CF) を使っている。どちらも箇条書き行として扱い、
-#   マーカー文字自体は出力しないので、記事ページでの見た目は完全に同一になる。
-#
-# 【互換性】
-#   ・「マーカー + 半角スペース」も「マーカー + U+00A0」も同じく拾う。
-#   ・本文の保存形式（マーカーを含むプレーンテキスト）は変更していないため、
-#     既存記事はそのまま新しい見た目で再描画される
-#     （RENDER_VERSION を上げてあるので次回アクセス時に自動で作り直される）。
-# ======================================================================
-
-# 行頭が箇条書き行かどうかの判定（マーカーのあとの空白は 0 個以上）。
-#   \u25CF = ● （旧マーカー） / \u2022 = • （現行マーカー）
-# static/js/editor.js の BULLET_LINE_RE と対応する。片方を変えたら両方合わせること。
-_BULLET_LINE_RE = re.compile(r'^[\u25CF\u2022][ \u3000\t\u00A0]*')
-
-# nl2br 拡張が入れる改行タグ（<br /> / <br> / <br/>）で行を分割する。
-_BR_SPLIT_RE = re.compile(r'<br\s*/?>')
-
-# Markdown が作った段落（<p>…</p>）を 1 ブロックずつ取り出す。
-_P_BLOCK_RE = re.compile(r'<p>(.*?)</p>', re.DOTALL)
-
-
-def _build_bullet_list(items: list[str]) -> str:
-    """箇条書き項目のテキスト（HTML 片）のリストから <ul> ブロックを組み立てる。"""
-    lis = ''.join(f'<li>{item}</li>' for item in items)
-    return f'<ul class="post-bullet-list">{lis}</ul>'
-
-
-def _rebuild_paragraph(inner_html: str) -> str:
-    """1 段落ぶんの HTML を「通常段落」と「箇条書きリスト」に分解して組み直す。
-
-    段落の途中に箇条書き行が混ざっている場合は、
-        <p>前書き</p><ul class="post-bullet-list">…</ul><p>後書き</p>
-    のように、箇条書き部分だけを <ul> として切り出す。
-    箇条書き行が 1 行も無い段落は、元の HTML をそのまま返す（無変換）。
-    """
-    lines = [line.strip() for line in _BR_SPLIT_RE.split(inner_html)]
-
-    # 箇条書き行が無い段落は一切触らない（既存の出力を変えないため）
-    if not any(_BULLET_LINE_RE.match(line) for line in lines):
-        return f'<p>{inner_html}</p>'
-
-    blocks: list[str] = []   # 組み立て済みブロック（<p>… / <ul>…）
-    text_buf: list[str] = [] # 連続する通常行のバッファ
-    item_buf: list[str] = [] # 連続する箇条書き行のバッファ
-
-    def flush_text() -> None:
-        """溜めていた通常行を 1 つの <p> として確定する。"""
-        if text_buf:
-            joined = '<br />\n'.join(text_buf)
-            if joined.strip():
-                blocks.append(f'<p>{joined}</p>')
-            text_buf.clear()
-
-    def flush_items() -> None:
-        """溜めていた箇条書き行を 1 つの <ul> として確定する。"""
-        if item_buf:
-            blocks.append(_build_bullet_list(item_buf))
-            item_buf.clear()
-
-    for line in lines:
-        marker = _BULLET_LINE_RE.match(line)
-        if marker:
-            # 箇条書き行 → それまでの通常行を確定してから項目として積む
-            flush_text()
-            item_buf.append(line[marker.end():].strip())
-        else:
-            # 通常行 → それまでの箇条書きを確定してから積む
-            flush_items()
-            if line or text_buf:   # 先頭の空行は捨てる
-                text_buf.append(line)
-
-    # 末尾に残ったぶんを確定する（同時に両方が残ることはない）
-    flush_text()
-    flush_items()
-
-    return ''.join(blocks)
-
-
-def _convert_bullet_lines(html: str) -> str:
-    """変換後 HTML 中の箇条書き行（●…）を <ul class="post-bullet-list"> へ構造化する。"""
-    return _P_BLOCK_RE.sub(lambda m: _rebuild_paragraph(m.group(1)), html)
-
-
-def _replace_map(m: re.Match) -> str:
-    """[map:場所名] を Google Maps の iframe 埋め込みに変換する。
-
-    表示用の場所名は escape()、src の URL は quote() と用途別にエンコードし、
-    属性値の突き破りやクエリパラメータ注入を防ぐ。
-    """
-    place = m.group(1).strip()
-
-    place_label = escape(place)          # HTML 出力用（ラベル）
-    encoded     = quote(place, safe='')  # URL クエリ用
-
-    return (
-        f'<div class="post-map-wrapper">'
-        f'<div class="post-map-label">📍 {place_label}</div>'
-        f'<iframe class="post-map-iframe"'
-        f' src="https://maps.google.com/maps?q={encoded}&output=embed&hl=ja"'
-        f' loading="lazy" allowfullscreen></iframe>'
-        f'</div>'
-    )
-
-
-def _extract_youtube_id(raw: str) -> str | None:
-    """YouTube の URL / 動画ID文字列から11文字の動画IDを抽出する（無ければ None）。
-
-    通常URL / 短縮URL / ショート / 埋め込みURL / 動画ID単体に対応。
-    ※ static/js/editor.js の extractYoutubeId() と同じ判定ロジック。片方を変えたら両方合わせること。
-    """
-    raw = raw.strip()
-
-    m = re.search(r'[?&]v=([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.search(r'youtu\.be/([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.search(r'/shorts/([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.search(r'/embed/([A-Za-z0-9_-]{11})', raw)
-    if m:
-        return m.group(1)
-
-    m = re.fullmatch(r'[A-Za-z0-9_-]{11}', raw)
-    if m:
-        return raw
-
-    return None
-
-
-def _replace_youtube(m: re.Match) -> str:
-    """[youtube:URL] をファサード形式の埋め込みに変換する。
-
-    ファサード形式 = 最初はサムネイル + 再生ボタンだけを表示し、クリック時に
-    初めて iframe を生成する軽量方式（iframe 生成は detail.html の ytPlay()）。
-
-    サムネイルはまず高画質の maxresdefault.jpg を読み込み、存在しない場合は
-    detail.html の ytThumbFallback() が data-fallback の hqdefault.jpg に差し替える。
-    動画IDを認識できない場合のエラー表示内のユーザー入力は escape() で無害化する。
-    """
-    raw      = m.group(1)
-    video_id = _extract_youtube_id(raw)
-
-    if not video_id:
-        return f'<p style="color:#c0392b;">[youtube: 動画IDを認識できませんでした → {escape(raw)}]</p>'
-
-    thumb_url    = f'https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg'  # 高画質（優先）
-    fallback_url = f'https://i.ytimg.com/vi/{video_id}/hqdefault.jpg'      # 代替（必ず存在する）
-    embed_url    = f'https://www.youtube.com/embed/{video_id}?autoplay=1'
-
-    return (
-        f'<div class="post-youtube-wrapper" data-embed-url="{embed_url}">'
-        f'  <div class="post-youtube-facade" onclick="ytPlay(this)">'
-        f'    <img class="post-youtube-thumb"'
-        f'         src="{thumb_url}"'
-        f'         data-fallback="{fallback_url}"'
-        f'         onerror="ytThumbFallback(this)"'
-        f'         onload="ytThumbFallback(this, true)"'
-        f'         alt="YouTube動画のサムネイル"'
-        f'         loading="lazy"'
-        f'         decoding="async">'
-        f'    <button class="post-youtube-play-btn" aria-label="動画を再生">'
-        f'      <svg viewBox="0 0 68 48" width="68" height="48">'
-        f'        <path class="yt-btn-bg" d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.8.3 34 .3 34 .3S12.2.3 7.5 1.7a8.5 8.5 0 0 0-6 6C.1 11.4 0 24 0 24s.1 12.6 1.5 16.3a8.5 8.5 0 0 0 6 6C12.2 47.7 34 47.7 34 47.7s21.8 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 36.6 68 24 68 24s-.1-12.6-1.5-16.3z"/>'
-        f'        <path class="yt-btn-icon" d="M45 24 27 14v20"/>'
-        f'      </svg>'
-        f'    </button>'
-        f'  </div>'
-        f'</div>'
-    )
-
-
-def _derive_domain(url: str) -> str:
-    """URL から表示用ドメイン名を取り出す（先頭の 'www.' は省く。解析失敗時は空文字）。
-
-    例: https://www.example.com/path?q=1 → example.com
-    """
-    try:
-        netloc = urlparse(url).netloc
-    except ValueError:
-        return ''
-    if netloc.lower().startswith('www.'):
-        netloc = netloc[4:]
-    return netloc
-
-
-def _unescape_md(s: str) -> str:
-    """Markdown が付けた実体参照を生の文字へ戻し、再 escape() 時の二重エスケープを防ぐ。
-
-    _replace_link() は Markdown 変換「後」の HTML に働くため、タグの中身は既に
-    & < > が &amp; &lt; &gt; 化されている。戻さず再 escape() すると URL のクエリ
-    （?a=1&b=2）が壊れる。&amp; は誤復元（&amp;lt; → <）を避けるため最後に戻す。
-    """
-    return (
-        s.replace('&lt;', '<')
-         .replace('&gt;', '>')
-         .replace('&quot;', '"')
-         .replace('&#34;', '"')
-         .replace('&#39;', "'")
-         .replace('&amp;', '&')
-    )
-
-
-def _replace_link(m: re.Match) -> str:
-    """[link:URL|タイトル|説明] を外部サイトへのリンクカードに変換する。
-
-    中身は「|」区切りで最大3フィールド（URL必須 / タイトル任意=省略時ドメイン名 / 説明任意）。
-    安全対策:
-      ・URL は http/https スキームのみ許可（javascript: 等は弾く）。
-      ・href / タイトル / 説明 / ドメインは escape() で無害化してから埋め込む。
-      ・外部リンクに target="_blank" rel="noopener noreferrer nofollow" を付与。
-      ・ファビコンは閲覧者側で読み込み、取得失敗時は onerror で非表示にする。
-    """
-    # Markdown が付けた実体参照を戻してから扱う（下で escape() し直すため）
-    raw = _unescape_md(m.group(1))
-
-    # 「|」で URL / タイトル / 説明 に分割（説明に | が含まれても安全なよう maxsplit=2）
-    parts = raw.split('|', 2)
-    url   = parts[0].strip()
-    title = parts[1].strip() if len(parts) > 1 else ''
-    desc  = parts[2].strip() if len(parts) > 2 else ''
-
-    # スキーム検証（http/https のみ許可）
-    if not re.match(r'^https?://', url, re.IGNORECASE):
-        return f'<p style="color:#c0392b;">[link: 正しい URL ではありません（http:// か https:// で始めてください）→ {escape(url)}]</p>'
-
-    domain        = _derive_domain(url)
-    display_title = title if title else domain   # タイトル省略時はドメイン名を見出しにする
-
-    url_attr    = escape(url)
-    title_html  = escape(display_title)
-    domain_html = escape(domain)
-    # 右側に大きく表示するため、高解像度（sz=128）でファビコンを要求する。
-    favicon_url = f'https://www.google.com/s2/favicons?domain={quote(domain, safe="")}&sz=128'
-
-    # 説明文（任意）
-    desc_html = f'<span class="post-link-card-desc">{escape(desc)}</span>' if desc else ''
-
-    # 左: body（タイトル・説明・ドメイン）、右: thumb（ファビコン）を flex で横並びにする。
-    # ファビコン取得失敗時は右パネルごと非表示にしてテキストだけのカードにフォールバックする。
-    return (
-        f'<a class="post-link-card" href="{url_attr}" target="_blank" rel="noopener noreferrer nofollow">'
-        f'<span class="post-link-card-body">'
-        f'<span class="post-link-card-title">{title_html}</span>'
-        f'{desc_html}'
-        f'<span class="post-link-card-domain">{domain_html}</span>'
-        f'</span>'
-        f'<span class="post-link-card-thumb">'
-        f'<img class="post-link-card-favicon" src="{favicon_url}" alt="" loading="lazy"'
-        f' onerror="this.closest(\'.post-link-card-thumb\').style.display=\'none\'">'
-        f'</span>'
-        f'</a>'
-    )
-</file>
-
 <file path="static/css/error.css">
 /* ============================================================
    error.css — 404.html / 500.html（カスタムエラーページ）専用
@@ -7764,6 +7405,530 @@ html[data-theme="dark"] .error-message {
 html[data-theme="dark"] .preview-item.preview-item--thumb img {
     background: var(--dk-surface-2);
 }
+</file>
+
+<file path="rendering.py">
+# ======================================================================
+# rendering.py — 記事本文（Markdown + 独自タグ）→ HTML 変換の共通モジュール
+# ======================================================================
+# 本文（Markdown + [imgN] / [map:] / [youtube:] / [link:] タグ）を HTML に変換する。
+# 投稿・編集時に render_post_body() を呼び、結果を Post.body_html / toc_html に保存し、
+# 詳細表示は保存済み HTML をそのまま出力する（閲覧ごとの再変換は発生しない）。
+# 入力は body / img_name / img_captions のみで、リクエストやログイン状態に依存しない。
+# （本文画像の width / height 属性を得るために保存済み画像のヘッダだけを読むので、
+#   Flask のアプリケーションコンテキストは必要。取得に失敗しても属性を省いて続行する。）
+# ======================================================================
+
+import re
+import markdown
+from urllib.parse import quote, urlparse  # 地図 URL のエンコード・リンクのドメイン抽出に使用
+from markupsafe import escape             # HTML 直組み立て時のエスケープに使用
+
+
+# RENDER_VERSION — レンダラのバージョン（キャッシュ無効化用）。
+# body_html / toc_html はキャッシュされるため、出力 HTML を変更したら必ず +1 する。
+# 各記事は生成時のバージョンを Post.render_version に持ち、detail() が
+#     post.body_html is None or post.render_version != RENDER_VERSION
+# で不一致を判定して再生成・保存する。一括再生成は `flask rerender-posts`（--all で全件）。
+#
+# 履歴: 1=初版 / 2=YouTubeサムネ高解像度化 / 3=[link:]対応 / 4=リンクカード2カラム化
+#       5=箇条書き行（●）を <ul class="post-bullet-list"> + <li> へ構造化
+#       6=本文画像を class + width/height 属性付きで出力（PC での自動縮小表示／
+#         レイアウトシフト防止／遅延読み込み対応。インライン style は CSS へ移管）
+RENDER_VERSION = 6
+
+
+def render_post_body(body: str, img_name: str | None = None,
+                     img_captions: str | None = None) -> tuple[str, str | None]:
+    """記事本文（Markdown + 独自タグ）を HTML へ変換し (本文HTML, 目次HTML) を返す。
+
+    toc_html は冒頭に表示する目次 HTML。本文中に [toc] マーカーがある場合は
+    その位置へ展開済みのため None を返す。出力を変更したら RENDER_VERSION を +1 すること。
+    """
+    # STEP 1. 本文の前処理（連続空行の展開）
+    body_content   = body or ''
+    has_toc_marker = '[toc]' in body_content
+    body_content   = _expand_blank_lines(body_content)
+
+    # STEP 2. Markdown → HTML 変換
+    md = markdown.Markdown(
+        extensions=['toc', 'nl2br'],
+        extension_configs={'toc': {'toc_depth': '2-3', 'marker': '[toc]'}}
+    )
+    display_body = md.convert(body_content)
+
+    # STEP 2-b. 箇条書き行（●…）を <ul class="post-bullet-list"> + <li> に構造化する。
+    # Markdown 変換「後」に行うのは、行内の **太字** やリンクを先に HTML 化させるため。
+    # （先に <ul> を組み立てると、その中身が Markdown 変換の対象外になってしまう）
+    display_body = _convert_bullet_lines(display_body)
+
+    # STEP 3. 目次: [toc] があれば変換時に展開済みなので None、なければ冒頭用の目次 HTML
+    toc_html = None if has_toc_marker else md.toc
+
+    # STEP 4. 画像タグの埋め込み（[imgN] → <img> / <figure>）。
+    # キャプションは | safe で出力される HTML に直接連結されるため escape() で無害化する。
+    if img_name:
+        images   = img_name.split(',')
+        captions = img_captions.split('\t') if img_captions else []
+
+        for index, img_file in enumerate(images):
+            img_file    = re.sub(r'[/\\]', '', img_file.strip())
+            raw_caption = captions[index].strip() if index < len(captions) else ''
+            caption     = escape(raw_caption)  # HTML 特殊文字を無害化
+
+            # 実寸（width/height 属性）と向きクラス（is-portrait など）を取得する。
+            # 取得できなかった場合は両方とも空文字になり、属性なしで出力される。
+            size_attrs, orient_class = _img_geometry_attrs(img_file)
+
+            if caption:
+                # キャプションあり → <figure> + <figcaption>
+                img_tag = (
+                    f'<figure class="post-figure{orient_class}">'
+                    f'<img class="post-body-img" src="/static/img/posts/{img_file}"'
+                    f' alt="{caption}"{size_attrs} loading="lazy" decoding="async">'
+                    f'<figcaption class="post-figcaption">{caption}</figcaption>'
+                    f'</figure>'
+                )
+            else:
+                # キャプションなし → 中央寄せの <img> のみ。
+                # <p> の内側に置かれることがあるため、ブロック要素（div）ではなく
+                # インライン要素の <span> を CSS で display:block にして使う。
+                # alt="" は「説明の必要がない画像」の意味で、スクリーンリーダーに
+                # UUID のファイル名を読み上げさせないために明示する。
+                img_tag = (
+                    f'<span class="post-figure-plain{orient_class}">'
+                    f'<img class="post-body-img" src="/static/img/posts/{img_file}"'
+                    f' alt=""{size_attrs} loading="lazy" decoding="async">'
+                    f'</span>'
+                )
+
+            # 単独行に書かれた [imgN] は Markdown が <p>…</p> で囲んでしまう。
+            # <figure> はブロック要素で <p> の内側に置けず、ブラウザが <p> を
+            # 強制的に閉じるため空の段落が残り、画像の下に余分な余白ができていた。
+            # （detail.css の `.post-figure + p` も、図が <p> の中にあるせいで
+            #   一度も効いていなかった。）そこで [youtube:] / [link:] と同じく
+            # 囲みの <p> ごと差し替える。本文の途中に埋め込まれた [imgN] は
+            # 下の replace() でこれまでどおり置換される。
+            placeholder = f'[img{index+1}]'
+            display_body = re.sub(
+                rf'<p>\s*{re.escape(placeholder)}\s*</p>',
+                lambda _m: img_tag,
+                display_body
+            )
+            display_body = display_body.replace(placeholder, img_tag)
+
+    # STEP 5. 未使用の [imgN] タグを除去
+    display_body = re.sub(r'<p>\[img\d+\]</p>\n?', '', display_body)
+    display_body = re.sub(r'\[img\d+\]', '', display_body)
+
+    # STEP 6. [map:場所名] → Google Maps iframe
+    display_body = re.sub(r'\[map:([^\]]+)\]', _replace_map, display_body)
+
+    # STEP 7. [youtube:] → ファサード埋め込み
+    display_body = re.sub(
+        r'(?:<p>)?\[youtube:([^\]]+)\](?:</p>)?',
+        _replace_youtube,
+        display_body
+    )
+
+    # STEP 8. [link:URL|タイトル|説明] → リンクカード。
+    # 単独行のタグは Markdown が <p>...</p> で囲むため、その <p> ごと差し替える。
+    display_body = re.sub(
+        r'(?:<p>)?\[link:([^\]]+)\](?:</p>)?',
+        _replace_link,
+        display_body
+    )
+
+    return display_body, toc_html
+
+
+# ======================================================================
+# 内部ヘルパー関数群
+# ======================================================================
+
+# ======================================================================
+# 本文画像の寸法属性
+# ======================================================================
+# 本文画像は「横＝本文幅まで／縦＝画面に収まる高さまで」の両方で上限を掛け、
+# はみ出す場合は縦横比を保ったまま自動縮小して表示する（static/css/detail.css の
+# .post-body-img と --body-img-max-h）。その縮小をブラウザが 1 回の計算で
+# 確定できるよう、出力時に実寸を width / height 属性として書き込む。
+#
+# width / height 属性を付ける利点:
+#   ・画像の読み込み前から縦横比が分かるため、読み込み完了時に本文が
+#     ガタッとずれる（レイアウトシフト）のを防げる
+#   ・loading="lazy" と併用しても、表示位置と高さが最初から確定する
+#
+# 画素は読み込まずヘッダだけを見るため軽い処理だが、それでも実行されるのは
+# 記事の保存時と本文HTMLの再生成時だけで、閲覧のたびには発生しない
+# （生成結果は Post.body_html にキャッシュされる）。
+# ======================================================================
+
+# 向きの判定しきい値。ちょうど正方形に近いものを縦長／横長と呼ばないための余裕。
+_ORIENT_TOLERANCE = 1.05
+
+
+def _img_geometry_attrs(img_file: str) -> tuple[str, str]:
+    """本文画像の (width/height 属性文字列, 向きクラス文字列) を返す。
+
+    戻り値はそのまま HTML に連結できる形（前に半角スペース付き）にしてある。
+    実寸を取得できない場合は ('', '') を返し、属性・クラスなしで出力される
+    （表示は CSS の max-width / max-height だけで従来どおり成立する）。
+
+    向きクラスは CSS から縦長写真だけを狙えるようにするためのもの:
+        is-portrait（縦長） / is-landscape（横長） / is-square（ほぼ正方形）
+    """
+    try:
+        from services.images import get_image_size  # 循環 import を避けるため関数内で import
+        size = get_image_size(img_file)
+    except Exception:
+        size = None
+
+    if not size:
+        return '', ''
+
+    width, height = size
+
+    if height > width * _ORIENT_TOLERANCE:
+        orient = ' is-portrait'
+    elif width > height * _ORIENT_TOLERANCE:
+        orient = ' is-landscape'
+    else:
+        orient = ' is-square'
+
+    return f' width="{width}" height="{height}"', orient
+
+
+def _is_structural_line(s: str) -> bool:
+    """空行展開の対象外にすべき「構造行」かを判定する。
+
+    構造行 = 見出し（#）・コードブロック（```）・目次マーカー（[toc]）。
+    これらの前後の空行は Markdown 上の意味を持つため <br> に置き換えてはいけない。
+    """
+    stripped = s.strip()
+    return (
+        stripped.startswith('#') or
+        stripped.startswith('```') or
+        stripped == '[toc]'
+    )
+
+
+def _expand_blank_lines(text: str) -> str:
+    """本文中の「2行以上の連続空行」を <br> に展開して意図的な行間を保持する。
+
+    通常の Markdown は連続空行を段落区切り1つに潰すため、連続空行の2行目以降を
+    <br> に置き換える。ただし前後が構造行、または空行1行だけの場合はそのまま維持する。
+    """
+    lines  = text.split('\n')
+    result = []
+    i      = 0
+
+    while i < len(lines):
+        line = lines[i]
+
+        if line.strip() == '':
+            blank_count = 0
+            while i < len(lines) and lines[i].strip() == '':
+                blank_count += 1
+                i += 1
+
+            prev_line = result[-1] if result else ''
+            next_line = lines[i] if i < len(lines) else ''
+
+            if (_is_structural_line(prev_line) or
+                    _is_structural_line(next_line) or
+                    blank_count == 1):
+                result.extend([''] * blank_count)
+            else:
+                result.append('')
+                result.extend(['<br>'] * (blank_count - 1))
+        else:
+            result.append(line)
+            i += 1
+
+    return '\n'.join(result)
+
+
+# ======================================================================
+# 箇条書き（●）の構造化
+# ======================================================================
+# エディタ（static/js/editor.js）の「リスト」ボタンは、本文に
+#     •␣項目テキスト        （␣ = ノーブレークスペース U+00A0）
+# という「ただの文字列」を挿入する。そのため Markdown 変換しただけでは
+#     <p>•␣項目1<br />•␣項目2</p>
+# という 1 つの段落になり、
+#   ・● が本文と同じ文字サイズで描画されるため大きく見える
+#   ・折り返した 2 行目以降が左端（段落の先頭）まで戻ってしまい、
+#     箇条書きに見えない
+# という問題が起きていた。
+#
+# ここでは変換後の HTML を走査して、●で始まる行を
+#     <ul class="post-bullet-list"><li>項目1</li><li>項目2</li></ul>
+# という本来のリスト構造へ組み替える。● そのものは出力せず、
+# マーカーの大きさ・色・ぶら下げインデント幅は CSS
+# （static/css/detail.css の .post-bullet-list）側で制御する。
+#
+# 【マーカー文字について】
+#   エディタが挿入するマーカーは「•」(U+2022) だが、それ以前に書かれた記事・
+#   下書きは「●」(U+25CF) を使っている。どちらも箇条書き行として扱い、
+#   マーカー文字自体は出力しないので、記事ページでの見た目は完全に同一になる。
+#
+# 【互換性】
+#   ・「マーカー + 半角スペース」も「マーカー + U+00A0」も同じく拾う。
+#   ・本文の保存形式（マーカーを含むプレーンテキスト）は変更していないため、
+#     既存記事はそのまま新しい見た目で再描画される
+#     （RENDER_VERSION を上げてあるので次回アクセス時に自動で作り直される）。
+# ======================================================================
+
+# 行頭が箇条書き行かどうかの判定（マーカーのあとの空白は 0 個以上）。
+#   \u25CF = ● （旧マーカー） / \u2022 = • （現行マーカー）
+# static/js/editor.js の BULLET_LINE_RE と対応する。片方を変えたら両方合わせること。
+_BULLET_LINE_RE = re.compile(r'^[\u25CF\u2022][ \u3000\t\u00A0]*')
+
+# nl2br 拡張が入れる改行タグ（<br /> / <br> / <br/>）で行を分割する。
+_BR_SPLIT_RE = re.compile(r'<br\s*/?>')
+
+# Markdown が作った段落（<p>…</p>）を 1 ブロックずつ取り出す。
+_P_BLOCK_RE = re.compile(r'<p>(.*?)</p>', re.DOTALL)
+
+
+def _build_bullet_list(items: list[str]) -> str:
+    """箇条書き項目のテキスト（HTML 片）のリストから <ul> ブロックを組み立てる。"""
+    lis = ''.join(f'<li>{item}</li>' for item in items)
+    return f'<ul class="post-bullet-list">{lis}</ul>'
+
+
+def _rebuild_paragraph(inner_html: str) -> str:
+    """1 段落ぶんの HTML を「通常段落」と「箇条書きリスト」に分解して組み直す。
+
+    段落の途中に箇条書き行が混ざっている場合は、
+        <p>前書き</p><ul class="post-bullet-list">…</ul><p>後書き</p>
+    のように、箇条書き部分だけを <ul> として切り出す。
+    箇条書き行が 1 行も無い段落は、元の HTML をそのまま返す（無変換）。
+    """
+    lines = [line.strip() for line in _BR_SPLIT_RE.split(inner_html)]
+
+    # 箇条書き行が無い段落は一切触らない（既存の出力を変えないため）
+    if not any(_BULLET_LINE_RE.match(line) for line in lines):
+        return f'<p>{inner_html}</p>'
+
+    blocks: list[str] = []   # 組み立て済みブロック（<p>… / <ul>…）
+    text_buf: list[str] = [] # 連続する通常行のバッファ
+    item_buf: list[str] = [] # 連続する箇条書き行のバッファ
+
+    def flush_text() -> None:
+        """溜めていた通常行を 1 つの <p> として確定する。"""
+        if text_buf:
+            joined = '<br />\n'.join(text_buf)
+            if joined.strip():
+                blocks.append(f'<p>{joined}</p>')
+            text_buf.clear()
+
+    def flush_items() -> None:
+        """溜めていた箇条書き行を 1 つの <ul> として確定する。"""
+        if item_buf:
+            blocks.append(_build_bullet_list(item_buf))
+            item_buf.clear()
+
+    for line in lines:
+        marker = _BULLET_LINE_RE.match(line)
+        if marker:
+            # 箇条書き行 → それまでの通常行を確定してから項目として積む
+            flush_text()
+            item_buf.append(line[marker.end():].strip())
+        else:
+            # 通常行 → それまでの箇条書きを確定してから積む
+            flush_items()
+            if line or text_buf:   # 先頭の空行は捨てる
+                text_buf.append(line)
+
+    # 末尾に残ったぶんを確定する（同時に両方が残ることはない）
+    flush_text()
+    flush_items()
+
+    return ''.join(blocks)
+
+
+def _convert_bullet_lines(html: str) -> str:
+    """変換後 HTML 中の箇条書き行（●…）を <ul class="post-bullet-list"> へ構造化する。"""
+    return _P_BLOCK_RE.sub(lambda m: _rebuild_paragraph(m.group(1)), html)
+
+
+def _replace_map(m: re.Match) -> str:
+    """[map:場所名] を Google Maps の iframe 埋め込みに変換する。
+
+    表示用の場所名は escape()、src の URL は quote() と用途別にエンコードし、
+    属性値の突き破りやクエリパラメータ注入を防ぐ。
+    """
+    place = m.group(1).strip()
+
+    place_label = escape(place)          # HTML 出力用（ラベル）
+    encoded     = quote(place, safe='')  # URL クエリ用
+
+    return (
+        f'<div class="post-map-wrapper">'
+        f'<div class="post-map-label">📍 {place_label}</div>'
+        f'<iframe class="post-map-iframe"'
+        f' src="https://maps.google.com/maps?q={encoded}&output=embed&hl=ja"'
+        f' loading="lazy" allowfullscreen></iframe>'
+        f'</div>'
+    )
+
+
+def _extract_youtube_id(raw: str) -> str | None:
+    """YouTube の URL / 動画ID文字列から11文字の動画IDを抽出する（無ければ None）。
+
+    通常URL / 短縮URL / ショート / 埋め込みURL / 動画ID単体に対応。
+    ※ static/js/editor.js の extractYoutubeId() と同じ判定ロジック。片方を変えたら両方合わせること。
+    """
+    raw = raw.strip()
+
+    m = re.search(r'[?&]v=([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.search(r'youtu\.be/([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.search(r'/shorts/([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.search(r'/embed/([A-Za-z0-9_-]{11})', raw)
+    if m:
+        return m.group(1)
+
+    m = re.fullmatch(r'[A-Za-z0-9_-]{11}', raw)
+    if m:
+        return raw
+
+    return None
+
+
+def _replace_youtube(m: re.Match) -> str:
+    """[youtube:URL] をファサード形式の埋め込みに変換する。
+
+    ファサード形式 = 最初はサムネイル + 再生ボタンだけを表示し、クリック時に
+    初めて iframe を生成する軽量方式（iframe 生成は detail.html の ytPlay()）。
+
+    サムネイルはまず高画質の maxresdefault.jpg を読み込み、存在しない場合は
+    detail.html の ytThumbFallback() が data-fallback の hqdefault.jpg に差し替える。
+    動画IDを認識できない場合のエラー表示内のユーザー入力は escape() で無害化する。
+    """
+    raw      = m.group(1)
+    video_id = _extract_youtube_id(raw)
+
+    if not video_id:
+        return f'<p style="color:#c0392b;">[youtube: 動画IDを認識できませんでした → {escape(raw)}]</p>'
+
+    thumb_url    = f'https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg'  # 高画質（優先）
+    fallback_url = f'https://i.ytimg.com/vi/{video_id}/hqdefault.jpg'      # 代替（必ず存在する）
+    embed_url    = f'https://www.youtube.com/embed/{video_id}?autoplay=1'
+
+    return (
+        f'<div class="post-youtube-wrapper" data-embed-url="{embed_url}">'
+        f'  <div class="post-youtube-facade" onclick="ytPlay(this)">'
+        f'    <img class="post-youtube-thumb"'
+        f'         src="{thumb_url}"'
+        f'         data-fallback="{fallback_url}"'
+        f'         onerror="ytThumbFallback(this)"'
+        f'         onload="ytThumbFallback(this, true)"'
+        f'         alt="YouTube動画のサムネイル"'
+        f'         loading="lazy"'
+        f'         decoding="async">'
+        f'    <button class="post-youtube-play-btn" aria-label="動画を再生">'
+        f'      <svg viewBox="0 0 68 48" width="68" height="48">'
+        f'        <path class="yt-btn-bg" d="M66.5 7.7a8.5 8.5 0 0 0-6-6C55.8.3 34 .3 34 .3S12.2.3 7.5 1.7a8.5 8.5 0 0 0-6 6C.1 11.4 0 24 0 24s.1 12.6 1.5 16.3a8.5 8.5 0 0 0 6 6C12.2 47.7 34 47.7 34 47.7s21.8 0 26.5-1.4a8.5 8.5 0 0 0 6-6C67.9 36.6 68 24 68 24s-.1-12.6-1.5-16.3z"/>'
+        f'        <path class="yt-btn-icon" d="M45 24 27 14v20"/>'
+        f'      </svg>'
+        f'    </button>'
+        f'  </div>'
+        f'</div>'
+    )
+
+
+def _derive_domain(url: str) -> str:
+    """URL から表示用ドメイン名を取り出す（先頭の 'www.' は省く。解析失敗時は空文字）。
+
+    例: https://www.example.com/path?q=1 → example.com
+    """
+    try:
+        netloc = urlparse(url).netloc
+    except ValueError:
+        return ''
+    if netloc.lower().startswith('www.'):
+        netloc = netloc[4:]
+    return netloc
+
+
+def _unescape_md(s: str) -> str:
+    """Markdown が付けた実体参照を生の文字へ戻し、再 escape() 時の二重エスケープを防ぐ。
+
+    _replace_link() は Markdown 変換「後」の HTML に働くため、タグの中身は既に
+    & < > が &amp; &lt; &gt; 化されている。戻さず再 escape() すると URL のクエリ
+    （?a=1&b=2）が壊れる。&amp; は誤復元（&amp;lt; → <）を避けるため最後に戻す。
+    """
+    return (
+        s.replace('&lt;', '<')
+         .replace('&gt;', '>')
+         .replace('&quot;', '"')
+         .replace('&#34;', '"')
+         .replace('&#39;', "'")
+         .replace('&amp;', '&')
+    )
+
+
+def _replace_link(m: re.Match) -> str:
+    """[link:URL|タイトル|説明] を外部サイトへのリンクカードに変換する。
+
+    中身は「|」区切りで最大3フィールド（URL必須 / タイトル任意=省略時ドメイン名 / 説明任意）。
+    安全対策:
+      ・URL は http/https スキームのみ許可（javascript: 等は弾く）。
+      ・href / タイトル / 説明 / ドメインは escape() で無害化してから埋め込む。
+      ・外部リンクに target="_blank" rel="noopener noreferrer nofollow" を付与。
+      ・ファビコンは閲覧者側で読み込み、取得失敗時は onerror で非表示にする。
+    """
+    # Markdown が付けた実体参照を戻してから扱う（下で escape() し直すため）
+    raw = _unescape_md(m.group(1))
+
+    # 「|」で URL / タイトル / 説明 に分割（説明に | が含まれても安全なよう maxsplit=2）
+    parts = raw.split('|', 2)
+    url   = parts[0].strip()
+    title = parts[1].strip() if len(parts) > 1 else ''
+    desc  = parts[2].strip() if len(parts) > 2 else ''
+
+    # スキーム検証（http/https のみ許可）
+    if not re.match(r'^https?://', url, re.IGNORECASE):
+        return f'<p style="color:#c0392b;">[link: 正しい URL ではありません（http:// か https:// で始めてください）→ {escape(url)}]</p>'
+
+    domain        = _derive_domain(url)
+    display_title = title if title else domain   # タイトル省略時はドメイン名を見出しにする
+
+    url_attr    = escape(url)
+    title_html  = escape(display_title)
+    domain_html = escape(domain)
+    # 右側に大きく表示するため、高解像度（sz=128）でファビコンを要求する。
+    favicon_url = f'https://www.google.com/s2/favicons?domain={quote(domain, safe="")}&sz=128'
+
+    # 説明文（任意）
+    desc_html = f'<span class="post-link-card-desc">{escape(desc)}</span>' if desc else ''
+
+    # 左: body（タイトル・説明・ドメイン）、右: thumb（ファビコン）を flex で横並びにする。
+    # ファビコン取得失敗時は右パネルごと非表示にしてテキストだけのカードにフォールバックする。
+    return (
+        f'<a class="post-link-card" href="{url_attr}" target="_blank" rel="noopener noreferrer nofollow">'
+        f'<span class="post-link-card-body">'
+        f'<span class="post-link-card-title">{title_html}</span>'
+        f'{desc_html}'
+        f'<span class="post-link-card-domain">{domain_html}</span>'
+        f'</span>'
+        f'<span class="post-link-card-thumb">'
+        f'<img class="post-link-card-favicon" src="{favicon_url}" alt="" loading="lazy"'
+        f' onerror="this.closest(\'.post-link-card-thumb\').style.display=\'none\'">'
+        f'</span>'
+        f'</a>'
+    )
 </file>
 
 <file path="static/css/auth.css">
@@ -13584,6 +13749,69 @@ h1 {
 /* 本文内の画像共通スタイル */
 article img { max-width: 100%; height: auto; display: block; margin: 25px auto; border-radius: 5px; }
 
+/* ============================================================
+   【detail.html】本文画像の自動フィット（PC 表示時の縦長写真対策）
+   ============================================================
+   スマートフォンで撮った縦長写真（3:4 など）は、横幅だけを本文幅に合わせると
+   表示高さが 1000px を超え、PC では 1 枚が画面に収まらなくなる。
+   （PC の本文表示幅は 1024px 以上の 2 カラム時で約 774px。3:4 の写真なら
+     774 x 1032px になり、ノート PC の表示領域の高さを軽く超えてしまう。）
+
+   そこで「横は本文幅まで・縦は画面に収まる高さまで」の 2 方向で上限を掛ける。
+   画像の width / height をどちらも auto のままにして max-width と max-height の
+   両方を与えると、ブラウザは縦横比を保ったまま枠に収まるサイズへ自動で縮小する
+   （CSS の「制約付きサイズの算出」。横長写真は縦が上限に当たらないので従来どおり）。
+   rendering.py が出力する width / height 属性により、この計算は画像の読み込みを
+   待たずに確定するため、本文が途中でガタッとずれることもない。
+
+   【大きさを変えたいとき】
+   下の --body-img-max-h（PC 表示時の画像の最大高さ）1 か所だけを変えればよい。
+     もっと大きく見せたい : min(80vh, 780px)
+     もっと小さく見せたい : min(60vh, 520px)
+   vh 側は「画面の高さに対する割合」、px 側は「大画面での上限」。
+   ※ この値を変えたら、services/images.py の BODY_IMAGE_MAX_HEIGHT も
+     その約 1.5 倍に合わせておくと、保存される画像サイズが無駄にならない。
+   ============================================================ */
+.detail-article-body {
+    --body-img-max-h: min(72vh, 680px);
+}
+
+/* キャプションなし画像のラッパ（rendering.py が出力する <span>）。
+   <p> の内側に入ることがあるため span を display: block にして中央寄せする。
+   以前はインライン style で指定していたものを CSS へ移管した。 */
+.detail-article-body .post-figure-plain {
+    display: block;
+    text-align: center;
+    margin: 25px auto;
+}
+
+/* PC（768px 以上）でのみ高さの上限を掛ける。
+   スマホは 1 カラムで横幅が狭く、縦長写真も素直にスクロールして見られるため
+   従来どおり「横幅いっぱい」のままにする（下部のメディアクエリ側は変更不要）。 */
+@media (min-width: 768px) {
+
+    /* 本文画像本体（キャプションあり／なしの両方に付く .post-body-img）。
+       width / height を auto に保ったまま縦横の上限を与えるのがポイント。 */
+    .detail-article-body img.post-body-img {
+        width: auto;
+        height: auto;
+        max-width: 100%;
+        max-height: var(--body-img-max-h);
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    /* 縮小された画像の幅にキャプションの行幅をそろえる。
+       figure を内容幅（fit-content）にして中央寄せすると、キャプションが
+       画像の真下に画像と同じ幅で収まり、写真との対応が分かりやすくなる。
+       ブラウザが内容幅を画像の実寸で計算した場合は max-width: 100% が効いて
+       従来どおり本文幅いっぱいの中央寄せになる（表示が崩れることはない）。 */
+    .detail-article-body .post-figure {
+        width: fit-content;
+        max-width: 100%;
+    }
+}
+
 /* ------------------------------------------------------------
    【detail.html】本文内の画像キャプション（[imgN]＋キャプション文）
    ------------------------------------------------------------
@@ -13594,6 +13822,9 @@ article img { max-width: 100%; height: auto; display: block; margin: 25px auto; 
      この変更はライトモードにのみ効く。
    ------------------------------------------------------------ */
 .post-figure { display: block; margin: 16px auto 8px; text-align: center; }
+/* height: auto は「縦横比を保って縮小させる」ために必須（上の max-height と対になる）。
+   max-height 自体はここでは指定せず、PC 用メディアクエリ側の
+   .detail-article-body img.post-body-img に任せる。 */
 .post-figure img { max-width: 100% !important; height: auto !important; display: block !important; margin: 0 auto !important; border-radius: 5px; }
 .post-figcaption { margin-top: 6px; text-align: center !important; font-size: 16px; color: #1a1a1a; line-height: 1.5; display: block; width: 100%; }
 .post-figure + p { margin-top: 0.6em; }
@@ -13831,6 +14062,8 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
     .detail-ul-li { width: 100%; }
     .detail-ul-li-a { font-size: 15px; padding: 13px 24px; display: block; text-align: center; width: 100%; box-sizing: border-box; min-height: 48px; }
     .post-figure { margin: 12px auto 6px; }
+    /* キャプションなし画像のラッパもスマホでは上下の余白を詰める */
+    .post-figure-plain { margin: 16px auto; }
     /* 画像キャプション（スマホ）: 12px → 13px に拡大 */
     .post-figcaption { font-size: 13px; }
     .related-section { margin-top: 28px; padding: 0 0 8px; }
