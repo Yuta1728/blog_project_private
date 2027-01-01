@@ -20,7 +20,8 @@ from markupsafe import escape             # HTML 直組み立て時のエスケ�
 # で不一致を判定して再生成・保存する。一括再生成は `flask rerender-posts`（--all で全件）。
 #
 # 履歴: 1=初版 / 2=YouTubeサムネ高解像度化 / 3=[link:]対応 / 4=リンクカード2カラム化
-RENDER_VERSION = 4
+#       5=箇条書き行（●）を <ul class="post-bullet-list"> + <li> へ構造化
+RENDER_VERSION = 5
 
 
 def render_post_body(body: str, img_name: str | None = None,
@@ -41,6 +42,11 @@ def render_post_body(body: str, img_name: str | None = None,
         extension_configs={'toc': {'toc_depth': '2-3', 'marker': '[toc]'}}
     )
     display_body = md.convert(body_content)
+
+    # STEP 2-b. 箇条書き行（●…）を <ul class="post-bullet-list"> + <li> に構造化する。
+    # Markdown 変換「後」に行うのは、行内の **太字** やリンクを先に HTML 化させるため。
+    # （先に <ul> を組み立てると、その中身が Markdown 変換の対象外になってしまう）
+    display_body = _convert_bullet_lines(display_body)
 
     # STEP 3. 目次: [toc] があれば変換時に展開済みなので None、なければ冒頭用の目次 HTML
     toc_html = None if has_toc_marker else md.toc
@@ -151,6 +157,111 @@ def _expand_blank_lines(text: str) -> str:
             i += 1
 
     return '\n'.join(result)
+
+
+# ======================================================================
+# 箇条書き（●）の構造化
+# ======================================================================
+# エディタ（static/js/editor.js）の「リスト」ボタンは、本文に
+#     •␣項目テキスト        （␣ = ノーブレークスペース U+00A0）
+# という「ただの文字列」を挿入する。そのため Markdown 変換しただけでは
+#     <p>•␣項目1<br />•␣項目2</p>
+# という 1 つの段落になり、
+#   ・● が本文と同じ文字サイズで描画されるため大きく見える
+#   ・折り返した 2 行目以降が左端（段落の先頭）まで戻ってしまい、
+#     箇条書きに見えない
+# という問題が起きていた。
+#
+# ここでは変換後の HTML を走査して、●で始まる行を
+#     <ul class="post-bullet-list"><li>項目1</li><li>項目2</li></ul>
+# という本来のリスト構造へ組み替える。● そのものは出力せず、
+# マーカーの大きさ・色・ぶら下げインデント幅は CSS
+# （static/css/detail.css の .post-bullet-list）側で制御する。
+#
+# 【マーカー文字について】
+#   エディタが挿入するマーカーは「•」(U+2022) だが、それ以前に書かれた記事・
+#   下書きは「●」(U+25CF) を使っている。どちらも箇条書き行として扱い、
+#   マーカー文字自体は出力しないので、記事ページでの見た目は完全に同一になる。
+#
+# 【互換性】
+#   ・「マーカー + 半角スペース」も「マーカー + U+00A0」も同じく拾う。
+#   ・本文の保存形式（マーカーを含むプレーンテキスト）は変更していないため、
+#     既存記事はそのまま新しい見た目で再描画される
+#     （RENDER_VERSION を上げてあるので次回アクセス時に自動で作り直される）。
+# ======================================================================
+
+# 行頭が箇条書き行かどうかの判定（マーカーのあとの空白は 0 個以上）。
+#   \u25CF = ● （旧マーカー） / \u2022 = • （現行マーカー）
+# static/js/editor.js の BULLET_LINE_RE と対応する。片方を変えたら両方合わせること。
+_BULLET_LINE_RE = re.compile(r'^[\u25CF\u2022][ \u3000\t\u00A0]*')
+
+# nl2br 拡張が入れる改行タグ（<br /> / <br> / <br/>）で行を分割する。
+_BR_SPLIT_RE = re.compile(r'<br\s*/?>')
+
+# Markdown が作った段落（<p>…</p>）を 1 ブロックずつ取り出す。
+_P_BLOCK_RE = re.compile(r'<p>(.*?)</p>', re.DOTALL)
+
+
+def _build_bullet_list(items: list[str]) -> str:
+    """箇条書き項目のテキスト（HTML 片）のリストから <ul> ブロックを組み立てる。"""
+    lis = ''.join(f'<li>{item}</li>' for item in items)
+    return f'<ul class="post-bullet-list">{lis}</ul>'
+
+
+def _rebuild_paragraph(inner_html: str) -> str:
+    """1 段落ぶんの HTML を「通常段落」と「箇条書きリスト」に分解して組み直す。
+
+    段落の途中に箇条書き行が混ざっている場合は、
+        <p>前書き</p><ul class="post-bullet-list">…</ul><p>後書き</p>
+    のように、箇条書き部分だけを <ul> として切り出す。
+    箇条書き行が 1 行も無い段落は、元の HTML をそのまま返す（無変換）。
+    """
+    lines = [line.strip() for line in _BR_SPLIT_RE.split(inner_html)]
+
+    # 箇条書き行が無い段落は一切触らない（既存の出力を変えないため）
+    if not any(_BULLET_LINE_RE.match(line) for line in lines):
+        return f'<p>{inner_html}</p>'
+
+    blocks: list[str] = []   # 組み立て済みブロック（<p>… / <ul>…）
+    text_buf: list[str] = [] # 連続する通常行のバッファ
+    item_buf: list[str] = [] # 連続する箇条書き行のバッファ
+
+    def flush_text() -> None:
+        """溜めていた通常行を 1 つの <p> として確定する。"""
+        if text_buf:
+            joined = '<br />\n'.join(text_buf)
+            if joined.strip():
+                blocks.append(f'<p>{joined}</p>')
+            text_buf.clear()
+
+    def flush_items() -> None:
+        """溜めていた箇条書き行を 1 つの <ul> として確定する。"""
+        if item_buf:
+            blocks.append(_build_bullet_list(item_buf))
+            item_buf.clear()
+
+    for line in lines:
+        marker = _BULLET_LINE_RE.match(line)
+        if marker:
+            # 箇条書き行 → それまでの通常行を確定してから項目として積む
+            flush_text()
+            item_buf.append(line[marker.end():].strip())
+        else:
+            # 通常行 → それまでの箇条書きを確定してから積む
+            flush_items()
+            if line or text_buf:   # 先頭の空行は捨てる
+                text_buf.append(line)
+
+    # 末尾に残ったぶんを確定する（同時に両方が残ることはない）
+    flush_text()
+    flush_items()
+
+    return ''.join(blocks)
+
+
+def _convert_bullet_lines(html: str) -> str:
+    """変換後 HTML 中の箇条書き行（●…）を <ul class="post-bullet-list"> へ構造化する。"""
+    return _P_BLOCK_RE.sub(lambda m: _rebuild_paragraph(m.group(1)), html)
 
 
 def _replace_map(m: re.Match) -> str:

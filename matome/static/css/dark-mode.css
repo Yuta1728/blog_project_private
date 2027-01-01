@@ -531,6 +531,18 @@ html[data-theme="dark"] .detail-article-body p {
 html[data-theme="dark"] .detail-article-body strong {
     color: var(--dk-text);
 }
+
+/* 本文中の箇条書きリスト（rendering.py が出力する .post-bullet-list）
+   ------------------------------------------------------------
+   項目テキストは本文と同じ色、● はアクセント色にして、
+   暗い背景でも小さな丸がきちんと視認できるようにする。
+   大きさ・位置はライトモードと共通（detail.css の変数）。 */
+html[data-theme="dark"] .detail-article-body .post-bullet-list > li {
+    color: var(--dk-text-body);
+}
+html[data-theme="dark"] .detail-article-body .post-bullet-list > li::before {
+    background-color: var(--dk-accent);
+}
 /* H2：セクション区切りが分かるよう下線をアクセント色に強調 */
 html[data-theme="dark"] .detail-article-body h2 {
     color: var(--dk-text);

@@ -413,33 +413,44 @@ function rebuildImgBtns(count) {
 /* =========================================================
    箇条書きリスト挿入
    =========================================================
-   【箇条書きマーカーに使う空白について（重要）】
-   マーカーは「● + 空白1つ」。ここで使う空白は通常の半角スペース
-   （U+0020）ではなく、ノーブレークスペース（U+00A0）を採用している。
+   【箇条書きマーカーに「•」(U+2022) を使う理由】
+   以前は「●」(U+25CF) を使っていたが、本文入力欄（#bodyTextarea）は
+   等幅フォント・20px で描画されるため、● が全角幅の大きな塗りつぶし円
+   として表示され「箇条書きの記号にしては大きすぎる」状態だった。
+   「•」(U+2022) はほとんどの等幅フォントに半角幅の小さな中点として
+   収録されているため、入力欄でも自然な大きさの箇条書きに見える。
 
-   理由:
-   通常の半角スペースを使うと、記事詳細ページ（detail.css の
-   .detail-article-body { white-space: normal }）でブラウザが
-   連続空白を 1 つに圧縮し、しかも非常に狭く描画するため、
-   「● と文字がくっついて見える（半角スペースが反映されない）」
-   状態になる。
-   ノーブレークスペース（U+00A0）はブラウザが圧縮せず、半角幅のまま
-   維持されるため、詳細ページでも ● のあとの空白が意図どおり表示される。
-   Markdown 変換でも U+00A0 はそのまま保持されることを確認済み。
+   記事ページ側の見た目は、この文字とは無関係である。
+   rendering.py が箇条書き行を
+       <ul class="post-bullet-list"><li>…</li></ul>
+   に組み替えたうえでマーカー文字自体は出力せず、
+   detail.css（.post-bullet-list > li::before）が CSS の円として描画する。
+   そのため「●」で書かれた既存記事も、新しい「•」で書く記事も、
+   記事ページではまったく同じ小さな丸として表示される。
 
-   BULLET_MARKER : 箇条書き記号（● 単体）
-   BULLET_NBSP   : ● の直後に置く半角幅の空白（折り返さない）
+   【マーカーの後ろの空白について】
+   ノーブレークスペース（U+00A0）を使う。本文入力欄で折り返しが
+   起きたときに「マーカーだけが前の行に取り残される」ことを防げるため。
+   （記事ページ側ではマーカーも後続の空白も rendering.py が取り除くので、
+     表示上の意味は持たない）
+
+   BULLET_MARKER : 新しく挿入する箇条書き記号（• 単体）
+   BULLET_NBSP   : マーカーの直後に置く半角幅の空白（折り返さない）
    LIST_PREFIXES : mdInsertList / 自動継続で挿入する接頭辞
    ========================================================= */
-var BULLET_MARKER = '●';
+var BULLET_MARKER = '\u2022';                       // • （U+2022 BULLET）
 var BULLET_NBSP   = '\u00A0';                       // ノーブレークスペース（U+00A0）
 var LIST_PREFIXES = { bullet: BULLET_MARKER + BULLET_NBSP };
 
 // 行頭が「箇条書き行」かどうかを判定する正規表現。
-// 「● + 空白（半角スペース / 全角スペース / タブ / ノーブレークスペース）」で始まる行を
-// 箇条書きとみなす。旧記事の「● + 半角スペース」も、新しい「● + U+00A0」も、
-// どちらもここでヒットするようにしておく（自動継続で両対応にするため）。
-var BULLET_LINE_RE = /^●[ \u3000\t\u00A0]*/;
+// マーカー（● または •）＋空白（半角 / 全角 / タブ / ノーブレークスペース）で
+// 始まる行を箇条書きとみなす。
+//   ● … 旧マーカー（既存記事・編集中の下書き）
+//   • … 新マーカー
+// 1 番目のキャプショングループでマーカー文字そのものを取得し、
+// 自動継続のときは「その行と同じマーカー」を引き継ぐ（●と•が混ざらない）。
+// ※ rendering.py の _BULLET_LINE_RE と対応する。片方を変えたら両方合わせること。
+var BULLET_LINE_RE = /^([\u25CF\u2022])[ \u3000\t\u00A0]*/;
 
 function mdInsertList(type) {
     var ta     = document.getElementById('bodyTextarea');
@@ -461,7 +472,10 @@ function _mdListInsertEmpty(ta, prefix, cursorPos) {
         ta.value = val.substring(0, cursorPos) + prefix + val.substring(cursorPos);
         var newPos = cursorPos + prefix.length;
         ta.setSelectionRange(newPos, newPos);
-    } else if (!currentLine.startsWith(prefix)) {
+    } else if (!BULLET_LINE_RE.test(currentLine)) {
+        // まだ箇条書きでない行 → 行頭にマーカーを付ける
+        // （● で書かれた既存の箇条書き行に • を二重付与しないよう、
+        //   prefix との前方一致ではなく BULLET_LINE_RE で判定する）
         ta.value = val.substring(0, lineStart) + prefix + val.substring(lineStart);
         var newPos2 = cursorPos + prefix.length;
         ta.setSelectionRange(newPos2, newPos2);
@@ -476,7 +490,7 @@ function _mdListWrapSelection(ta, prefix, start, end) {
     var selText  = val.substring(start, end);
     var converted = selText.split('\n').map(function(line) {
         if (line.trim() === '')       return line;
-        if (line.startsWith(prefix)) return line;
+        if (BULLET_LINE_RE.test(line)) return line;   // 既に箇条書き行（●/•）なら二重付与しない
         return prefix + line;
     }).join('\n');
     ta.value = val.substring(0, start) + converted + val.substring(end);
@@ -487,19 +501,19 @@ function _mdListWrapSelection(ta, prefix, start, end) {
 /* ---------------------------------------------------------
    箇条書きの自動継続（Word の箇条書きのような挙動）
    ---------------------------------------------------------
-   本文欄で「● 空白 …文字…」の行を書いて Enter を押すと、
-   自動で次の行に「● 空白」を挿入してそのまま入力を続けられる。
-   中身のない箇条書き行（「● 空白」だけの行）で Enter を押すと、
+   本文欄で「• 空白 …文字…」の行を書いて Enter を押すと、
+   自動で次の行に「• 空白」を挿入してそのまま入力を続けられる。
+   中身のない箇条書き行（「• 空白」だけの行）で Enter を押すと、
    マーカーを消して箇条書きを終了する（Word と同じ挙動）。
 
    【処理の流れ】
      STEP 1. Enter 以外・IME 変換確定中・範囲選択中は何もしない
              （通常の改行や日本語変換の確定を邪魔しないため）
      STEP 2. カーソルがある「現在行」を取り出す
-     STEP 3. 現在行が箇条書き行（●＋空白で始まる）でなければ何もしない
+     STEP 3. 現在行が箇条書き行（●/•＋空白で始まる）でなければ何もしない
      STEP 4. 箇条書き記号の後ろに中身があるか判定して分岐
              ・中身が空  → マーカーを削除して箇条書きを終了
-             ・中身あり  → 改行 + 「●＋空白」を自動挿入
+             ・中身あり  → 改行 + 「同じマーカー＋空白」を自動挿入
    --------------------------------------------------------- */
 function handleBulletContinuation(e) {
     // STEP 1. Enter 以外は対象外。
@@ -523,18 +537,21 @@ function handleBulletContinuation(e) {
     var lineEnd    = (lineEndIdx === -1) ? val.length : lineEndIdx;
     var currentLine = val.substring(lineStart, lineEnd);
 
-    // STEP 3. 箇条書き行（●＋空白で始まる）でなければ通常の改行に任せる
+    // STEP 3. 箇条書き行（●/•＋空白で始まる）でなければ通常の改行に任せる
     var marker = currentLine.match(BULLET_LINE_RE);
     if (!marker) return;
 
     // ここからは自動継続を行うので、ブラウザ既定の改行は止める
     e.preventDefault();
 
-    // マーカー（●＋空白）より後ろの「中身」
+    // マーカー（●/•＋空白）より後ろの「中身」
     var contentAfterMarker = currentLine.slice(marker[0].length);
 
-    // 新しく挿入する接頭辞は、常に現行のマーカー（● + U+00A0）に統一する
-    var bulletPrefix = LIST_PREFIXES.bullet;
+    // 次の行に挿入する接頭辞は「現在行と同じマーカー文字 + U+00A0」にする。
+    // こうすると ● で書き始めた既存記事は ● のまま、新しく • で書き始めた
+    // 記事は • のまま継続され、1 つのリスト内でマーカーが混ざらない。
+    // （記事ページでの見た目は detail.css が描くので、どちらでも同一）
+    var bulletPrefix = marker[1] + BULLET_NBSP;
 
     if (contentAfterMarker.trim() === '') {
         // STEP 4-a. 中身が空の箇条書き行で Enter → 箇条書きを終了
@@ -542,7 +559,7 @@ function handleBulletContinuation(e) {
         ta.value = val.substring(0, lineStart) + val.substring(lineEnd);
         ta.setSelectionRange(lineStart, lineStart);
     } else {
-        // STEP 4-b. 中身がある → 改行して次の「●＋空白」を自動挿入
+        // STEP 4-b. 中身がある → 改行して次の「マーカー＋空白」を自動挿入
         //   カーソル位置で分割するため、カーソル以降の文字は
         //   新しい箇条書き行に送られる（Word と同じ分割挙動）。
         var insert = '\n' + bulletPrefix;
@@ -745,7 +762,7 @@ function insertYoutubeTag() {
 })();
 
 /* 箇条書きの自動継続（本文欄で Enter を押したときの挙動を拡張）
-   「● 空白 …文字…」の行で Enter → 次行に「● 空白」を自動挿入。
+   「●/• 空白 …文字…」の行で Enter → 次行に「同じマーカー 空白」を自動挿入。
    空の箇条書き行で Enter → 箇条書きを終了。詳しくは handleBulletContinuation 参照。 */
 (function () {
     var ta = document.getElementById('bodyTextarea');

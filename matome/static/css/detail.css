@@ -293,6 +293,74 @@ h1 {
      この変更は PC 表示にのみ効く。 */
 .detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 18px; font-weight: 400; }
 
+/* ============================================================
+   【detail.html】本文中の箇条書きリスト（エディタの「リスト」ボタン）
+   ============================================================
+   rendering.py が、本文の「●…」で始まる行を
+       <ul class="post-bullet-list"><li>…</li></ul>
+   という本来のリスト構造へ組み替えて出力する。
+   ● の文字そのものは HTML に出力せず、ここで li::before の
+   「小さな丸」として描画する。これにより従来の
+     ・本文と同じ文字サイズで ● が描かれるため非常に大きく見える
+     ・折り返した 2 行目以降が左端（段落の先頭）まで戻ってしまい、
+       箇条書きに見えない
+   という 2 点を同時に解消する。
+
+   【大きさ・位置を調整したいとき】
+   下の 2 つの変数だけを変えればよい（他の数値は自動で追従する）:
+     --bullet-size : ● の直径。大きくしたいなら 0.5em、
+                     さらに小さくしたいなら 0.36em など
+     --bullet-gap  : 行頭から本文が始まる位置（＝折り返し行の開始位置）
+   ============================================================ */
+.detail-article-body .post-bullet-list {
+    --bullet-size: 0.42em;      /* ● の直径（本文 18px なら約 7.6px） */
+    --bullet-gap:  1.45em;      /* 本文の開始位置＝ぶら下げインデント幅 */
+
+    list-style: none;           /* ブラウザ既定のマーカーは使わない */
+    margin: 0.2em 0 1.4em;      /* 下の余白は段落（p）の margin-bottom とそろえる */
+    padding-left: 0;
+    text-align: left;
+}
+
+/* 箇条書き 1 項目
+   ------------------------------------------------------------
+   padding-left で項目テキスト全体を右へずらし、空いた左側に
+   ::before の ● を絶対配置する。padding は「1 行目だけ」ではなく
+   ブロック全体に効くため、折り返した 2 行目以降も 1 行目の文字と
+   同じ位置から始まる（＝ぶら下げインデント）。
+   font-size は段落（.detail-article-body p）とそろえる。 */
+.detail-article-body .post-bullet-list > li {
+    position: relative;
+    padding-left: var(--bullet-gap);
+    margin: 0 0 0.45em;
+    font-size: 18px;
+    font-weight: 400;
+    line-height: 1.8;           /* ● の縦位置（top）を計算する基準 */
+}
+
+.detail-article-body .post-bullet-list > li:last-child {
+    margin-bottom: 0;
+}
+
+/* ● 本体
+   ------------------------------------------------------------
+   文字ではなく CSS の円（border-radius: 50%）で描く。
+   フォントに左右されずに直径を指定できるため、「●が大きすぎる」
+   問題を --bullet-size だけで確実に調整できる。
+   縦位置は top: 0.9em（= line-height 1.8 の半分＝1 行目の中央）から
+   直径の半分だけ持ち上げて、1 行目の文字と上下中央をそろえる。 */
+.detail-article-body .post-bullet-list > li::before {
+    content: "";
+    position: absolute;
+    left: calc((var(--bullet-gap) - var(--bullet-size)) / 2);
+    top: 0.9em;
+    margin-top: calc(var(--bullet-size) / -2);
+    width: var(--bullet-size);
+    height: var(--bullet-size);
+    border-radius: 50%;
+    background-color: #0ea5e9;  /* 本文カードの左アクセント線と同じ色 */
+}
+
 .detail-article-body h2 {
     font-size: 23px;
     font-weight: 700;
@@ -550,6 +618,9 @@ hr { border: 0; border-top: 1px solid #e0f2fe; margin: 0 0 24px; }
     font-weight: 500; font-size: 15px !important; line-height: 1.75 !important; word-break: break-all; }
     .detail-article-body p { margin-top: 9px !important; margin-bottom: 1.4em; font-size: 16px; }
     .detail-article-body pre, .detail-article-body code, .detail-article-body table { max-width: 100% !important; overflow-x: auto !important; display: block; word-break: normal; }
+    /* 箇条書きリスト（スマホ）: 本文サイズに合わせて丸とインデントを少し詰める */
+    .detail-article-body .post-bullet-list { --bullet-size: 0.4em; --bullet-gap: 1.3em; margin: 0.2em 0 1.2em; }
+    .detail-article-body .post-bullet-list > li { font-size: 16px; line-height: 1.75; margin-bottom: 0.4em; }
     .detail-article-body h2 { font-size: 19px; margin: 32px 0 12px; }
     .detail-article-body h3 { font-size: 17px; margin: 26px 0 0; padding-left: 8px; }
     .post-toc, .detail-article-body .toc { padding: 16px !important; border-radius: 0 6px 6px 0 !important; margin: 24px 0 !important; }
