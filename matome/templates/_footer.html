@@ -40,14 +40,15 @@
                 </p>
             </div>
 
-            {# 免責事項は .is-notice を付けて他のナビ項目と区別する
-               （英語表記のページ内リンクに対し、注意書きページであることを示す）。 #}
+            {# 免責事項は以前 .is-notice クラスでドット（・）のマーカーを付けていたが、
+               他のナビ項目と見た目を揃えるため、クラスごと廃止してただのリンクにした
+               （footer.css 側の .is-notice::before も削除済み）。 #}
             <nav class="site-footer-nav" aria-label="フッターナビゲーション">
                 <ul>
                     <li><a href="{{ url_for('blog.index') }}">Home</a></li>
                     <li><a href="{{ url_for('blog.genre_list') }}">Search</a></li>
                     <li><a href="{{ url_for('blog.about') }}">About</a></li>
-                    <li><a href="{{ url_for('blog.disclaimer') }}" class="is-notice">免責事項</a></li>
+                    <li><a href="{{ url_for('blog.disclaimer') }}">免責事項</a></li>
                 </ul>
             </nav>
         </div>

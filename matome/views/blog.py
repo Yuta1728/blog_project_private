@@ -10,10 +10,12 @@
 #     （閲覧ごとの再変換が発生しない）。render_version が古い記事は detail() が
 #     その場で再生成・保存する（rendering.RENDER_VERSION を +1 すれば既存記事も自動更新）。
 #   ・N+1 回避のため joinedload(Post.user) / selectinload(Post.hashtags) を使う。
-#   ・統計（stats）は絞り込みなしのトップ1ページ目のときだけ取得する。
-#     hero（自己紹介）は全ページ常に表示するため admin_user は毎回取得する。
+#   ・統計（stats）と hero（自己紹介）は一覧のどのページでも表示するため毎回渡す。
+#     統計 3 クエリは _get_site_stats() 内で一定時間キャッシュして負荷を抑える。
 #   ・SQL で「常に真」を表すときは Python の True ではなく sqlalchemy.true() を使う。
 # ======================================================================
+
+import time                                 # 統計キャッシュの有効期限判定に使用
 
 from flask import (Blueprint, render_template, request, redirect, flash,
                    current_app, url_for, Response)
@@ -32,6 +34,98 @@ blog_bp = Blueprint('blog', __name__)
 
 # 1 ページあたりの表示件数（マイページ側 POSTS_PER_PAGE と揃えている）
 POSTS_PER_PAGE = 7
+
+
+# ======================================================================
+# サイト統計（hero 内「📊 MITO Blog統計情報」）の取得とキャッシュ
+# ======================================================================
+# 【デザイン変更の経緯】
+#   以前は「絞り込みなし かつ 1 ページ目」のときだけ統計を取得していたため、
+#   記事一覧を 2・3 ページ目に送ると自己紹介欄から統計だけが消えていた。
+#   統計はページ番号にも絞り込み条件にも依存しないサイト全体の情報なので、
+#   一覧のどのページでも表示するように変更した。
+#
+#   そのぶん統計 3 クエリ（特に hashtag_count の JOIN + COUNT DISTINCT）が
+#   全ページで走ることになるため、プロセス内に短時間のキャッシュを持たせて
+#   実際の DB アクセスを間引く。flask-caching などの追加依存は増やさず、
+#   標準ライブラリの time だけで完結させている。
+#
+# 【キャッシュの性質】
+#   ・Web プロセスごとに別々のキャッシュを持つ（マルチプロセス環境では
+#     プロセス数ぶん初回クエリが走るが、いずれも軽い COUNT 系なので問題ない）。
+#   ・最大 STATS_CACHE_TTL_SECONDS 秒ぶん値が古くなる。投稿直後に総投稿数が
+#     すぐ反映されないことはあるが、秒単位の正確さを要する表示ではない。
+#     すぐ反映させたい場合は TTL を小さく（0 にすれば毎回取得）すればよい。
+#   ・排他制御はしない。同時アクセスで 2 回計算されることはあり得るが、
+#     結果が壊れるわけではないため許容する。
+# ======================================================================
+
+# 統計をキャッシュしておく秒数（0 にするとキャッシュ無効＝毎回 DB から取得）
+STATS_CACHE_TTL_SECONDS = 60
+
+# キャッシュ本体: {'expires_at': 期限の単調時刻, 'value': 統計 dict}
+_stats_cache = {'expires_at': 0.0, 'value': None}
+
+
+def _fetch_site_stats() -> dict:
+    """サイト統計（公開記事数・タグ種類数・最終更新日）を DB から取得する。"""
+    # (1) 公開記事の総数
+    post_count = Post.query.filter(Post.is_published == True).count()
+
+    # (2) 公開記事のタグ種類数（この中で最も重い JOIN + COUNT DISTINCT。
+    #     中間テーブル走査に ix_post_hashtags_hashtag_id が効く）
+    hashtag_count = (
+        db.session.query(func.count(func.distinct(Hashtag.id)))
+        .join(Hashtag.posts)
+        .filter(Post.is_published == True)
+        .scalar()
+    )
+
+    # (3) 最終更新日。max(coalesce(updated_at, created_at)) で「更新日時があれば
+    #     それ、なければ投稿日時」の最大値を1クエリで取る（NULL の影響を受けない）。
+    last_activity = (
+        db.session.query(
+            func.max(func.coalesce(Post.updated_at, Post.created_at))
+        )
+        .filter(Post.is_published == True)
+        .scalar()
+    )
+    last_updated = last_activity.strftime('%Y/%m/%d') if last_activity else '---'
+
+    return {
+        'post_count':    post_count,
+        'hashtag_count': hashtag_count,
+        'last_updated':  last_updated,
+    }
+
+
+def _get_site_stats() -> dict:
+    """サイト統計を返す。TTL 内ならプロセス内キャッシュをそのまま使う。
+
+    time.monotonic() を使うのは、システム時刻が変更されても期限判定が
+    おかしくならないようにするため（単調増加が保証される）。
+    """
+    now = time.monotonic()
+
+    cached = _stats_cache['value']
+    if cached is not None and now < _stats_cache['expires_at']:
+        return cached
+
+    stats = _fetch_site_stats()
+    _stats_cache['value']      = stats
+    _stats_cache['expires_at'] = now + STATS_CACHE_TTL_SECONDS
+    return stats
+
+
+def clear_site_stats_cache() -> None:
+    """統計キャッシュを破棄する。
+
+    記事の投稿・更新・削除の直後に呼べば、TTL を待たずに統計へ反映できる。
+    今は呼び出し元を置いていないが、views/admin.py の保存処理などから
+    `from views.blog import clear_site_stats_cache` して使える。
+    """
+    _stats_cache['value']      = None
+    _stats_cache['expires_at'] = 0.0
 
 
 @blog_bp.route('/', methods=['GET'])
@@ -86,10 +180,14 @@ def index():
     )
     posts = pagination.items
 
-    # トップセクション（統計・「最新の記事」見出し）の表示判定。
-    # 「絞り込みなし かつ 1ページ目」で、index.html の描画条件と同一にすることで、
-    # 表示しないデータのためのクエリを打たず、ビューとテンプレートの条件もずらさない。
+    # 「最新の記事一覧」見出しの表示判定。
+    # 「絞り込みなし かつ 1ページ目」で、index.html の描画条件と同一にする。
     # page は error_out=False が不正値を 1 に丸めた後の pagination.page を使う。
+    #
+    # 【デザイン変更】以前はこのフラグで統計（stats）の取得可否も兼ねていたが、
+    # 2ページ目以降で統計だけが消える原因になっていたため、統計は切り離して
+    # 全ページ共通で渡すようにした（下の stats = _get_site_stats() 参照）。
+    # 現在このフラグが制御するのは見出しの有無だけ。
     show_top_sections = (not has_filter) and pagination.page == 1
 
     # ジャンル選択中: そのジャンル内で使われているタグ一覧（絞り込みバー用）。
@@ -138,37 +236,12 @@ def index():
     # username 完全一致の1行取得で軽量。
     admin_user = User.query.filter_by(username=config.ADMIN_USERNAME).first()
 
-    # 統計は show_top_sections（絞り込みなし かつ 1ページ目）のときだけ取得する
-    stats = None
-    if show_top_sections:
-        # (1) 公開記事の総数
-        post_count = Post.query.filter(Post.is_published == True).count()
-
-        # (2) 公開記事のタグ種類数（この中で最も重い JOIN + COUNT DISTINCT。
-        #     中間テーブル走査に ix_post_hashtags_hashtag_id が効く）
-        hashtag_count = (
-            db.session.query(func.count(func.distinct(Hashtag.id)))
-            .join(Hashtag.posts)
-            .filter(Post.is_published == True)
-            .scalar()
-        )
-
-        # (3) 最終更新日。max(coalesce(updated_at, created_at)) で「更新日時があれば
-        #     それ、なければ投稿日時」の最大値を1クエリで取る（NULL の影響を受けない）。
-        last_activity = (
-            db.session.query(
-                func.max(func.coalesce(Post.updated_at, Post.created_at))
-            )
-            .filter(Post.is_published == True)
-            .scalar()
-        )
-        last_updated = last_activity.strftime('%Y/%m/%d') if last_activity else '---'
-
-        stats = {
-            'post_count':    post_count,
-            'hashtag_count': hashtag_count,
-            'last_updated':  last_updated,
-        }
+    # サイト統計は hero（自己紹介）と一緒に一覧のどのページでも表示する。
+    # ページ番号や絞り込み条件に依存しないサイト全体の情報なので条件分岐はせず、
+    # 取得コストは _get_site_stats() のキャッシュ（STATS_CACHE_TTL_SECONDS 秒）で抑える。
+    # ※ 絞り込み中（検索・ジャンル・タグ）は出したくない場合は、ここを
+    #    `stats = None if has_filter else _get_site_stats()` に変えるだけでよい。
+    stats = _get_site_stats()
 
     return render_template(
         'index.html',
@@ -179,10 +252,10 @@ def index():
         selected_hashtag  = selected_hashtag,
         hashtags_in_genre = hashtags_in_genre,
         genre_list_all    = genre_list_all,   # インページ検索エリア用
-        stats             = stats,
+        stats             = stats,            # hero 内の統計（全ページ共通で渡す）
         admin_user        = admin_user,
-        # 統計・見出しの表示可否（ビューがクエリを打った条件そのものを渡し、
-        # テンプレートの描画条件と一致させる）。hero は非依存で常に表示。
+        # 「最新の記事一覧」見出しの表示可否のみを制御するフラグ。
+        # hero（自己紹介）と統計はこのフラグに依存せず常に表示する。
         show_top_sections = show_top_sections,
     )
 

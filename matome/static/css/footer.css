@@ -157,21 +157,12 @@ body {
     text-decoration: underline;
 }
 
-/* 免責事項リンク。英語表記のページ内リンク（Home / Search / About）と
-   並ぶため、先頭に小さなドットを置いて「注意書きページ」として区別する。
-   色は変えず、マーカーだけで差をつけることで主張しすぎないようにする。 */
-.site-footer-nav ul li a.is-notice::before {
-    content: "";
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    margin-right: 7px;
-    border-radius: 50%;
-    background-color: #38bdf8;
-    vertical-align: middle;
-    /* ドット自体はベースラインより少し上にあるほうが文字と揃って見える */
-    transform: translateY(-1px);
-}
+/* 【デザイン変更】免責事項リンクの先頭に置いていた小さなドット（・）は廃止した。
+   以前は .is-notice クラスの ::before で丸を描き、英語表記のページ内リンク
+   （Home / Search / About）と区別していたが、ナビ内で 1 つだけ装飾が付いて
+   浮いて見えるため、他の項目とまったく同じ文字リンクに統一している。
+   _footer.html 側の class="is-notice" も削除済み（復活させる場合は
+   テンプレートのクラス付与とこのブロックの両方を戻す）。 */
 
 
 /* ============================================================
@@ -294,6 +285,5 @@ html[data-theme="dark"] .site-footer-nav ul li a:hover {
     color: var(--dk-accent);
 }
 
-html[data-theme="dark"] .site-footer-nav ul li a.is-notice::before {
-    background-color: var(--dk-accent);
-}
+/* 免責事項リンクのドット（.is-notice::before）を廃止したため、
+   ダーク側のドット色上書きも不要になり削除した。 */
