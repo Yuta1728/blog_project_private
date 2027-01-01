@@ -6975,84 +6975,6 @@ if __name__ == '__main__':
     app.run(debug=debug_mode)
 </file>
 
-<file path="templates/about.html">
-{% extends "base.html" %}
-
-{# ページタイトル: 管理者名を反映する。 #}
-{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
-
-{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
-{% endblock %}
-
-{% block content %}
-
-<div class="info-page-container">
-    <div class="info-page-header">
-        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
-           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
-        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
-             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
-        <h1 class="info-page-title">
-            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
-        </h1>
-    </div>
-
-    <div class="info-page-body">
-        <section class="info-section">
-            <h2 class="info-section-title">👤 自己紹介</h2>
-            <p>
-                はじめまして!「MITO Blog」管理者の MITO です。<br>
-                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
-                最近はAIを活用したWebアプリ開発に挑戦中です。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">💡 興味・関心</h2>
-            <p>
-                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関連する知識や技術習得のため、
-                AIの活用法をはじめ、フロントエンドデザイン、セキュリティ設計、機械学習について勉強中です。
-            </p>
-        </section>
-
-        <section class="info-section">
-            <h2 class="info-section-title">📝 このブログについて</h2>
-            <p>
-                このブログは、学習内容や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
-                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
-            </p>
-
-            {# ---------- 「詳細はこちら」リンクボタン ----------
-               本ブログアプリの開発経緯・開発記録をまとめた紹介記事
-               （constants.ABOUT_POST_ID の記事詳細 = templates/detail.html）へ遷移する。
-               ヘッダー（PC）・ドロワー（スマホ）・フッターの「Blog」ボタンと同じ遷移先で、
-               リンク先 ID の正本は constants.py（app.py が Jinja グローバルとして渡す）。
-
-               ・段落のすぐ下に置きたいので <p> の外、.info-section の中に配置する
-                 （.info-section p は margin: 0 のため、余白は .info-section-actions 側で付ける）。
-               ・見た目は top_sections.css の .info-detail-btn（塗りつぶしの丸ボタン）。
-                 ページ下部の「← トップに戻る」（.info-back-btn＝枠線のみ）とは
-                 役割が違うため、あえて塗りつぶしで主導線だと分かるようにしている。
-               ・記事が非公開／削除されている場合、遷移先は 404 ページになる
-                 （views/blog.py detail() の ABOUT_POST_ID 分岐）。 #}
-            <div class="info-section-actions">
-                <a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="info-detail-btn">
-                    詳細はこちら<span class="info-detail-btn-arrow" aria-hidden="true">→</span>
-                </a>
-            </div>
-        </section>
-    </div>
-
-    <div class="info-page-footer">
-        <a href="/" class="info-back-btn">← トップに戻る</a>
-    </div>
-</div>
-
-{% endblock %}
-</file>
-
 <file path="templates/genre.html">
 {% extends "base.html" %}
 
@@ -7946,6 +7868,84 @@ html[data-theme="dark"] .preview-item.preview-item--thumb img {
 
     </div>
 </footer>
+</file>
+
+<file path="templates/about.html">
+{% extends "base.html" %}
+
+{# ページタイトル: 管理者名を反映する。 #}
+{% block title %}{{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について｜MITO Blog{% endblock %}
+
+{# ページ固有 CSS は static_url(...) で読み込む（キャッシュバスティング）。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/top_sections.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="info-page-container">
+    <div class="info-page-header">
+        {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ（項目 8）。
+           CSS 上の表示サイズ（72x72）に合わせた値を指定する。 #}
+        <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ admin_user.nickname if admin_user and admin_user.nickname else 'admin' }}"
+             alt="管理者アバター" class="info-page-avatar" width="72" height="72">
+        <h1 class="info-page-title">
+            {{ admin_user.nickname if admin_user and admin_user.nickname else '管理者' }} について
+        </h1>
+    </div>
+
+    <div class="info-page-body">
+        <section class="info-section">
+            <h2 class="info-section-title">👤 自己紹介</h2>
+            <p>
+                はじめまして!「MITO Blog」管理者の MITO です。<br>
+                普段は旅行や野球観戦、ゲーム、映画・作品鑑賞など、多趣味に楽しんでいます。<br>
+                最近はAIを活用したWebアプリ開発に挑戦中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">💡 興味・関心</h2>
+            <p>
+                今後、大学の研究で必要になるデータ分析やWebアプリ開発に関する知識や技術習得のため、
+                AIの活用法をはじめとしたUI機能やセキュリティ対策、機械学習について勉強中です。
+            </p>
+        </section>
+
+        <section class="info-section">
+            <h2 class="info-section-title">📝 このブログについて</h2>
+            <p>
+                このブログは、学習記録や趣味について発信しながら、アウトプットを習慣化し、文章力を高めることを目的に立ち上げました。
+                開発記録や技術的な気づきだけでなく、旅行先の体験や作品の感想など、幅広く発信していく予定です。
+            </p>
+
+            {# ---------- 「詳細はこちら」リンクボタン ----------
+               本ブログアプリの開発経緯・開発記録をまとめた紹介記事
+               （constants.ABOUT_POST_ID の記事詳細 = templates/detail.html）へ遷移する。
+               ヘッダー（PC）・ドロワー（スマホ）・フッターの「Blog」ボタンと同じ遷移先で、
+               リンク先 ID の正本は constants.py（app.py が Jinja グローバルとして渡す）。
+
+               ・段落のすぐ下に置きたいので <p> の外、.info-section の中に配置する
+                 （.info-section p は margin: 0 のため、余白は .info-section-actions 側で付ける）。
+               ・見た目は top_sections.css の .info-detail-btn（塗りつぶしの丸ボタン）。
+                 ページ下部の「← トップに戻る」（.info-back-btn＝枠線のみ）とは
+                 役割が違うため、あえて塗りつぶしで主導線だと分かるようにしている。
+               ・記事が非公開／削除されている場合、遷移先は 404 ページになる
+                 （views/blog.py detail() の ABOUT_POST_ID 分岐）。 #}
+            <div class="info-section-actions">
+                <a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="info-detail-btn">
+                    詳細はこちら<span class="info-detail-btn-arrow" aria-hidden="true">→</span>
+                </a>
+            </div>
+        </section>
+    </div>
+
+    <div class="info-page-footer">
+        <a href="/" class="info-back-btn">← トップに戻る</a>
+    </div>
+</div>
+
+{% endblock %}
 </file>
 
 <file path="rendering.py">
@@ -10531,6 +10531,241 @@ html[data-theme="dark"] .link-modal-hint {
 }
 </file>
 
+<file path="templates/base.html">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {# ページタイトル（各ページが {% block title %} で上書き可能） #}
+    <title>{% block title %}MITO Blog｜日常の記録メモ{% endblock %}</title>
+
+    {# メタ情報・OGP（detail.html など内容ごとに変えたいページは {% block meta %} を差し替える） #}
+    {% block meta %}
+    <meta name="description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MITO Blog">
+    <meta property="og:title" content="MITO Blog">
+    <meta property="og:description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta name="twitter:card" content="summary">
+    {% endblock %}
+
+    {# ダークモード初期化スクリプト（FOUC 防止のため描画前に実行する必要があり、インラインのまま） #}
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var theme = saved
+                    ? saved
+                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    {# favicon も static_url で配信し、長期キャッシュ + 更新時の即時反映を両立する #}
+    <link rel="icon" href="{{ static_url('favicon/favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon/favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" href="{{ static_url('favicon/apple-touch-icon.png') }}">
+
+    {# 全ページ共通の CSS（static_url が mtime を ?v= に付けて長期キャッシュと即時反映を両立） #}
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/hashtag.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/dark-mode.css') }}">
+
+    {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
+    <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
+
+    {# 全ページ共通フッター（_footer.html）のスタイル。
+       ダーク側の上書きも footer.css 内に含めてあり、セレクタを
+       html[data-theme="dark"] で前置してあるため dark-mode.css の後でも問題ない。 #}
+    <link rel="stylesheet" href="{{ static_url('css/footer.css') }}">
+
+    {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <header class="main-header" id="mainHeader">
+        <div class="header-container">
+            <div class="header-logo">
+                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
+                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
+                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
+                <a href="{{ url_for('blog.index') }}">
+                    <img class="header-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="38" height="38" decoding="async">
+                    <span class="header-logo-text">MITO Blog</span>
+                </a>
+            </div>
+
+            <div class="header-right">
+                <nav class="header-nav">
+                    <ul>
+                        {% if current_user.is_authenticated %}
+                            <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            {# 「Blog」… 当ブログの開発経緯・開発記録をまとめた紹介記事
+                               （constants.ABOUT_POST_ID）の詳細ページへ遷移する。
+                               リンク先 ID は constants.py に集約し、app.py が Jinja の
+                               グローバル変数として渡しているため、ここでは import 不要。
+                               記事を差し替えるときは constants.ABOUT_POST_ID だけ直す。 #}
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+                            <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                            <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
+                        {% else %}
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+
+                {# ダークモード切り替えボタン #}
+                <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="ダークモードに切り替え">
+                    <span class="theme-toggle-icon">🌙</span>
+                </button>
+
+                <button class="hamburger-btn" id="hamburgerBtn" aria-label="メニューを開く">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- オーバーレイ -->
+    <div class="mobile-nav-overlay" id="navOverlay"></div>
+
+    <!-- スマホ用ドロワー -->
+    <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
+        <div class="mobile-nav-header">
+            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
+            <span class="mobile-nav-header-logo">
+                <img class="mobile-nav-header-logo-icon"
+                     src="{{ static_url('favicon/favicon.svg') }}"
+                     alt="" width="28" height="28" decoding="async">
+                <span>MITO Blog</span>
+            </span>
+            <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
+        </div>
+        <ul>
+            {% if current_user.is_authenticated %}
+                <li><a href="{{ url_for('admin.create') }}" class="nav-link-primary">新規投稿</a></li>
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                {# 「Blog」… PC ヘッダと同じく紹介記事（constants.ABOUT_POST_ID）へ。
+                   スマホでは About のすぐ下に並べる。 #}
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
+            {% else %}
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+            {% endif %}
+        </ul>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% if messages %}
+        <ul class="flash-messages">
+          {% for category, message in messages %}
+            <li class="{{ category if category != 'message' else '' }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {# ------------------------------------------------------------
+       本文ラッパー
+       ------------------------------------------------------------
+       footer.css でこの要素を flex: 1 0 auto にすることで、内容が短い
+       ページ（404・ログインなど）でもフッターが画面最下部に貼り付く
+       「スティッキーフッター」になる。
+       各テンプレートの {% block content %} はこの div の内側に入るため、
+       既存ページのレイアウトには影響しない。
+       ------------------------------------------------------------ #}
+    <div class="site-main">
+        {% block content %}{% endblock %}
+    </div>
+
+    {# 全ページ共通フッター（コピーライト＋免責事項）。
+       全テンプレートが base.html を継承しているため、ここに置くだけで
+       全ページの最下部に共通表示される。 #}
+    {% include "_footer.html" %}
+
+    {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
+    <script src="{{ static_url('js/base.js') }}"></script>
+</body>
+</html>
+</file>
+
+<file path="templates/hero.html">
+{# ======================================================================
+   hero.html — トップ（記事一覧）の「更新状況」セクション
+   ======================================================================
+   index.html の末尾から {% include %} される共通パーツ。
+
+   【デザイン変更（自己紹介の廃止）】
+     以前はこのファイルが「管理者アバター ＋ ブログ名 ＋ ひとこと紹介 ＋
+     『👤 自己紹介』『📄 免責事項』のリンクボタン」という自己紹介欄で、
+     その下にサイト統計を置いていた。
+     しかし共通フッター（_footer.html）が同じ紹介文と About / 免責事項への
+     リンクを既に持っており、同じ情報が 1 画面に二重で出ていたため、
+     自己紹介の行（アバター画像を含む .hero-main 一式）はすべて削除し、
+     このセクションはサイト統計の表示専用にした。
+     見出しも「MITO Blogについて」→「更新状況」に変更している。
+
+     これに伴い不要になったスタイル（.hero-main / .hero-avatar / .hero-body /
+     .hero-name / .hero-bio / .hero-links / .hero-link-btn 系）は
+     top_sections.css・dark-mode.css からも削除済み。
+     自己紹介の本文そのものは about.html（/about）に残っており、
+     フッターの「About」リンクから辿れる。
+
+   【stats について】
+     統計はページ番号や絞り込み条件に左右されないサイト全体の情報なので、
+     views/blog.py の index() が全ページ共通で渡す（取得は同ファイルの
+     _get_site_stats() がキャッシュ付きで行う）。そのため記事一覧を
+     2・3 ページ目へ送っても統計は消えない。
+     下の {% if stats %} は、stats を渡さないページから誤って include された
+     ときに空のカードだけが残らないようにするための保険。
+
+   【スタイル】static/css/top_sections.css（見出しの文字サイズは index.css）
+   ====================================================================== #}
+{% if stats %}
+
+    <h3 class="hero-section-title">更新状況</h3>
+
+    <section class="hero-section">
+        {# 統計カードのラッパ。全幅・均等配置にする上書きは
+           top_sections.css の .hero-stats .stats-section を参照。 #}
+        <div class="hero-stats">
+            <p class="hero-stats-title">📊 MITO Blog統計情報</p>
+            {% include 'stats.html' %}
+        </div>
+    </section>
+
+{% endif %}
+</file>
+
 <file path="static/css/dark-mode.css">
 /* ============================================================
    dark-mode.css — ダークモード「Coastal Dawn Night」
@@ -11373,1066 +11608,6 @@ html[data-theme="dark"] .auth-container h2 {
 }
 </file>
 
-<file path="templates/base.html">
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    {# ページタイトル（各ページが {% block title %} で上書き可能） #}
-    <title>{% block title %}MITO Blog｜日常の記録メモ{% endblock %}</title>
-
-    {# メタ情報・OGP（detail.html など内容ごとに変えたいページは {% block meta %} を差し替える） #}
-    {% block meta %}
-    <meta name="description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="MITO Blog">
-    <meta property="og:title" content="MITO Blog">
-    <meta property="og:description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
-    <meta property="og:url" content="{{ request.url }}">
-    <meta name="twitter:card" content="summary">
-    {% endblock %}
-
-    {# ダークモード初期化スクリプト（FOUC 防止のため描画前に実行する必要があり、インラインのまま） #}
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('theme');
-                var theme = saved
-                    ? saved
-                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
-
-    {# favicon も static_url で配信し、長期キャッシュ + 更新時の即時反映を両立する #}
-    <link rel="icon" href="{{ static_url('favicon/favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon/favicon.svg') }}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon/favicon-32x32.png') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon/favicon-16x16.png') }}">
-    <link rel="apple-touch-icon" href="{{ static_url('favicon/apple-touch-icon.png') }}">
-
-    {# 全ページ共通の CSS（static_url が mtime を ?v= に付けて長期キャッシュと即時反映を両立） #}
-    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
-    <link rel="stylesheet" href="{{ static_url('css/hashtag.css') }}">
-    <link rel="stylesheet" href="{{ static_url('css/dark-mode.css') }}">
-
-    {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
-    <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
-
-    {# 全ページ共通フッター（_footer.html）のスタイル。
-       ダーク側の上書きも footer.css 内に含めてあり、セレクタを
-       html[data-theme="dark"] で前置してあるため dark-mode.css の後でも問題ない。 #}
-    <link rel="stylesheet" href="{{ static_url('css/footer.css') }}">
-
-    {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}
-    {% block extra_css %}{% endblock %}
-</head>
-<body>
-
-    <header class="main-header" id="mainHeader">
-        <div class="header-container">
-            <div class="header-logo">
-                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
-                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
-                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
-                <a href="{{ url_for('blog.index') }}">
-                    <img class="header-logo-icon"
-                         src="{{ static_url('favicon/favicon.svg') }}"
-                         alt="" width="38" height="38" decoding="async">
-                    <span class="header-logo-text">MITO Blog</span>
-                </a>
-            </div>
-
-            <div class="header-right">
-                <nav class="header-nav">
-                    <ul>
-                        {% if current_user.is_authenticated %}
-                            <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
-                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                            {# 「Blog」… 当ブログの開発経緯・開発記録をまとめた紹介記事
-                               （constants.ABOUT_POST_ID）の詳細ページへ遷移する。
-                               リンク先 ID は constants.py に集約し、app.py が Jinja の
-                               グローバル変数として渡しているため、ここでは import 不要。
-                               記事を差し替えるときは constants.ABOUT_POST_ID だけ直す。 #}
-                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-                            <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
-                            <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
-                        {% else %}
-                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-                        {% endif %}
-                    </ul>
-                </nav>
-
-                {# ダークモード切り替えボタン #}
-                <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="ダークモードに切り替え">
-                    <span class="theme-toggle-icon">🌙</span>
-                </button>
-
-                <button class="hamburger-btn" id="hamburgerBtn" aria-label="メニューを開く">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- オーバーレイ -->
-    <div class="mobile-nav-overlay" id="navOverlay"></div>
-
-    <!-- スマホ用ドロワー -->
-    <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
-        <div class="mobile-nav-header">
-            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
-            <span class="mobile-nav-header-logo">
-                <img class="mobile-nav-header-logo-icon"
-                     src="{{ static_url('favicon/favicon.svg') }}"
-                     alt="" width="28" height="28" decoding="async">
-                <span>MITO Blog</span>
-            </span>
-            <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
-        </div>
-        <ul>
-            {% if current_user.is_authenticated %}
-                <li><a href="{{ url_for('admin.create') }}" class="nav-link-primary">新規投稿</a></li>
-                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                {# 「Blog」… PC ヘッダと同じく紹介記事（constants.ABOUT_POST_ID）へ。
-                   スマホでは About のすぐ下に並べる。 #}
-                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
-                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
-            {% else %}
-                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-            {% endif %}
-        </ul>
-    </div>
-
-    {% with messages = get_flashed_messages(with_categories=True) %}
-      {% if messages %}
-        <ul class="flash-messages">
-          {% for category, message in messages %}
-            <li class="{{ category if category != 'message' else '' }}">{{ message }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
-
-    {# ------------------------------------------------------------
-       本文ラッパー
-       ------------------------------------------------------------
-       footer.css でこの要素を flex: 1 0 auto にすることで、内容が短い
-       ページ（404・ログインなど）でもフッターが画面最下部に貼り付く
-       「スティッキーフッター」になる。
-       各テンプレートの {% block content %} はこの div の内側に入るため、
-       既存ページのレイアウトには影響しない。
-       ------------------------------------------------------------ #}
-    <div class="site-main">
-        {% block content %}{% endblock %}
-    </div>
-
-    {# 全ページ共通フッター（コピーライト＋免責事項）。
-       全テンプレートが base.html を継承しているため、ここに置くだけで
-       全ページの最下部に共通表示される。 #}
-    {% include "_footer.html" %}
-
-    {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
-    <script src="{{ static_url('js/base.js') }}"></script>
-</body>
-</html>
-</file>
-
-<file path="templates/hero.html">
-{# ======================================================================
-   hero.html — トップ（記事一覧）の「更新状況」セクション
-   ======================================================================
-   index.html の末尾から {% include %} される共通パーツ。
-
-   【デザイン変更（自己紹介の廃止）】
-     以前はこのファイルが「管理者アバター ＋ ブログ名 ＋ ひとこと紹介 ＋
-     『👤 自己紹介』『📄 免責事項』のリンクボタン」という自己紹介欄で、
-     その下にサイト統計を置いていた。
-     しかし共通フッター（_footer.html）が同じ紹介文と About / 免責事項への
-     リンクを既に持っており、同じ情報が 1 画面に二重で出ていたため、
-     自己紹介の行（アバター画像を含む .hero-main 一式）はすべて削除し、
-     このセクションはサイト統計の表示専用にした。
-     見出しも「MITO Blogについて」→「更新状況」に変更している。
-
-     これに伴い不要になったスタイル（.hero-main / .hero-avatar / .hero-body /
-     .hero-name / .hero-bio / .hero-links / .hero-link-btn 系）は
-     top_sections.css・dark-mode.css からも削除済み。
-     自己紹介の本文そのものは about.html（/about）に残っており、
-     フッターの「About」リンクから辿れる。
-
-   【stats について】
-     統計はページ番号や絞り込み条件に左右されないサイト全体の情報なので、
-     views/blog.py の index() が全ページ共通で渡す（取得は同ファイルの
-     _get_site_stats() がキャッシュ付きで行う）。そのため記事一覧を
-     2・3 ページ目へ送っても統計は消えない。
-     下の {% if stats %} は、stats を渡さないページから誤って include された
-     ときに空のカードだけが残らないようにするための保険。
-
-   【スタイル】static/css/top_sections.css（見出しの文字サイズは index.css）
-   ====================================================================== #}
-{% if stats %}
-
-    <h3 class="hero-section-title">更新状況</h3>
-
-    <section class="hero-section">
-        {# 統計カードのラッパ。全幅・均等配置にする上書きは
-           top_sections.css の .hero-stats .stats-section を参照。 #}
-        <div class="hero-stats">
-            <p class="hero-stats-title">📊 MITO Blog統計情報</p>
-            {% include 'stats.html' %}
-        </div>
-    </section>
-
-{% endif %}
-</file>
-
-<file path="static/css/top_sections.css">
-/* ============================================================
-   top_sections.css — 複数ページ共用の「セクション単位」パーツ
-   index.html（hero・stats・記事一覧見出し・検索エリア）、
-   about.html / howto.html（静的情報ページ共通レイアウト）、
-   about.html のセクション内リンクボタン（.info-section-actions /
-   .info-detail-btn＝「詳細はこちら」）。
-
-   【デザイン変更】hero セクションは自己紹介欄をやめ、サイト統計の
-   表示専用（見出し「更新状況」）になった。これに伴いアバター・
-   ブログ名・紹介文・リンクボタン用のスタイル（.hero-main /
-   .hero-avatar / .hero-body / .hero-name / .hero-bio / .hero-links /
-   .hero-link-btn / .hero-link-btn-icon）は削除済み。
-   ダークモード側の対応する上書きも dark-mode.css から削除している。
-   ============================================================ */
-
-
-/* 【index.html】hero（更新状況）セクションの見出し「更新状況」 */
-.hero-section-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #0c1f35;
-    border-bottom: 2px solid #0ea5e9;
-    padding-bottom: 10px;
-    margin: 0 0 20px;
-    text-align: left;
-    letter-spacing: 0.02em;
-    margin-top: 45px;
-}
-
-
-/* 【共通】セクション間の余白（hero / howto / stats 共通） */
-.hero-section,
-.howto-section,
-.stats-section {
-    margin-bottom: 40px;
-}
-
-
-/* ============================================================
-   【index.html】hero（更新状況）セクション本体（hero.htmlをinclude）
-   ------------------------------------------------------------
-   【デザイン変更】自己紹介（アバター・ブログ名・紹介文・リンクボタン）は
-   フッターと内容が重複していたため廃止し、中身はサイト統計だけになった。
-   子要素が統計ブロック（.hero-stats）1つだけになったので、縦積み用の
-   flex コンテナ指定（display: flex / flex-direction: column / gap）は
-   不要になり削除している。見た目は従来どおり「左に太いアクセント線を持つ
-   白いカード」のまま。
-   ============================================================ */
-.hero-section {
-    background: #ffffff;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    border-radius: 0 12px 12px 0;
-    padding: 28px 32px;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-}
-
-
-/* ------------------------------------------------------------
-   【index.html】hero 内のサイト統計のラッパ（hero-stats）
-   ------------------------------------------------------------
-   【デザイン変更】以前は上にあった自己紹介テキストとの区切りとして
-   点線（border-top）と上余白（padding-top）を持っていたが、自己紹介の
-   廃止でカード内の唯一かつ先頭のブロックになったため、どちらも削除した
-   （残すとカード上部に意味のない点線が1本浮いて見える）。
-   現在はレイアウト上の指定を持たないが、.hero-stats .stats-section で
-   統計カードを全幅にする起点として必要なのでクラス自体は残している。
-   ------------------------------------------------------------ */
-
-/* 統計ブロックの小見出し（「📊 MITO Blog統計情報」） */
-.hero-stats-title {
-    font-size: 13px;
-    font-weight: 700;
-    color: #0369a1;
-    letter-spacing: 0.03em;
-    margin: 0 0 14px;
-    text-align: left;
-}
-
-/* hero 内では統計カードを全幅・均等配置にする。
-   単独表示時代の max-width:90% / height:70% / 中央寄せ / 下余白を上書き。 */
-.hero-stats .stats-section {
-    max-width: 100%;
-    height: auto;
-    margin: 0;
-}
-
-
-/* ============================================================
-   howto セクション用スタイル（現状どのテンプレートからも未参照）
-   ============================================================
-   「使い方リスト」を並べて表示するためのスタイル。
-   ただし howto.html は about.html と同じ .info-page-container 系レイアウト
-   （このファイル内の「about/howtoページ共通」セクション）を使っているため、
-   .howto-section 系クラスは現在どのテンプレートからも参照されていない。
-   howto 用に別レイアウトを作るときの下敷きとして残している。
-   ============================================================ */
-.howto-section {
-    background: #f4fbff;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    border-radius: 0 12px 12px 0;
-    padding: 24px 28px;
-    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.08);
-}
-
-.howto-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #0c1f35;
-    margin: 0 0 16px;
-    text-align: left;
-}
-
-.howto-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-
-.howto-item {
-    font-weight: 500;
-    display: flex;
-    align-items: flex-start;
-    gap: 14px;
-    font-size: 14px;
-    color: #2a4a5e;
-    line-height: 1.65;
-}
-
-.howto-icon {
-    font-size: 20px;
-    flex-shrink: 0;
-    line-height: 1.4;
-}
-
-.howto-item strong {
-    color: #0c1f35;
-    font-weight: 700;
-}
-
-
-/* ============================================================
-   【index.html】サイト統計セクション（stats.htmlをinclude）
-   ------------------------------------------------------------
-   【デザイン変更】従来はページ最上部に単独表示していたが、
-   自己紹介（hero）欄の中（.hero-stats）へ移動した。
-   以下は統計カードを横並びにする基本レイアウト。hero 内で
-   全幅にする上書きは上の .hero-stats .stats-section を参照。
-   ============================================================ */
-.stats-section {
-    display: flex;
-    gap: 16px;
-    height: 70%;
-    max-width: 90%;
-    margin-left: auto;
-    margin-right: auto;
-}
-
-/* 「総投稿数」「ハッシュタグ数」「最終更新日」の各カード
-   ------------------------------------------------------------
-   アイコン（.stats-icon）は廃止。カード全体を少しコンパクトにするため
-   padding を 16px 10px → 12px 8px に縮小した。 */
-.stats-card {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    background: #ffffff;
-    border: 1.5px solid #7dd3fa;
-    border-top: 4px solid #0ea5e9;
-    border-radius: 0 0 12px 12px;
-    padding: 12px 8px;
-    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.12);
-    text-align: center;
-}
-
-.stats-number {
-    font-size: 22px;
-    font-weight: 700;
-    color: #0369a1;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
-}
-
-.stats-label {
-    font-size: 11px;
-    color: #4a7a96;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-}
-
-
-/* ------------------------------------------------------------
-   【index.html】「📋 最新の記事」一覧見出し
-   ------------------------------------------------------------
-   同名クラス .posts-section-title は index.css 側でもフォントサイズ等を
-   再定義しており、そちらが優先される。ここではスマホ以外の基本デザイン
-   （下線・余白・文字色）を担当する。
-   ------------------------------------------------------------ */
-.posts-section-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #0c1f35;
-    border-bottom: 2px solid #0ea5e9;
-    padding-bottom: 10px;
-    margin: 0 0 20px;
-    text-align: left;
-    letter-spacing: 0.02em;
-    border-top: 100px;
-}
-
-
-/* ============================================================
-   【about.html / howto.html 共通】静的情報ページのレイアウト
-   ============================================================ */
-.info-page-container {
-    max-width: 720px;
-    margin: 0 auto;
-    padding: 36px 24px 60px;
-    box-sizing: border-box;
-}
-
-/* ページ上部のアバター＋タイトル行 */
-.info-page-header {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-    margin-bottom: 32px;
-}
-
-.info-page-avatar {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    border: 3px solid #bae6fd;
-    background: #e0f2fe;
-    flex-shrink: 0;
-}
-
-.info-page-title {
-    font-size: 22px;
-    font-weight: 700;
-    color: #0c1f35;
-    margin: 0;
-    text-align: left;
-    letter-spacing: -0.02em;
-}
-
-/* 本文を囲むカード */
-.info-page-body {
-    background: #ffffff;
-    border: 1.5px solid #7dd3fa;
-    border-left: 5px solid #0ea5e9;
-    border-radius: 0 12px 12px 0;
-    padding: 32px 36px;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-    margin-bottom: 28px;
-}
-
-/* 本文内の各セクション（見出し＋段落のセット） */
-.info-section {
-    margin-bottom: 32px;
-}
-
-.info-section:last-child {
-    margin-bottom: 0;
-}
-
-.info-section-title {
-    font-size: 17px;
-    font-weight: 700;
-    color: #0c1f35;
-    border-left: 4px solid #0ea5e9;
-    padding-left: 12px;
-    margin: 0 0 12px;
-    text-align: left;
-}
-
-.info-section p {
-    font-weight: 500;
-    font-size: 15px;
-    color: #2a4a5e;
-    line-height: 1.8;
-    margin: 0;
-}
-
-/* ============================================================
-   【about.html】セクション内のリンクボタン（「詳細はこちら」）
-   ============================================================
-   about.html「📝 このブログについて」欄の末尾に置く、紹介記事
-   （constants.ABOUT_POST_ID の記事詳細）への導線。
-   ヘッダー／ドロワー／フッターの「Blog」ボタンと遷移先は同じだが、
-   本文の流れの中で押してもらう主導線なので、枠線だけの
-   「← トップに戻る」（.info-back-btn）と区別して塗りつぶしにする。
-   ============================================================ */
-
-/* ボタンを載せるラッパー。.info-section p は margin: 0 なので、
-   段落との間隔はこちらの margin-top で作る。将来ボタンが 2 つ以上に
-   増えても並べられるよう flex + wrap にしてある。 */
-.info-section-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 16px;
-}
-
-/* 【サイズ調整】本文より目立ちすぎて文章が読まれにくかったため、
-   padding・文字サイズ・影を一段階ずつ小さくした（高さ約 41px → 約 36px）。
-   色と塗りつぶしはそのままなので「押せる場所」としての分かりやすさは保ち、
-   本文（15px）に対してボタンの文字を 13px と一段小さくすることで、
-   視線が先に本文へ行くようにしている。
-   PC・スマホとも同じ値を使う（スマホ用の上書きはこのファイル下部の
-   @media (max-width: 600px) にも置いていない＝ここ 1 か所で両方に効く）。
-   さらに小さくしたい場合は padding の 8px 16px と font-size の 13px を
-   下げるが、スマホのタップ領域として 36px 程度は確保しておきたいので、
-   padding の縦方向はこれ以上は詰めないほうがよい。 */
-.info-detail-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 700;
-    color: #ffffff;
-    background: #0ea5e9;
-    border: 1px solid #0ea5e9;
-    border-radius: 18px;
-    text-decoration: none;
-    box-shadow: 0 1px 5px rgba(14, 165, 233, 0.22);
-    transition: background-color 0.18s ease, border-color 0.18s ease,
-                box-shadow 0.18s ease, transform 0.13s ease;
-}
-
-.info-detail-btn:hover {
-    background: #0284c7;
-    border-color: #0284c7;
-    color: #ffffff;
-    text-decoration: none;
-    box-shadow: 0 3px 9px rgba(14, 165, 233, 0.3);
-    transform: translateY(-1px);
-}
-
-.info-detail-btn:active {
-    background: #0369a1;
-    border-color: #0369a1;
-    transform: translateY(0);
-    box-shadow: 0 1px 3px rgba(14, 165, 233, 0.26);
-}
-
-/* キーボード操作（Tab）でも位置が分かるようにフォーカスリングを出す */
-.info-detail-btn:focus-visible {
-    outline: 2px solid #7dd3fa;
-    outline-offset: 2px;
-}
-
-/* 末尾の矢印（→）。ホバーで少し右へ動かし、遷移することを伝える。
-   装飾なので about.html 側で aria-hidden="true" を付け、読み上げ対象から外す。 */
-.info-detail-btn-arrow {
-    display: inline-block;
-    transition: transform 0.18s ease;
-}
-
-.info-detail-btn:hover .info-detail-btn-arrow {
-    transform: translateX(2px);
-}
-
-/* 「動きを減らす」設定の端末では、浮き上がり・矢印移動を無効にする */
-@media (prefers-reduced-motion: reduce) {
-    .info-detail-btn,
-    .info-detail-btn-arrow {
-        transition: none;
-    }
-
-    .info-detail-btn:hover {
-        transform: none;
-    }
-
-    .info-detail-btn:hover .info-detail-btn-arrow {
-        transform: none;
-    }
-}
-
-
-/* 「← トップに戻る」フッターボタン */
-.info-page-footer {
-    text-align: center;
-}
-
-.info-back-btn {
-    display: inline-block;
-    padding: 10px 24px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #0369a1;
-    border: 1px solid #7dd3fa;
-    border-radius: 20px;
-    text-decoration: none;
-    transition: all 0.18s;
-}
-
-.info-back-btn:hover {
-    background: #e0f2fe;
-    border-color: #0ea5e9;
-    color: #0c1f35;
-    text-decoration: none;
-}
-
-
-/* ============================================================
-   【index.html】インページ検索エリア（search_area.htmlをinclude、常に表示）
-   ジャンル選択＋キーワード入力を同時に指定できる検索フォーム
-   ============================================================ */
-.index-search-area {
-    background: #ffffff;
-    border: 1.5px solid #7dd3fa;
-    border-radius: 12px;
-    padding: 20px 24px 22px;
-    /* 【余白調整】検索エリアと記事一覧の間隔（30px → 40px）。
-       1 ページ目は下に「最新の記事一覧」の見出しが入るが、2 ページ目以降や
-       絞り込み中は見出しがなく記事カードが直接続くため、30px では検索欄と
-       カードがくっついて見えていた。スマホ側は下の @media で別途指定する。 */
-    margin-bottom: 40px;
-    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
-}
-
-.index-search-title {
-    font-size: 16px;
-    font-weight: 700;
-    color: #0369a1;
-    margin: 0 0 18px;
-    letter-spacing: 0.03em;
-}
-
-.index-search-form {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    flex-wrap: wrap;
-}
-
-.index-search-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-}
-
-.index-search-genre {
-    flex: 0 0 180px;
-}
-
-.index-search-keyword {
-    flex: 1 1 180px;
-    min-width: 160px;
-}
-
-.index-search-action {
-    flex: 0 0 auto;
-}
-
-/* 各入力欄のラベル（「ジャンル」「キーワード」） */
-.index-search-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: #4a7a96;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-}
-
-/* 検索ボタン列でラベルと縦位置を揃えるための空白スペーサー（PCのみ） */
-.index-search-label-spacer {
-    display: block;
-    height: 18px;
-    pointer-events: none;
-}
-
-/* 【index.html】検索エリア内「ジャンル」セレクトボックス */
-.index-search-select-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.index-search-select {
-    width: 100%;
-    appearance: none;
-    -webkit-appearance: none;
-    padding: 10px 36px 10px 14px;
-    font-size: 14px;
-    color: #0c1f35;
-    background: #f0f9ff;
-    border: 1px solid #7dd3fa;
-    border-radius: 8px;
-    outline: none;
-    cursor: pointer;
-    font-family: inherit;
-    transition: border-color 0.18s, background 0.18s;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.index-search-select:focus {
-    border-color: #0ea5e9;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
-}
-
-/* セレクトボックスのカスタム矢印アイコン */
-.index-search-select-arrow {
-    position: absolute;
-    right: 10px;
-    width: 16px;
-    height: 16px;
-    color: #4a7a96;
-    pointer-events: none;
-    flex-shrink: 0;
-    transition: color 0.18s;
-}
-
-.index-search-select-wrap:focus-within .index-search-select-arrow {
-    color: #0ea5e9;
-}
-
-/* 【index.html】検索エリア内「キーワード」テキスト入力欄 */
-.index-search-input-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-/* 入力欄左側の虫眼鏡アイコン */
-.index-search-input-icon {
-    position: absolute;
-    left: 12px;
-    width: 16px;
-    height: 16px;
-    color: #7dd3fa;
-    pointer-events: none;
-    flex-shrink: 0;
-    transition: color 0.18s;
-}
-
-.index-search-input-wrap:focus-within .index-search-input-icon {
-    color: #0ea5e9;
-}
-
-.index-search-input {
-    width: 100%;
-    padding: 10px 36px 10px 36px;
-    font-size: 14px;
-    color: #0c1f35;
-    background: #f0f9ff;
-    border: 1px solid #7dd3fa;
-    border-radius: 8px;
-    outline: none;
-    font-family: inherit;
-    box-sizing: border-box;
-    transition: border-color 0.18s, background 0.18s;
-}
-
-.index-search-input:focus {
-    border-color: #0ea5e9;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
-}
-
-.index-search-input::placeholder {
-    color: #7ab8d8;
-}
-
-/* 入力内容をクリアする「✕」ボタン
-   ------------------------------------------------------------
-   初期状態は非表示。入力値の有無に応じて JS（updateClear）が
-   flex / none を切り替える。ページロード時にも updateClear() が
-   走るため、初期値がある場合は正しく表示される。 */
-.index-search-clear {
-    position: absolute;
-    right: 8px;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    background: none;
-    border: none;
-    border-radius: 50%;
-    color: #7ab8d8;
-    font-size: 13px;
-    cursor: pointer;
-    padding: 0;
-    line-height: 1;
-    transition: color 0.15s, background 0.15s;
-}
-
-.index-search-clear:hover {
-    color: #c0392b;
-    background: #fff0ee;
-}
-
-/* 【index.html】検索エリア内「検索する」ボタン・「絞り込みを解除」リンク */
-.index-search-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 22px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #ffffff;
-    background: #0ea5e9;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-family: inherit;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-    transition: background-color 0.18s, transform 0.13s;
-    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
-    min-height: 42px;
-}
-
-.index-search-btn:hover {
-    background: #0369a1;
-    transform: translateY(-1px);
-}
-
-.index-search-btn:active {
-    transform: translateY(0);
-    background: #075985;
-}
-
-.index-search-reset {
-    display: inline-block;
-    margin-top: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #c0392b;
-    text-decoration: none;
-    padding: 4px 10px;
-    border: 1px solid #f5b7b1;
-    border-radius: 20px;
-    background: #ffffff;
-    transition: all 0.15s;
-    white-space: nowrap;
-}
-
-.index-search-reset:hover {
-    background: #fff0ee;
-    border-color: #e74c3c;
-    color: #a93226;
-    text-decoration: none;
-}
-
-
-/* ==========================================================================
-   【共通】レスポンシブ（スマホ）
-   ========================================================================== */
-
-@media (max-width: 600px) {
-    /* --- hero（更新状況）セクション ---
-       自己紹介の廃止により、スマホ向けに上書きするのは見出しの上余白・
-       カードの内側余白・統計の小見出しサイズだけになった（アバター・
-       ブログ名・紹介文・リンクボタン用の上書きはすべて削除済み）。 */
-
-    /* 【余白調整】記事一覧（最後のカード／ページ送り）と「更新状況」の間隔を
-       スマホでだけ広げる（45px → 60px）。
-       PC と同じ 45px だが、スマホは記事カードが縦積みで画面幅いっぱいに
-       並ぶため、同じ数値でも記事と更新状況がくっついて見えていた。
-       ページ送りの margin-bottom（32px）とこの margin-top は隣接して
-       相殺（マージン相殺）され、大きいほうの値がそのまま間隔になるため、
-       ここを 60px にすると実際の間隔も 60px になる。
-       PC 側は .hero-section-title（このファイル上部）の 45px のまま。 */
-    .hero-section-title {
-        margin-top: 60px;
-    }
-
-    .hero-section {
-        padding: 20px 16px;
-    }
-
-    /* --- hero 内のサイト統計 --- */
-    .hero-stats-title {
-        font-size: 12px;
-        margin-bottom: 12px;
-    }
-
-    /* --- howto セクション（現状未参照） --- */
-    .howto-section {
-        padding: 18px 16px;
-    }
-
-    .howto-title {
-        font-size: 15px;
-    }
-
-    .howto-item {
-    font-weight: 500;
-        font-size: 13px;
-        gap: 10px;
-    }
-
-    .howto-icon {
-        font-size: 18px;
-    }
-
-    /* --- stats（統計）セクション --- */
-    .stats-section {
-        gap: 10px;
-        /* スマホは表示領域が狭いため横幅縮小は行わず全幅に戻す */
-        max-width: 100%;
-    }
-
-    .stats-card {
-        padding: 10px 6px;
-    }
-
-    .stats-number {
-        font-size: 18px;
-    }
-
-    .stats-label {
-        font-size: 10px;
-    }
-
-    /* --- about/howto 静的ページ共通レイアウト --- */
-    .info-page-container {
-        padding: 20px 0 48px;
-    }
-
-    .info-page-header {
-        padding: 0 16px;
-        gap: 14px;
-        margin-bottom: 20px;
-    }
-
-    .info-page-avatar {
-        width: 56px;
-        height: 56px;
-    }
-
-    .info-page-title {
-        font-size: 18px;
-    }
-
-    .info-page-body {
-        padding: 24px 16px;
-        border-radius: 0 10px 10px 0;
-    }
-
-    .info-section-title {
-        font-size: 15px;
-    }
-
-    .info-section p {
-    font-weight: 500;
-        font-size: 14px;
-    }
-
-    /* --- インページ検索エリア --- */
-    .index-search-area {
-        padding: 16px 14px 18px;
-        border-radius: 10px;
-        /* 【余白調整】検索エリアと記事一覧の間隔（20px → 30px）。
-           PC 側（上の .index-search-area）と同じく 10px 広げている。
-           スマホはカード幅いっぱいで情報が詰まって見えるぶん、PC より
-           狭めの 30px に留めて画面を無駄に使わないようにした。 */
-        margin-bottom: 30px;
-    }
-
-    .index-search-title {
-        font-size: 15px;
-        margin-bottom: 12px;
-    }
-
-    .index-search-form {
-        flex-direction: column;
-        gap: 10px;
-        align-items: stretch;
-    }
-
-    .index-search-genre,
-    .index-search-keyword,
-    .index-search-action {
-        flex: none;
-        width: 100%;
-    }
-
-    .index-search-select,
-    .index-search-input {
-        font-size: 15px;
-        padding-top: 12px;
-        padding-bottom: 12px;
-    }
-
-    .index-search-btn {
-        width: 100%;
-        justify-content: center;
-        padding: 13px 24px;
-        font-size: 14px;
-        min-height: 48px;
-        border-radius: 8px;
-        margin-top: 7px;
-        margin-bottom: 5px;
-    }
-
-    .index-search-label-spacer {
-        display: none;
-    }
-
-    .index-search-reset {
-        text-align: center;
-        width: 100%;
-        box-sizing: border-box;
-        padding: 8px;
-        margin-top: 5px;
-    }
-}
-</file>
-
 <file path="views/blog.py">
 # ======================================================================
 # views/blog.py — 一般公開ページ（誰でも閲覧できるページ）
@@ -13023,6 +12198,831 @@ def sitemap_xml():
 
     xml = '\n'.join(parts) + '\n'
     return Response(xml, mimetype='application/xml')
+</file>
+
+<file path="static/css/top_sections.css">
+/* ============================================================
+   top_sections.css — 複数ページ共用の「セクション単位」パーツ
+   index.html（hero・stats・記事一覧見出し・検索エリア）、
+   about.html / howto.html（静的情報ページ共通レイアウト）、
+   about.html のセクション内リンクボタン（.info-section-actions /
+   .info-detail-btn＝「詳細はこちら」）。
+
+   【デザイン変更】hero セクションは自己紹介欄をやめ、サイト統計の
+   表示専用（見出し「更新状況」）になった。これに伴いアバター・
+   ブログ名・紹介文・リンクボタン用のスタイル（.hero-main /
+   .hero-avatar / .hero-body / .hero-name / .hero-bio / .hero-links /
+   .hero-link-btn / .hero-link-btn-icon）は削除済み。
+   ダークモード側の対応する上書きも dark-mode.css から削除している。
+   ============================================================ */
+
+
+/* 【index.html】hero（更新状況）セクションの見出し「更新状況」 */
+.hero-section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0c1f35;
+    border-bottom: 2px solid #0ea5e9;
+    padding-bottom: 10px;
+    margin: 0 0 20px;
+    text-align: left;
+    letter-spacing: 0.02em;
+    margin-top: 45px;
+}
+
+
+/* 【共通】セクション間の余白（hero / howto / stats 共通） */
+.hero-section,
+.howto-section,
+.stats-section {
+    margin-bottom: 40px;
+}
+
+
+/* ============================================================
+   【index.html】hero（更新状況）セクション本体（hero.htmlをinclude）
+   ------------------------------------------------------------
+   【デザイン変更】自己紹介（アバター・ブログ名・紹介文・リンクボタン）は
+   フッターと内容が重複していたため廃止し、中身はサイト統計だけになった。
+   子要素が統計ブロック（.hero-stats）1つだけになったので、縦積み用の
+   flex コンテナ指定（display: flex / flex-direction: column / gap）は
+   不要になり削除している。見た目は従来どおり「左に太いアクセント線を持つ
+   白いカード」のまま。
+   ============================================================ */
+.hero-section {
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    padding: 28px 32px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+}
+
+
+/* ------------------------------------------------------------
+   【index.html】hero 内のサイト統計のラッパ（hero-stats）
+   ------------------------------------------------------------
+   【デザイン変更】以前は上にあった自己紹介テキストとの区切りとして
+   点線（border-top）と上余白（padding-top）を持っていたが、自己紹介の
+   廃止でカード内の唯一かつ先頭のブロックになったため、どちらも削除した
+   （残すとカード上部に意味のない点線が1本浮いて見える）。
+   現在はレイアウト上の指定を持たないが、.hero-stats .stats-section で
+   統計カードを全幅にする起点として必要なのでクラス自体は残している。
+   ------------------------------------------------------------ */
+
+/* 統計ブロックの小見出し（「📊 MITO Blog統計情報」） */
+.hero-stats-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0369a1;
+    letter-spacing: 0.03em;
+    margin: 0 0 14px;
+    text-align: left;
+}
+
+/* hero 内では統計カードを全幅・均等配置にする。
+   単独表示時代の max-width:90% / height:70% / 中央寄せ / 下余白を上書き。 */
+.hero-stats .stats-section {
+    max-width: 100%;
+    height: auto;
+    margin: 0;
+}
+
+
+/* ============================================================
+   howto セクション用スタイル（現状どのテンプレートからも未参照）
+   ============================================================
+   「使い方リスト」を並べて表示するためのスタイル。
+   ただし howto.html は about.html と同じ .info-page-container 系レイアウト
+   （このファイル内の「about/howtoページ共通」セクション）を使っているため、
+   .howto-section 系クラスは現在どのテンプレートからも参照されていない。
+   howto 用に別レイアウトを作るときの下敷きとして残している。
+   ============================================================ */
+.howto-section {
+    background: #f4fbff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    padding: 24px 28px;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.08);
+}
+
+.howto-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0c1f35;
+    margin: 0 0 16px;
+    text-align: left;
+}
+
+.howto-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.howto-item {
+    font-weight: 500;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    font-size: 14px;
+    color: #2a4a5e;
+    line-height: 1.65;
+}
+
+.howto-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+    line-height: 1.4;
+}
+
+.howto-item strong {
+    color: #0c1f35;
+    font-weight: 700;
+}
+
+
+/* ============================================================
+   【index.html】サイト統計セクション（stats.htmlをinclude）
+   ------------------------------------------------------------
+   【デザイン変更】従来はページ最上部に単独表示していたが、
+   自己紹介（hero）欄の中（.hero-stats）へ移動した。
+   以下は統計カードを横並びにする基本レイアウト。hero 内で
+   全幅にする上書きは上の .hero-stats .stats-section を参照。
+   ============================================================ */
+.stats-section {
+    display: flex;
+    gap: 16px;
+    height: 70%;
+    max-width: 90%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* 「総投稿数」「ハッシュタグ数」「最終更新日」の各カード
+   ------------------------------------------------------------
+   アイコン（.stats-icon）は廃止。カード全体を少しコンパクトにするため
+   padding を 16px 10px → 12px 8px に縮小した。 */
+.stats-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-top: 4px solid #0ea5e9;
+    border-radius: 0 0 12px 12px;
+    padding: 12px 8px;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.12);
+    text-align: center;
+}
+
+.stats-number {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0369a1;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+}
+
+.stats-label {
+    font-size: 11px;
+    color: #4a7a96;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+}
+
+
+/* ------------------------------------------------------------
+   【index.html】「📋 最新の記事」一覧見出し
+   ------------------------------------------------------------
+   同名クラス .posts-section-title は index.css 側でもフォントサイズ等を
+   再定義しており、そちらが優先される。ここではスマホ以外の基本デザイン
+   （下線・余白・文字色）を担当する。
+   ------------------------------------------------------------ */
+.posts-section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0c1f35;
+    border-bottom: 2px solid #0ea5e9;
+    padding-bottom: 10px;
+    margin: 0 0 20px;
+    text-align: left;
+    letter-spacing: 0.02em;
+    border-top: 100px;
+}
+
+
+/* ============================================================
+   【about.html / howto.html 共通】静的情報ページのレイアウト
+   ============================================================ */
+.info-page-container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+    box-sizing: border-box;
+}
+
+/* ページ上部のアバター＋タイトル行 */
+.info-page-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 32px;
+}
+
+.info-page-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 3px solid #bae6fd;
+    background: #e0f2fe;
+    flex-shrink: 0;
+}
+
+.info-page-title {
+    font-size: 22px;
+    font-weight: 700;
+    color: #0c1f35;
+    margin: 0;
+    text-align: left;
+    letter-spacing: -0.02em;
+}
+
+/* 本文を囲むカード */
+.info-page-body {
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-left: 5px solid #0ea5e9;
+    border-radius: 0 12px 12px 0;
+    padding: 32px 36px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+    margin-bottom: 28px;
+}
+
+/* 本文内の各セクション（見出し＋段落のセット） */
+.info-section {
+    margin-bottom: 32px;
+}
+
+.info-section:last-child {
+    margin-bottom: 0;
+}
+
+.info-section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #0c1f35;
+    border-left: 4px solid #0ea5e9;
+    padding-left: 12px;
+    margin: 0 0 12px;
+    text-align: left;
+}
+
+.info-section p {
+    font-weight: 500;
+    font-size: 15px;
+    color: #2a4a5e;
+    line-height: 1.8;
+    margin: 0;
+}
+
+/* ============================================================
+   【about.html】セクション内のリンクボタン（「詳細はこちら」）
+   ============================================================
+   about.html「📝 このブログについて」欄の末尾に置く、紹介記事
+   （constants.ABOUT_POST_ID の記事詳細）への導線。
+   ヘッダー／ドロワー／フッターの「Blog」ボタンと遷移先は同じだが、
+   本文の流れの中で押してもらう主導線なので、枠線だけの
+   「← トップに戻る」（.info-back-btn）と区別して塗りつぶしにする。
+   ============================================================ */
+
+/* ボタンを載せるラッパー。.info-section p は margin: 0 なので、
+   段落との間隔はこちらの margin-top で作る。将来ボタンが 2 つ以上に
+   増えても並べられるよう flex + wrap にしてある。 */
+.info-section-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+/* 【サイズ調整】本文より目立ちすぎて文章が読まれにくかったため、
+   padding・文字サイズ・影を一段階ずつ小さくした（高さ約 41px → 約 36px）。
+   色と塗りつぶしはそのままなので「押せる場所」としての分かりやすさは保ち、
+   本文（15px）に対してボタンの文字を 13px と一段小さくすることで、
+   視線が先に本文へ行くようにしている。
+   PC・スマホとも同じ値を使う（スマホ用の上書きはこのファイル下部の
+   @media (max-width: 600px) にも置いていない＝ここ 1 か所で両方に効く）。
+   さらに小さくしたい場合は padding の 8px 16px と font-size の 13px を
+   下げるが、スマホのタップ領域として 36px 程度は確保しておきたいので、
+   padding の縦方向はこれ以上は詰めないほうがよい。 */
+.info-detail-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 650;
+    color: #ffffff;
+    background: #0ea5e9;
+    border: 1px solid #0ea5e9;
+    border-radius: 18px;
+    text-decoration: none;
+    box-shadow: 0 1px 5px rgba(14, 165, 233, 0.22);
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+                box-shadow 0.18s ease, transform 0.13s ease;
+}
+
+.info-detail-btn:hover {
+    background: #0284c7;
+    border-color: #0284c7;
+    color: #ffffff;
+    text-decoration: none;
+    box-shadow: 0 3px 9px rgba(14, 165, 233, 0.3);
+    transform: translateY(-1px);
+}
+
+.info-detail-btn:active {
+    background: #0369a1;
+    border-color: #0369a1;
+    transform: translateY(0);
+    box-shadow: 0 1px 3px rgba(14, 165, 233, 0.26);
+}
+
+/* キーボード操作（Tab）でも位置が分かるようにフォーカスリングを出す */
+.info-detail-btn:focus-visible {
+    outline: 2px solid #7dd3fa;
+    outline-offset: 2px;
+}
+
+/* 末尾の矢印（→）。ホバーで少し右へ動かし、遷移することを伝える。
+   装飾なので about.html 側で aria-hidden="true" を付け、読み上げ対象から外す。 */
+.info-detail-btn-arrow {
+    display: inline-block;
+    transition: transform 0.18s ease;
+}
+
+.info-detail-btn:hover .info-detail-btn-arrow {
+    transform: translateX(2px);
+}
+
+/* 「動きを減らす」設定の端末では、浮き上がり・矢印移動を無効にする */
+@media (prefers-reduced-motion: reduce) {
+    .info-detail-btn,
+    .info-detail-btn-arrow {
+        transition: none;
+    }
+
+    .info-detail-btn:hover {
+        transform: none;
+    }
+
+    .info-detail-btn:hover .info-detail-btn-arrow {
+        transform: none;
+    }
+}
+
+
+/* 「← トップに戻る」フッターボタン */
+.info-page-footer {
+    text-align: center;
+}
+
+.info-back-btn {
+    display: inline-block;
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #0369a1;
+    border: 1px solid #7dd3fa;
+    border-radius: 20px;
+    text-decoration: none;
+    transition: all 0.18s;
+}
+
+.info-back-btn:hover {
+    background: #e0f2fe;
+    border-color: #0ea5e9;
+    color: #0c1f35;
+    text-decoration: none;
+}
+
+
+/* ============================================================
+   【index.html】インページ検索エリア（search_area.htmlをinclude、常に表示）
+   ジャンル選択＋キーワード入力を同時に指定できる検索フォーム
+   ============================================================ */
+.index-search-area {
+    background: #ffffff;
+    border: 1.5px solid #7dd3fa;
+    border-radius: 12px;
+    padding: 20px 24px 22px;
+    /* 【余白調整】検索エリアと記事一覧の間隔（30px → 40px）。
+       1 ページ目は下に「最新の記事一覧」の見出しが入るが、2 ページ目以降や
+       絞り込み中は見出しがなく記事カードが直接続くため、30px では検索欄と
+       カードがくっついて見えていた。スマホ側は下の @media で別途指定する。 */
+    margin-bottom: 40px;
+    box-shadow: 0 4px 16px rgba(14, 165, 233, 0.12);
+}
+
+.index-search-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #0369a1;
+    margin: 0 0 18px;
+    letter-spacing: 0.03em;
+}
+
+.index-search-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.index-search-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.index-search-genre {
+    flex: 0 0 180px;
+}
+
+.index-search-keyword {
+    flex: 1 1 180px;
+    min-width: 160px;
+}
+
+.index-search-action {
+    flex: 0 0 auto;
+}
+
+/* 各入力欄のラベル（「ジャンル」「キーワード」） */
+.index-search-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #4a7a96;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+}
+
+/* 検索ボタン列でラベルと縦位置を揃えるための空白スペーサー（PCのみ） */
+.index-search-label-spacer {
+    display: block;
+    height: 18px;
+    pointer-events: none;
+}
+
+/* 【index.html】検索エリア内「ジャンル」セレクトボックス */
+.index-search-select-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.index-search-select {
+    width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    padding: 10px 36px 10px 14px;
+    font-size: 14px;
+    color: #0c1f35;
+    background: #f0f9ff;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
+    outline: none;
+    cursor: pointer;
+    font-family: inherit;
+    transition: border-color 0.18s, background 0.18s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.index-search-select:focus {
+    border-color: #0ea5e9;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+/* セレクトボックスのカスタム矢印アイコン */
+.index-search-select-arrow {
+    position: absolute;
+    right: 10px;
+    width: 16px;
+    height: 16px;
+    color: #4a7a96;
+    pointer-events: none;
+    flex-shrink: 0;
+    transition: color 0.18s;
+}
+
+.index-search-select-wrap:focus-within .index-search-select-arrow {
+    color: #0ea5e9;
+}
+
+/* 【index.html】検索エリア内「キーワード」テキスト入力欄 */
+.index-search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+/* 入力欄左側の虫眼鏡アイコン */
+.index-search-input-icon {
+    position: absolute;
+    left: 12px;
+    width: 16px;
+    height: 16px;
+    color: #7dd3fa;
+    pointer-events: none;
+    flex-shrink: 0;
+    transition: color 0.18s;
+}
+
+.index-search-input-wrap:focus-within .index-search-input-icon {
+    color: #0ea5e9;
+}
+
+.index-search-input {
+    width: 100%;
+    padding: 10px 36px 10px 36px;
+    font-size: 14px;
+    color: #0c1f35;
+    background: #f0f9ff;
+    border: 1px solid #7dd3fa;
+    border-radius: 8px;
+    outline: none;
+    font-family: inherit;
+    box-sizing: border-box;
+    transition: border-color 0.18s, background 0.18s;
+}
+
+.index-search-input:focus {
+    border-color: #0ea5e9;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.12);
+}
+
+.index-search-input::placeholder {
+    color: #7ab8d8;
+}
+
+/* 入力内容をクリアする「✕」ボタン
+   ------------------------------------------------------------
+   初期状態は非表示。入力値の有無に応じて JS（updateClear）が
+   flex / none を切り替える。ページロード時にも updateClear() が
+   走るため、初期値がある場合は正しく表示される。 */
+.index-search-clear {
+    position: absolute;
+    right: 8px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    color: #7ab8d8;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    transition: color 0.15s, background 0.15s;
+}
+
+.index-search-clear:hover {
+    color: #c0392b;
+    background: #fff0ee;
+}
+
+/* 【index.html】検索エリア内「検索する」ボタン・「絞り込みを解除」リンク */
+.index-search-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 22px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #0ea5e9;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    transition: background-color 0.18s, transform 0.13s;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+    min-height: 42px;
+}
+
+.index-search-btn:hover {
+    background: #0369a1;
+    transform: translateY(-1px);
+}
+
+.index-search-btn:active {
+    transform: translateY(0);
+    background: #075985;
+}
+
+.index-search-reset {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #c0392b;
+    text-decoration: none;
+    padding: 4px 10px;
+    border: 1px solid #f5b7b1;
+    border-radius: 20px;
+    background: #ffffff;
+    transition: all 0.15s;
+    white-space: nowrap;
+}
+
+.index-search-reset:hover {
+    background: #fff0ee;
+    border-color: #e74c3c;
+    color: #a93226;
+    text-decoration: none;
+}
+
+
+/* ==========================================================================
+   【共通】レスポンシブ（スマホ）
+   ========================================================================== */
+
+@media (max-width: 600px) {
+    /* --- hero（更新状況）セクション ---
+       自己紹介の廃止により、スマホ向けに上書きするのは見出しの上余白・
+       カードの内側余白・統計の小見出しサイズだけになった（アバター・
+       ブログ名・紹介文・リンクボタン用の上書きはすべて削除済み）。 */
+
+    /* 【余白調整】記事一覧（最後のカード／ページ送り）と「更新状況」の間隔を
+       スマホでだけ広げる（45px → 60px）。
+       PC と同じ 45px だが、スマホは記事カードが縦積みで画面幅いっぱいに
+       並ぶため、同じ数値でも記事と更新状況がくっついて見えていた。
+       ページ送りの margin-bottom（32px）とこの margin-top は隣接して
+       相殺（マージン相殺）され、大きいほうの値がそのまま間隔になるため、
+       ここを 60px にすると実際の間隔も 60px になる。
+       PC 側は .hero-section-title（このファイル上部）の 45px のまま。 */
+    .hero-section-title {
+        margin-top: 60px;
+    }
+
+    .hero-section {
+        padding: 20px 16px;
+    }
+
+    /* --- hero 内のサイト統計 --- */
+    .hero-stats-title {
+        font-size: 12px;
+        margin-bottom: 12px;
+    }
+
+    /* --- howto セクション（現状未参照） --- */
+    .howto-section {
+        padding: 18px 16px;
+    }
+
+    .howto-title {
+        font-size: 15px;
+    }
+
+    .howto-item {
+    font-weight: 500;
+        font-size: 13px;
+        gap: 10px;
+    }
+
+    .howto-icon {
+        font-size: 18px;
+    }
+
+    /* --- stats（統計）セクション --- */
+    .stats-section {
+        gap: 10px;
+        /* スマホは表示領域が狭いため横幅縮小は行わず全幅に戻す */
+        max-width: 100%;
+    }
+
+    .stats-card {
+        padding: 10px 6px;
+    }
+
+    .stats-number {
+        font-size: 18px;
+    }
+
+    .stats-label {
+        font-size: 10px;
+    }
+
+    /* --- about/howto 静的ページ共通レイアウト --- */
+    .info-page-container {
+        padding: 20px 0 48px;
+    }
+
+    .info-page-header {
+        padding: 0 16px;
+        gap: 14px;
+        margin-bottom: 20px;
+    }
+
+    .info-page-avatar {
+        width: 56px;
+        height: 56px;
+    }
+
+    .info-page-title {
+        font-size: 18px;
+    }
+
+    .info-page-body {
+        padding: 24px 16px;
+        border-radius: 0 10px 10px 0;
+    }
+
+    .info-section-title {
+        font-size: 15px;
+    }
+
+    .info-section p {
+    font-weight: 500;
+        font-size: 14px;
+    }
+
+    /* --- インページ検索エリア --- */
+    .index-search-area {
+        padding: 16px 14px 18px;
+        border-radius: 10px;
+        /* 【余白調整】検索エリアと記事一覧の間隔（20px → 30px）。
+           PC 側（上の .index-search-area）と同じく 10px 広げている。
+           スマホはカード幅いっぱいで情報が詰まって見えるぶん、PC より
+           狭めの 30px に留めて画面を無駄に使わないようにした。 */
+        margin-bottom: 30px;
+    }
+
+    .index-search-title {
+        font-size: 15px;
+        margin-bottom: 12px;
+    }
+
+    .index-search-form {
+        flex-direction: column;
+        gap: 10px;
+        align-items: stretch;
+    }
+
+    .index-search-genre,
+    .index-search-keyword,
+    .index-search-action {
+        flex: none;
+        width: 100%;
+    }
+
+    .index-search-select,
+    .index-search-input {
+        font-size: 15px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+    }
+
+    .index-search-btn {
+        width: 100%;
+        justify-content: center;
+        padding: 13px 24px;
+        font-size: 14px;
+        min-height: 48px;
+        border-radius: 8px;
+        margin-top: 7px;
+        margin-bottom: 5px;
+    }
+
+    .index-search-label-spacer {
+        display: none;
+    }
+
+    .index-search-reset {
+        text-align: center;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px;
+        margin-top: 5px;
+    }
+}
 </file>
 
 <file path="static/css/base.css">
