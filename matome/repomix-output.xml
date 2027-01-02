@@ -108,6 +108,7 @@ static/
     editor-link.js
     editor.js
     mobile-editor.js
+    nav-history.js
 templates/
   _footer.html
   _link_modal.html
@@ -2224,6 +2225,524 @@ document.addEventListener('keydown', function(e) {
         observer.observe(sentinel);
     }
     mq.addEventListener('change', updateRootMargin);
+})();
+</file>
+
+<file path="static/js/nav-history.js">
+/* ============================================================
+   static/js/nav-history.js
+   【対象ページ】 全ページ共通（base.html の </body> 直前で読み込み）
+   ============================================================
+   【役割】
+   同一タブ内で「サイト内をどうたどってきたか」を記録し、
+   detail.html の「前の画面に戻る」ボタン（[data-nav-back]）が
+   1 つ前の画面へ正しく戻れるようにする。
+
+   ------------------------------------------------------------
+   【修正前の問題 ― 戻るボタンの無限ループ】
+   ------------------------------------------------------------
+   以前は detail.html に次のインライン関数が書かれていた。
+
+       function goBack() {
+           const referrer = document.referrer;
+           if (referrer && new URL(referrer).origin === location.origin) {
+               location.href = referrer;       // ← ループの原因
+           } else {
+               history.back();
+           }
+       }
+
+   location.href への代入は「戻る」ではなく「新しい履歴を積む前進」である。
+   そのため 一覧3ページ目 → 記事A → 記事B → 記事C とたどって C で戻ると、
+
+       履歴: [一覧3, A, B, C]
+         ↓ C で「前の画面に戻る」（location.href = B）
+       履歴: [一覧3, A, B, C, B]   ← B を新しく積んでしまう
+
+   となる。こうして積まれた B の document.referrer は「直前に見ていた C」
+   なので、次に B で戻ると今度は C へ前進し、以後
+
+       C → B → C → B → …
+
+   を延々と繰り返していた。referrer は「どこから来たか」しか持たず、
+   「どこへ戻るべきか」を表さないことが根本原因である。
+
+   ------------------------------------------------------------
+   【修正後の考え方】
+   ------------------------------------------------------------
+   1. 全ページで「このタブでたどった画面」を sessionStorage に記録する。
+      さらに各履歴エントリへ history.replaceState() で通し番号（navIndex）を
+      埋め込み、ブラウザの戻る / 進む / リロードでも現在位置を見失わない。
+
+   2. 戻るボタンでは、記録上の「1 つ前の画面」までの距離を求め、
+      history.go(-距離) で本物の戻る操作を行う。
+        ・履歴を積まないのでループしない。
+        ・ブラウザ標準の戻ると同じ扱いになるため、記事一覧のスクロール位置や
+          ページ送りの状態（?page=3）もそのまま復元される。
+
+      例）一覧3 → A → B → C とたどった場合
+          C で押す → B へ（履歴は増えない）
+          B で押す → A へ
+          A で押す → 一覧3ページ目へ（スクロール位置も復元）
+
+   3. 同一タブ内にサイト内の前の画面が無い（検索エンジンや SNS から直接
+      記事に来た）場合は、ボタンの data-nav-back 属性に書いた URL
+      （記事一覧トップ）へ移動する。サイト外へ出してしまわない。
+
+   ------------------------------------------------------------
+   【記録の寿命とプライバシー】
+   ------------------------------------------------------------
+   sessionStorage はタブを閉じれば消え、他のタブとも共有されない。
+   保存するのはサイト内の相対 URL だけで、Cookie も外部送信も使わない。
+   プライベートモード等で sessionStorage が使えない環境では、
+   後述の referrer による簡易フォールバックに自動的に切り替わる
+   （この場合もループは起きない。history.back() は履歴を積まないため）。
+
+   ------------------------------------------------------------
+   【公開 API】
+   ------------------------------------------------------------
+     window.goBack(fallbackUrl)          … 1 つ前の画面へ戻る
+     window.MitoNavHistory.goBack(url)   … 同上
+     window.MitoNavHistory.hasPrevious() … 戻れる画面があるか（真偽値）
+     window.MitoNavHistory.syncUrl()     … replaceState で URL を書き換えた
+                                           ときに記録を追従させる
+     window.MitoNavHistory.debug()       … 記録中のスタックを取り出す（確認用）
+   ============================================================ */
+
+(function () {
+    'use strict';
+
+    /* ============================================================
+       [1] 定数
+       ============================================================ */
+
+    // sessionStorage のキー（将来フォーマットを変える場合は v2, v3 と上げる）
+    var STORAGE_KEY = 'mitoblog.navStack.v1';
+
+    // history.state に埋め込む通し番号のキー
+    var STATE_KEY = 'mitoBlogNavIndex';
+
+    // 記録として保持する画面数。これより古い分は中身を null にして捨てる
+    // （配列の長さ自体は変えない。長さを詰めると通し番号がずれるため）
+    var MAX_ENTRIES = 50;
+
+    // history.go(-n) が効かなかったときに通常遷移へ切り替えるまでの待ち時間(ms)。
+    // 別タブで開かれた等で「戻る先が実在しない」ケースの保険。
+    var GO_TIMEOUT_MS = 1200;
+
+    // 戻り先が無いときの既定の移動先（data-nav-back 未指定時）
+    var DEFAULT_FALLBACK = '/';
+
+
+    /* ============================================================
+       [2] URL ユーティリティ
+       ============================================================ */
+
+    /** 現在ページのサイト内 URL（パス + クエリ + ハッシュ）を返す。 */
+    function here() {
+        return location.pathname + location.search + location.hash;
+    }
+
+    /** URL からハッシュ（#見出し）を取り除く。 */
+    function stripHash(url) {
+        var i = url.indexOf('#');
+        return i === -1 ? url : url.slice(0, i);
+    }
+
+    /**
+     * 2 つの URL が「同じ画面」かを判定する。
+     * 目次クリック等で付くハッシュだけの違いは同じ画面とみなす
+     * （同じ記事内で戻るボタンが空振りするのを防ぐ）。
+     */
+    function isSamePage(a, b) {
+        return !!a && !!b && stripHash(a) === stripHash(b);
+    }
+
+
+    /* ============================================================
+       [3] sessionStorage の読み書き
+       ------------------------------------------------------------
+       保存形式: { stack: ["/?page=3", "/12/detail", ...], index: 2 }
+         stack … このタブでたどった画面（古い順）。捨てた分は null
+         index … stack の何番目が「今いる画面」か
+       プライベートモードや容量超過で例外が出ても機能が止まらないよう、
+       読み書きは必ず try/catch で包む。
+       ============================================================ */
+
+    // sessionStorage が実際に読み書きできたか。
+    // 使えない環境（プライベートモード等）では記録に頼れないため、
+    // 戻り先の判定を referrer による簡易版へ切り替える目印にする。
+    var storageOk = true;
+
+    /** 記録を読み出す（壊れていれば空の記録を返す）。 */
+    function loadData() {
+        var empty = { stack: [], index: -1 };
+        try {
+            var raw = sessionStorage.getItem(STORAGE_KEY);
+            if (!raw) return empty;
+
+            var parsed = JSON.parse(raw);
+            if (!parsed || !Array.isArray(parsed.stack)) return empty;
+
+            // 文字列と null 以外が混じっていたら null に寄せる（想定外データの防御）
+            var stack = parsed.stack.map(function (url) {
+                return typeof url === 'string' ? url : null;
+            });
+
+            var index = (typeof parsed.index === 'number') ? parsed.index : stack.length - 1;
+            if (index > stack.length - 1) index = stack.length - 1;
+            if (index < -1) index = -1;
+
+            return { stack: stack, index: index };
+        } catch (e) {
+            storageOk = false;
+            return empty;
+        }
+    }
+
+    /** 記録を書き込む（失敗しても無視する）。 */
+    function saveData() {
+        try {
+            sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        } catch (e) {
+            /* 保存できない環境では referrer フォールバックで動く */
+            storageOk = false;
+        }
+    }
+
+    // このページでの作業用。以降の処理はすべてこの data を更新していく
+    var data = loadData();
+
+
+    /* ============================================================
+       [4] history.state の読み書き
+       ============================================================ */
+
+    /**
+     * 今いる履歴エントリに通し番号を埋め込む。
+     * 他のスクリプトが入れた state を消さないよう、既存の値は引き継ぐ。
+     */
+    function markState(index) {
+        try {
+            var state = {};
+            var current = history.state;
+            if (current && typeof current === 'object') {
+                for (var key in current) {
+                    if (Object.prototype.hasOwnProperty.call(current, key)) {
+                        state[key] = current[key];
+                    }
+                }
+            }
+            state[STATE_KEY] = index;
+            history.replaceState(state, '', here());
+        } catch (e) {
+            /* replaceState が使えない環境では URL 推測にフォールバックする */
+        }
+    }
+
+    /** 今いる履歴エントリに埋め込まれた通し番号を返す（無ければ null）。 */
+    function readState() {
+        var state = history.state;
+        if (state && typeof state === 'object' && typeof state[STATE_KEY] === 'number') {
+            var index = state[STATE_KEY];
+            if (index >= 0 && index < data.stack.length) return index;
+        }
+        return null;
+    }
+
+    /**
+     * このページの表示理由を返す。
+     *   'navigate'      … リンククリック等の新しい遷移
+     *   'reload'        … 再読み込み
+     *   'back_forward'  … ブラウザの戻る / 進む
+     *   ''              … 判定できない
+     * history.state が失われていた場合の補助判定に使う。
+     */
+    function navigationType() {
+        try {
+            if (window.performance && performance.getEntriesByType) {
+                var entries = performance.getEntriesByType('navigation');
+                if (entries && entries.length && entries[0].type) return entries[0].type;
+            }
+            if (window.performance && performance.navigation) {
+                var legacy = performance.navigation.type;
+                if (legacy === 1) return 'reload';
+                if (legacy === 2) return 'back_forward';
+                return 'navigate';
+            }
+        } catch (e) { /* 判定できなければ '' を返す */ }
+        return '';
+    }
+
+
+    /* ============================================================
+       [5] 現在位置の記録（このファイルの中心処理）
+       ============================================================ */
+
+    /** 古くなった記録の中身を捨てる（通し番号を保つため長さは変えない）。 */
+    function trimOldEntries() {
+        var dropUntil = data.index - MAX_ENTRIES;
+        for (var i = 0; i <= dropUntil && i < data.stack.length; i++) {
+            data.stack[i] = null;
+        }
+    }
+
+    /** 新しい履歴エントリとして現在ページを積む。 */
+    function pushCurrent() {
+        // 「進む」側に残っていた記録は、新しい遷移で無効になるので切り捨てる
+        data.stack = data.stack.slice(0, data.index + 1);
+        data.stack.push(here());
+        data.index = data.stack.length - 1;
+        trimOldEntries();
+        markState(data.index);
+    }
+
+    /**
+     * URL から現在位置を推測する（history.state が失われた戻る / 進む用）。
+     * 現在位置の前後 → 全体の順に、同じ画面を指す記録を探す。
+     */
+    function guessIndexByUrl() {
+        var url = here();
+        var candidates = [data.index - 1, data.index + 1, data.index];
+        var i;
+
+        for (i = 0; i < candidates.length; i++) {
+            var c = candidates[i];
+            if (c >= 0 && c < data.stack.length && isSamePage(data.stack[c], url)) return c;
+        }
+        for (i = data.stack.length - 1; i >= 0; i--) {
+            if (isSamePage(data.stack[i], url)) return i;
+        }
+        return null;
+    }
+
+    (function recordCurrentPage() {
+        var navType = navigationType();
+
+        // 別タブで開かれた直後は sessionStorage が複製されていることがある。
+        // 履歴が 1 件しか無いのに記録が残っている場合は、その記録は
+        // 開いた元のタブのものなので破棄する（存在しない履歴へ戻るのを防ぐ）。
+        if (history.length <= 1 && readState() === null && data.stack.length > 0) {
+            data = { stack: [], index: -1 };
+        }
+
+        var known = readState();
+
+        if (known !== null) {
+            // 通し番号が残っている＝位置が確実に分かる（最も普通の経路）
+            data.index = known;
+            data.stack[known] = here();
+
+        } else if (navType === 'reload' && data.index >= 0) {
+            // state だけ失われたリロード。現在位置は動かさず番号を振り直す
+            data.stack[data.index] = here();
+            markState(data.index);
+
+        } else if (navType === 'back_forward') {
+            // state が無い戻る / 進む。URL から位置を推測する
+            var guessed = guessIndexByUrl();
+            if (guessed !== null) {
+                data.index = guessed;
+                markState(guessed);
+            } else {
+                pushCurrent();
+            }
+
+        } else {
+            // リンククリック・フォーム送信などの新しい遷移
+            pushCurrent();
+        }
+
+        saveData();
+    })();
+
+
+    /* ============================================================
+       [6] 戻り先の決定
+       ============================================================ */
+
+    /**
+     * 「1 つ前の画面」を記録から探す。
+     * 同じ記事が連続している分（ヘッダーの Blog ボタンで同じ記事を踏んだ等）は
+     * 読み飛ばし、実際に別の画面だったところまで戻る。
+     *
+     * @return {{index:number, url:string}|null} 戻り先（無ければ null）
+     */
+    function findPrevious() {
+        var current = data.stack[data.index] || here();
+
+        for (var i = data.index - 1; i >= 0; i--) {
+            var url = data.stack[i];
+            if (!url) break;                       // 記録が古くて捨てられている
+            if (!isSamePage(url, current)) {
+                return { index: i, url: url };
+            }
+        }
+        return null;
+    }
+
+    /**
+     * sessionStorage が使えないときだけの保険。
+     * 同一オリジンの referrer があれば「1 つ前」とみなす。
+     * ここでは location.href ではなく history.go(-1) を使うため、
+     * 修正前のような履歴の積み増し（＝ループ）は起きない。
+     *
+     * 記録が正常に動いている場合はこの関数を使ってはいけない。
+     * 記録が「前の画面は無い（＝このタブの最初の画面）」と言っている状況で
+     * referrer が残っていることがあり（戻る操作で復元された画面は、最初に
+     * 読み込まれたときの referrer を保持し続ける）、それを 1 つ前と誤認して
+     * 意図しない画面へ飛んでしまうため。
+     */
+    function sameOriginReferrer() {
+        if (storageOk) return null;
+        try {
+            var ref = document.referrer;
+            if (!ref) return null;
+            var url = new URL(ref, location.href);      // 不正な文字列でも例外は catch する
+            if (url.origin !== location.origin) return null;
+            var path = url.pathname + url.search + url.hash;
+            if (isSamePage(path, here())) return null;  // 同じ画面なら戻り先にしない
+            return path;
+        } catch (e) {
+            return null;
+        }
+    }
+
+
+    /* ============================================================
+       [7] 戻る処理本体
+       ============================================================ */
+
+    /**
+     * history.go(-steps) で戻る。
+     * 万一その履歴が実在せず何も起きなかった場合に備え、一定時間後に
+     * 通常遷移へ切り替える（別タブで開かれた直後などの保険）。
+     */
+    function goBackSteps(steps, fallbackUrl) {
+        var finished = false;
+
+        function cancel() {
+            finished = true;
+        }
+
+        // 遷移が始まれば pagehide / popstate のいずれかが発火するので保険を解除する
+        window.addEventListener('pagehide', cancel, { once: true });
+        window.addEventListener('popstate', cancel, { once: true });
+
+        setTimeout(function () {
+            if (finished) return;
+            if (fallbackUrl) location.href = fallbackUrl;
+        }, GO_TIMEOUT_MS);
+
+        try {
+            history.go(-steps);
+        } catch (e) {
+            if (fallbackUrl) location.href = fallbackUrl;
+        }
+    }
+
+    /**
+     * 1 つ前の画面へ戻る。
+     *
+     * @param {string} [fallbackUrl] サイト内に前の画面が無いときの移動先
+     *                               （detail.html は記事一覧の URL を渡す）
+     */
+    function goBack(fallbackUrl) {
+        var fallback = fallbackUrl || DEFAULT_FALLBACK;
+
+        // (1) 記録から戻り先が分かる場合 … 本物の「戻る」を行う
+        var previous = findPrevious();
+        if (previous) {
+            goBackSteps(data.index - previous.index, previous.url);
+            return;
+        }
+
+        // (2) 記録が使えない場合 … 同一オリジンの referrer を 1 つ前とみなす
+        var referrerPath = sameOriginReferrer();
+        if (referrerPath) {
+            goBackSteps(1, referrerPath);
+            return;
+        }
+
+        // (3) サイト内に前の画面が無い（検索エンジン・SNS からの直接訪問など）
+        location.href = fallback;
+    }
+
+    /** 戻れるサイト内の画面があるか。ボタンの文言切り替えに使う。 */
+    function hasPrevious() {
+        return !!findPrevious() || !!sameOriginReferrer();
+    }
+
+    /**
+     * replaceState で URL を書き換えたあと、記録を実際の URL に合わせる。
+     * detail.html の目次ハイライト処理などから呼ぶ。
+     */
+    function syncUrl() {
+        if (data.index < 0) return;
+        data.stack[data.index] = here();
+        saveData();
+    }
+
+
+    /* ============================================================
+       [8] 戻るボタンへの割り当て
+       ------------------------------------------------------------
+       対象は data-nav-back 属性を持つ要素（detail.html の
+       「前の画面に戻る」ボタン）。属性値は「前の画面が無いときの
+       移動先 URL」で、テンプレート側から url_for() で渡す。
+
+       ・イベント委譲にしているので、ボタンが無いページでは何もしない。
+       ・data-nav-back-empty-label を添えておくと、戻り先が無いときだけ
+         ラベル（[data-nav-back-label]）をその文言に差し替える。
+       ============================================================ */
+
+    document.addEventListener('click', function (event) {
+        var target = event.target;
+        if (!target || !target.closest) return;
+
+        var button = target.closest('[data-nav-back]');
+        if (!button) return;
+
+        event.preventDefault();
+        goBack(button.getAttribute('data-nav-back'));
+    });
+
+    /** 戻り先が無いボタンのラベルを差し替える（任意機能）。 */
+    (function updateBackButtonLabels() {
+        function apply() {
+            if (hasPrevious()) return;   // 戻れるなら文言はそのまま
+
+            var buttons = document.querySelectorAll('[data-nav-back][data-nav-back-empty-label]');
+            for (var i = 0; i < buttons.length; i++) {
+                var button = buttons[i];
+                var label  = button.querySelector('[data-nav-back-label]');
+                var text   = button.getAttribute('data-nav-back-empty-label');
+                if (label && text) label.textContent = text;
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', apply, { once: true });
+        } else {
+            apply();
+        }
+    })();
+
+
+    /* ============================================================
+       [9] 公開 API
+       ============================================================ */
+
+    window.goBack = goBack;          // detail.html の旧 onclick 互換
+
+    window.MitoNavHistory = {
+        goBack:      goBack,
+        hasPrevious: hasPrevious,
+        syncUrl:     syncUrl,
+        debug:       function () {
+            return { stack: data.stack.slice(), index: data.index };
+        }
+    };
 })();
 </file>
 
@@ -9487,443 +10006,6 @@ h1 {
 }
 </file>
 
-<file path="templates/detail.html">
-{% extends "base.html" %}
-{% from '_macros.html' import post_thumbnail, thumbnail_url %}
-
-{# ページタイトル: 記事タイトルを反映する。 #}
-{% block title %}{{ post.title }}｜MITO Blog{% endblock %}
-
-{# メタ情報・OGP。記事ごとの og:* / twitter:* を出力し base.html の既定メタを差し替える。
-   説明文は本文 HTML からタグを除いた冒頭 110 文字（Jinja が自動エスケープ）。
-   og:image は thumbnail_url の絶対 URL（OGP 画像は絶対 URL 必須のため external=True）。 #}
-{% block meta %}
-    {%- set meta_description = display_body | striptags | truncate(110, True, '…') -%}
-    {%- set og_image = thumbnail_url(post, external=True) -%}
-    <meta name="description" content="{{ meta_description }}">
-    <meta property="og:type" content="article">
-    <meta property="og:site_name" content="MITO Blog">
-    <meta property="og:title" content="{{ post.title }}">
-    <meta property="og:description" content="{{ meta_description }}">
-    <meta property="og:image" content="{{ og_image }}">
-    <meta property="og:url" content="{{ url_for('blog.detail', id=post.id, _external=True) }}">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="{{ post.title }}">
-    <meta name="twitter:description" content="{{ meta_description }}">
-    <meta name="twitter:image" content="{{ og_image }}">
-{% endblock %}
-
-{# ページ固有 CSS は <head> の extra_css ブロックで読み込む。
-   static_url は更新時刻付きの URL を返し、キャッシュバスティングを行う。
-   link_card.css は本文中の [link:] リンクカードの表示に使う。
-   pagetop.css はスマホ幅で表示する「記事タイトルへ戻る」ボタンのスタイル。 #}
-{% block extra_css %}
-<link rel="stylesheet" href="{{ static_url('css/detail.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
-<link rel="stylesheet" href="{{ static_url('css/pagetop.css') }}">
-{% endblock %}
-
-{% block content %}
-
-{# 記事詳細ページのレイアウト。PC 幅（1024px 以上）は .detail-container を CSS グリッドにして
-   左=記事カード本体（.detail-main）／右=常時表示のサイドバー目次（.detail-toc-sidebar, sticky）の
-   2 カラムにする。サイドバー目次は本文見出し（h2/h3）から JS で生成する（見出しの id は
-   Markdown の toc 拡張が付与済みで、サーバー側は変更不要）。1024px 未満は 1 カラムで記事冒頭の
-   目次（.post-toc）を使い、右下に「記事タイトルへ戻る」フローティングボタン（.page-top-btn）を出す。 #}
-
-<div class="detail-container">
-
-    {# 記事カード本体＋操作ボタン＋関連記事（左カラム） #}
-    <div class="detail-main">
-        <article>
-            {# id="articleTop" は「記事タイトルへ戻る」ボタンのジャンプ先。
-               固定ヘッダーに隠れないよう pagetop.css で scroll-margin-top を確保する。 #}
-            <h1 id="articleTop">
-                {{ post.title }}
-            </h1>
-
-            {% set genre_display = post.genre if post.genre else '未分類' %}
-
-            <div class="post-meta">
-                <div class="detail-tag-row">
-                    <a href="{{ url_for('blog.index', genre=genre_display) }}" class="genre-badge">
-                        📂 {{ genre_display }}
-                    </a>
-
-                    {% if post.hashtags %}
-                        {% for tag in post.hashtags %}
-                            <a href="{{ url_for('blog.index', genre=post.genre, hashtag=tag.name) }}"
-                               class="hashtag-badge">
-                                #{{ tag.name }}
-                            </a>
-                        {% endfor %}
-                    {% endif %}
-                </div>
-
-                <div class="post-user-info">
-                    {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ #}
-                    <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ post.user.nickname if post.user.nickname else 'admin' }}"
-                        alt="avatar" width="21" height="21">
-                    <span>{{ post.user.nickname if post.user.nickname else '管理者' }}</span>
-                </div>
-
-                <div class="post-time">
-                    投稿日時: {{ post.created_at.strftime('%Y年%m月%d日') }}
-                    &nbsp;
-                    {% if post.updated_at %}
-                        更新日時: {{ post.updated_at.strftime('%Y年%m月%d日') }}
-                    {% endif %}
-                </div>
-            </div>
-
-            {# 記事カード冒頭の目次。PC（1024px 以上）では右サイドバー目次に
-               役割を譲るため detail.css で非表示にし、1024px 未満でのみ表示する。 #}
-            {% if toc_html and '<li>' in toc_html %}
-                <div class="post-toc">
-                    <p class="toc-title">目次</p>
-                    {{ toc_html | safe }}
-                </div>
-            {% endif %}
-
-            <div class="detail-article-body">{{ display_body | safe }}</div>
-        </article>
-
-        <hr>
-        <div class="detail-actions">
-            <button type="button" class="detail-btn detail-btn-back" onclick="goBack();">
-                <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                    <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                前の画面に戻る
-            </button>
-            {% if current_user.is_authenticated and post.user_id == current_user.id %}
-                <a href="{{ url_for('admin.update', id=post.id) }}" class="detail-btn detail-btn-edit">
-                    <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                        <path d="M14.7 3.3a1 1 0 0 1 1.4 0l.6.6a1 1 0 0 1 0 1.4L5.5 16.5l-2.5.5.5-2.5L14.7 3.3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                    この記事を編集する
-                </a>
-            {% endif %}
-        </div>
-
-        {# 関連記事セクション（最大4件）。サムネイルは _macros.html の post_thumbnail で描画。 #}
-        {% if related_posts %}
-            <section class="related-section">
-
-                <h2 class="related-heading">
-                    <span class="related-heading-icon">🔗</span>
-                    関連記事
-                </h2>
-
-                <ul class="related-list">
-                    {% for rel in related_posts %}
-                        <li class="related-item">
-                            <a href="{{ url_for('blog.detail', id=rel.id) }}" class="related-card">
-                                <div class="related-thumb">
-                                    {# 関連記事サムネイルはデスクトップ基準で 120 x 85 #}
-                                    {{ post_thumbnail(rel, width=120, height=85) }}
-                                </div>
-                                <div class="related-body">
-                                    <p class="related-title">{{ rel.title }}</p>
-                                    <p class="related-date">{{ rel.created_at.strftime('%Y年%m月%d日') }}</p>
-                                </div>
-                            </a>
-                        </li>
-                    {% endfor %}
-                </ul>
-
-            </section>
-        {% endif %}
-    </div>
-
-    {# 右カラム：常時表示のサイドバー目次（PC のみ）。中身は本文見出しから JS が組み立て、
-       見出しが無い記事では .detail-no-toc を付けてサイドバーを隠し 1 カラムに戻す。 #}
-    <aside class="detail-toc-sidebar" id="tocSidebar" aria-label="目次">
-        <div class="toc-sidebar-inner">
-            <p class="toc-sidebar-title">目次</p>
-            <nav class="toc-sidebar-nav" id="tocSidebarNav"></nav>
-        </div>
-    </aside>
-
-</div>
-
-{# スマホ用「記事タイトルへ戻る」フローティングボタン。タップで記事タイトル（#articleTop）へ戻る。
-   スタイルは pagetop.css、表示/非表示は下の JS が制御する（PC 幅は非表示、スマホ幅でも
-   少し下へスクロールしたときだけ .is-visible を付けて出す。初期は aria-hidden="true"）。 #}
-<button type="button" class="page-top-btn" id="pageTopBtn"
-        aria-label="記事タイトルへ戻る" aria-hidden="true" title="記事タイトルへ戻る">
-    <svg class="page-top-btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M12 19V6M12 6L6 12M12 6l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>
-    <span class="page-top-btn-label">TOP</span>
-</button>
-
-<script>
-/* ============================================================
-   前の画面に戻る
-   ============================================================ */
-function goBack() {
-    const referrer = document.referrer;
-    if (referrer && new URL(referrer).origin === location.origin) {
-        location.href = referrer;
-    } else {
-        history.back();
-    }
-}
-
-/* ============================================================
-   YouTube ファサード再生
-   ============================================================ */
-function ytPlay(facadeEl) {
-    const wrapper  = facadeEl.closest('.post-youtube-wrapper');
-    const embedUrl = wrapper.dataset.embedUrl;
-
-    const iframe = document.createElement('iframe');
-    iframe.src             = embedUrl;
-    iframe.className       = 'post-youtube-iframe';
-    iframe.allow           = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
-    iframe.allowFullscreen = true;
-    iframe.referrerPolicy  = 'strict-origin-when-cross-origin';
-
-    wrapper.appendChild(iframe);
-    facadeEl.style.display = 'none';
-}
-
-/* ============================================================
-   YouTube サムネイルの高画質 → 通常画質フォールバック
-
-   サムネイルは最初に高画質版（maxresdefault.jpg・1280x720）を読み込む。
-   ただし動画によっては高画質版が存在しない。その場合は次の 2 通りになる。
-     (1) 404 を返す                → onerror で検知
-     (2) 120x90 の小さな代替画像を返す → onload で画像の幅を見て検知
-   どちらの場合も、data-fallback に入っている通常画質版
-   （hqdefault.jpg・必ず存在する）へ差し替える。
-
-   @param img    : サムネイルの <img> 要素
-   @param isLoad : onload から呼ばれたとき true（画像サイズの検査を行う）
-   ============================================================ */
-function ytThumbFallback(img, isLoad) {
-    const fallback = img.dataset.fallback;
-    if (!fallback) return;                           // 差し替え済み（または不要）
-    if (isLoad && img.naturalWidth >= 320) return;   // 高画質版が正常に読めた
-    img.removeAttribute('data-fallback');            // 差し替えは 1 回だけ（無限ループ防止）
-    img.src = fallback;
-}
-
-/* ============================================================
-   サイドバー目次（PC の右カラムに常時表示する目次）
-
-   本文（.detail-article-body）の見出し（h2 / h3）から目次を組み立て、
-   #tocSidebarNav に挿入する。見出しには Markdown の toc 拡張が付けた
-   id があるので、その id へのリンクを作るだけでジャンプできる。
-
-   さらにスクロール位置を監視し、いま読んでいる見出しに対応する
-   目次項目をハイライト（.is-active）する「スクロールスパイ」も行う。
-
-   ・サーバー側（rendering.py / DB）には手を加えない
-   ・[toc] マーカーで本文中に目次を展開した記事でも同じ仕組みで動く
-   ・見出しが無い記事では .detail-container に .detail-no-toc を付けて
-     サイドバーを隠し、本文を 1 カラムに戻す
-   ============================================================ */
-(function () {
-    const body      = document.querySelector('.detail-article-body');
-    const sidebar   = document.getElementById('tocSidebar');
-    const nav       = document.getElementById('tocSidebarNav');
-    const container = document.querySelector('.detail-container');
-    if (!body || !sidebar || !nav) return;
-
-    // 本文中の見出し（id 付きの h2 / h3 のみ）を収集する
-    const headings = Array.prototype.slice.call(
-        body.querySelectorAll('h2[id], h3[id]')
-    );
-
-    // 見出しが無い記事はサイドバー目次を作らず 1 カラムに戻す
-    if (headings.length === 0) {
-        if (container) container.classList.add('detail-no-toc');
-        sidebar.hidden = true;
-        return;
-    }
-
-    // ---- 目次リストを組み立てる（h2 を親、h3 を子として入れ子にする） ----
-    const rootUl = document.createElement('ul');
-    rootUl.className = 'toc-sidebar-list';
-
-    const linkMap = [];   // { id, link, el } の配列（スクロールスパイ用）
-
-    headings.forEach(function (h) {
-        const level = h.tagName.toLowerCase();   // 'h2' または 'h3'
-        const id    = h.id;
-        const text  = (h.textContent || '').trim();
-
-        const li = document.createElement('li');
-        li.className = 'toc-sidebar-item toc-' + level;
-
-        const a = document.createElement('a');
-        a.className = 'toc-sidebar-link';
-        a.href = '#' + id;
-        a.textContent = text;
-        a.setAttribute('data-target', id);
-        li.appendChild(a);
-
-        if (level === 'h3' && rootUl.lastElementChild) {
-            // 直前の h2 の下にぶら下げる
-            const parentLi = rootUl.lastElementChild;
-            let sub = parentLi.querySelector(':scope > ul.toc-sidebar-sublist');
-            if (!sub) {
-                sub = document.createElement('ul');
-                sub.className = 'toc-sidebar-sublist';
-                parentLi.appendChild(sub);
-            }
-            sub.appendChild(li);
-        } else {
-            rootUl.appendChild(li);
-        }
-
-        linkMap.push({ id: id, link: a, el: h });
-    });
-
-    nav.appendChild(rootUl);
-
-    // ---- クリックでスムーズスクロール（固定ヘッダー分は scroll-margin-top で吸収） ----
-    nav.addEventListener('click', function (e) {
-        const a = e.target.closest('a.toc-sidebar-link');
-        if (!a) return;
-        const target = document.getElementById(a.getAttribute('data-target'));
-        if (!target) return;
-        e.preventDefault();
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        if (history.replaceState) {
-            history.replaceState(null, '', '#' + a.getAttribute('data-target'));
-        }
-    });
-
-    // ---- スクロールスパイ（いま読んでいる見出しをハイライト） ----
-    let activeLink = null;
-
-    function setActive(link) {
-        if (link === activeLink) return;
-        if (activeLink) activeLink.classList.remove('is-active');
-        if (link) {
-            link.classList.add('is-active');
-            // 目次が長くスクロールする場合、ハイライト項目を枠内に収める
-            const navRect  = nav.getBoundingClientRect();
-            const linkRect = link.getBoundingClientRect();
-            if (linkRect.top < navRect.top) {
-                nav.scrollTop -= (navRect.top - linkRect.top) + 12;
-            } else if (linkRect.bottom > navRect.bottom) {
-                nav.scrollTop += (linkRect.bottom - navRect.bottom) + 12;
-            }
-        }
-        activeLink = link;
-    }
-
-    let ticking = false;
-    function updateActive() {
-        ticking = false;
-        // 固定ヘッダー（85px）＋余白のぶん下げた位置を「読んでいる基準線」にする
-        const offset = 120;
-        let current = linkMap[0];
-        for (let i = 0; i < linkMap.length; i++) {
-            if (linkMap[i].el.getBoundingClientRect().top - offset <= 0) {
-                current = linkMap[i];
-            } else {
-                break;
-            }
-        }
-        setActive(current ? current.link : null);
-    }
-
-    function onScroll() {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(updateActive);
-    }
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    updateActive();   // 初期表示時のハイライト
-})();
-
-/* ============================================================
-   スマホ用「記事タイトルへ戻る」ボタンの表示制御
-   ------------------------------------------------------------
-   ・クリックで記事タイトル（#articleTop）までスムーズに戻る。
-   ・少し下へスクロールしたときだけ .is-visible を付けて表示する
-     （最上部では非表示にして、読み始めの画面を邪魔しない）。
-   ・PC 幅（1024px 以上）では pagetop.css が display:none にするため、
-     この JS が .is-visible を付けても見た目には出てこない。
-   ・scroll イベントは requestAnimationFrame でバッチ処理し、
-     既存のヘッダー制御やスクロールスパイと同じく過剰発火を防ぐ。
-   ・prefers-reduced-motion を好むユーザーには即時スクロール（auto）にする。
-   ============================================================ */
-(function () {
-    const btn = document.getElementById('pageTopBtn');
-    if (!btn) return;
-
-    // このスクロール量（px）を超えて下げたらボタンを出す
-    const SHOW_AFTER = 400;
-    let shown   = false;
-    let ticking = false;
-
-    function setShown(next) {
-        if (next === shown) return;
-        shown = next;
-        btn.classList.toggle('is-visible', next);
-        btn.setAttribute('aria-hidden', next ? 'false' : 'true');
-    }
-
-    function update() {
-        ticking = false;
-        const atTopZone = window.scrollY <= SHOW_AFTER;
-        setShown(!atTopZone);
-        // 記事の最上部まで戻ったら、タップ中フィードバック（濃い青）を解除し
-        // ボタンを水色（初期色）に戻す。
-        if (atTopZone) {
-            btn.classList.remove('is-pressed');
-        }
-    }
-
-    window.addEventListener('scroll', function () {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(update);
-    }, { passive: true });
-
-    // クリックで記事タイトルへ戻る（見出しへジャンプする既存 UX と揃える）
-    btn.addEventListener('click', function () {
-        // タップの反応として濃い青にする（.is-pressed）。
-        // 最上部まで戻ると上の update() が .is-pressed を外し、水色に戻る。
-        // blur() でフォーカス由来の残留状態も解除しておく。
-        btn.classList.add('is-pressed');
-        btn.blur();
-
-        const prefersReduced = window.matchMedia &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const target = document.getElementById('articleTop');
-
-        if (target && target.scrollIntoView) {
-            target.scrollIntoView({
-                behavior: prefersReduced ? 'auto' : 'smooth',
-                block: 'start'
-            });
-        } else {
-            // 念のためのフォールバック（タイトル要素が無い場合はページ最上部へ）
-            window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
-        }
-
-        // URL にハッシュが残らないようにしておく（任意）
-        if (history.replaceState) {
-            history.replaceState(null, '', location.pathname + location.search);
-        }
-    });
-
-    update();   // 初期表示時の状態を反映
-})();
-</script>
-
-{% endblock %}
-</file>
-
 <file path="static/css/pagetop.css">
 /* ============================================================
    pagetop.css — detail.html（記事詳細）
@@ -10150,6 +10232,479 @@ html[data-theme="dark"] .page-top-btn:focus-visible {
         transform: none;
     }
 }
+</file>
+
+<file path="templates/detail.html">
+{% extends "base.html" %}
+{% from '_macros.html' import post_thumbnail, thumbnail_url %}
+
+{# ページタイトル: 記事タイトルを反映する。 #}
+{% block title %}{{ post.title }}｜MITO Blog{% endblock %}
+
+{# メタ情報・OGP。記事ごとの og:* / twitter:* を出力し base.html の既定メタを差し替える。
+   説明文は本文 HTML からタグを除いた冒頭 110 文字（Jinja が自動エスケープ）。
+   og:image は thumbnail_url の絶対 URL（OGP 画像は絶対 URL 必須のため external=True）。 #}
+{% block meta %}
+    {%- set meta_description = display_body | striptags | truncate(110, True, '…') -%}
+    {%- set og_image = thumbnail_url(post, external=True) -%}
+    <meta name="description" content="{{ meta_description }}">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MITO Blog">
+    <meta property="og:title" content="{{ post.title }}">
+    <meta property="og:description" content="{{ meta_description }}">
+    <meta property="og:image" content="{{ og_image }}">
+    <meta property="og:url" content="{{ url_for('blog.detail', id=post.id, _external=True) }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ post.title }}">
+    <meta name="twitter:description" content="{{ meta_description }}">
+    <meta name="twitter:image" content="{{ og_image }}">
+{% endblock %}
+
+{# ページ固有 CSS は <head> の extra_css ブロックで読み込む。
+   static_url は更新時刻付きの URL を返し、キャッシュバスティングを行う。
+   link_card.css は本文中の [link:] リンクカードの表示に使う。
+   pagetop.css はスマホ幅で表示する「記事タイトルへ戻る」ボタンのスタイル。 #}
+{% block extra_css %}
+<link rel="stylesheet" href="{{ static_url('css/detail.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/link_card.css') }}">
+<link rel="stylesheet" href="{{ static_url('css/pagetop.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{# 記事詳細ページのレイアウト。PC 幅（1024px 以上）は .detail-container を CSS グリッドにして
+   左=記事カード本体（.detail-main）／右=常時表示のサイドバー目次（.detail-toc-sidebar, sticky）の
+   2 カラムにする。サイドバー目次は本文見出し（h2/h3）から JS で生成する（見出しの id は
+   Markdown の toc 拡張が付与済みで、サーバー側は変更不要）。1024px 未満は 1 カラムで記事冒頭の
+   目次（.post-toc）を使い、右下に「記事タイトルへ戻る」フローティングボタン（.page-top-btn）を出す。 #}
+
+<div class="detail-container">
+
+    {# 記事カード本体＋操作ボタン＋関連記事（左カラム） #}
+    <div class="detail-main">
+        <article>
+            {# id="articleTop" は「記事タイトルへ戻る」ボタンのジャンプ先。
+               固定ヘッダーに隠れないよう pagetop.css で scroll-margin-top を確保する。 #}
+            <h1 id="articleTop">
+                {{ post.title }}
+            </h1>
+
+            {% set genre_display = post.genre if post.genre else '未分類' %}
+
+            <div class="post-meta">
+                <div class="detail-tag-row">
+                    <a href="{{ url_for('blog.index', genre=genre_display) }}" class="genre-badge">
+                        📂 {{ genre_display }}
+                    </a>
+
+                    {% if post.hashtags %}
+                        {% for tag in post.hashtags %}
+                            <a href="{{ url_for('blog.index', genre=post.genre, hashtag=tag.name) }}"
+                               class="hashtag-badge">
+                                #{{ tag.name }}
+                            </a>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+
+                <div class="post-user-info">
+                    {# width/height を明示してアバター読み込み時のレイアウトシフトを防ぐ #}
+                    <img src="https://api.dicebear.com/7.x/identicon/svg?seed={{ post.user.nickname if post.user.nickname else 'admin' }}"
+                        alt="avatar" width="21" height="21">
+                    <span>{{ post.user.nickname if post.user.nickname else '管理者' }}</span>
+                </div>
+
+                <div class="post-time">
+                    投稿日時: {{ post.created_at.strftime('%Y年%m月%d日') }}
+                    &nbsp;
+                    {% if post.updated_at %}
+                        更新日時: {{ post.updated_at.strftime('%Y年%m月%d日') }}
+                    {% endif %}
+                </div>
+            </div>
+
+            {# 記事カード冒頭の目次。PC（1024px 以上）では右サイドバー目次に
+               役割を譲るため detail.css で非表示にし、1024px 未満でのみ表示する。 #}
+            {% if toc_html and '<li>' in toc_html %}
+                <div class="post-toc">
+                    <p class="toc-title">目次</p>
+                    {{ toc_html | safe }}
+                </div>
+            {% endif %}
+
+            <div class="detail-article-body">{{ display_body | safe }}</div>
+        </article>
+
+        <hr>
+        <div class="detail-actions">
+            {# 「前の画面に戻る」ボタン。
+               クリック処理は static/js/nav-history.js が data-nav-back 属性を
+               目印にイベント委譲で受け取る（インライン onclick は廃止）。
+                 data-nav-back             … 同一タブ内にサイト内の前の画面が
+                                             無かったときの移動先（記事一覧）
+                 data-nav-back-empty-label … そのときに差し替えるラベル文言
+               ラベルを <span data-nav-back-label> で包んでいるのは、文言だけを
+               差し替えられるようにするため（アイコンはそのまま残す）。 #}
+            <button type="button" class="detail-btn detail-btn-back"
+                    data-nav-back="{{ url_for('blog.index') }}"
+                    data-nav-back-empty-label="記事一覧へ戻る">
+                <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span data-nav-back-label>前の画面に戻る</span>
+            </button>
+            {% if current_user.is_authenticated and post.user_id == current_user.id %}
+                <a href="{{ url_for('admin.update', id=post.id) }}" class="detail-btn detail-btn-edit">
+                    <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M14.7 3.3a1 1 0 0 1 1.4 0l.6.6a1 1 0 0 1 0 1.4L5.5 16.5l-2.5.5.5-2.5L14.7 3.3z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    この記事を編集する
+                </a>
+            {% endif %}
+        </div>
+
+        {# 関連記事セクション（最大4件）。サムネイルは _macros.html の post_thumbnail で描画。 #}
+        {% if related_posts %}
+            <section class="related-section">
+
+                <h2 class="related-heading">
+                    <span class="related-heading-icon">🔗</span>
+                    関連記事
+                </h2>
+
+                <ul class="related-list">
+                    {% for rel in related_posts %}
+                        <li class="related-item">
+                            <a href="{{ url_for('blog.detail', id=rel.id) }}" class="related-card">
+                                <div class="related-thumb">
+                                    {# 関連記事サムネイルはデスクトップ基準で 120 x 85 #}
+                                    {{ post_thumbnail(rel, width=120, height=85) }}
+                                </div>
+                                <div class="related-body">
+                                    <p class="related-title">{{ rel.title }}</p>
+                                    <p class="related-date">{{ rel.created_at.strftime('%Y年%m月%d日') }}</p>
+                                </div>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+
+            </section>
+        {% endif %}
+    </div>
+
+    {# 右カラム：常時表示のサイドバー目次（PC のみ）。中身は本文見出しから JS が組み立て、
+       見出しが無い記事では .detail-no-toc を付けてサイドバーを隠し 1 カラムに戻す。 #}
+    <aside class="detail-toc-sidebar" id="tocSidebar" aria-label="目次">
+        <div class="toc-sidebar-inner">
+            <p class="toc-sidebar-title">目次</p>
+            <nav class="toc-sidebar-nav" id="tocSidebarNav"></nav>
+        </div>
+    </aside>
+
+</div>
+
+{# スマホ用「記事タイトルへ戻る」フローティングボタン。タップで記事タイトル（#articleTop）へ戻る。
+   スタイルは pagetop.css、表示/非表示は下の JS が制御する（PC 幅は非表示、スマホ幅でも
+   少し下へスクロールしたときだけ .is-visible を付けて出す。初期は aria-hidden="true"）。 #}
+<button type="button" class="page-top-btn" id="pageTopBtn"
+        aria-label="記事タイトルへ戻る" aria-hidden="true" title="記事タイトルへ戻る">
+    <svg class="page-top-btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 19V6M12 6L6 12M12 6l6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="page-top-btn-label">TOP</span>
+</button>
+
+<script>
+/* ============================================================
+   前の画面に戻る
+   ------------------------------------------------------------
+   この処理は static/js/nav-history.js へ移設した（base.html が全ページで
+   読み込む）。戻り先の判定には「このタブでたどったサイト内の画面」の記録を
+   使い、history.go(-n) で本物の戻る操作を行う。
+
+   【移設した理由】
+   以前はここに次のインライン関数を置いていた。
+
+       function goBack() {
+           const referrer = document.referrer;
+           if (referrer && new URL(referrer).origin === location.origin) {
+               location.href = referrer;       // ← 戻るではなく「前進」
+           } else {
+               history.back();
+           }
+       }
+
+   location.href への代入は履歴を 1 つ積む前進なので、
+   一覧3ページ目 → 記事A → 記事B → 記事C とたどって C で戻ると
+   「C の referrer である B」を新たに積む。積まれた B の referrer は
+   直前に見ていた C になるため、以後 C → B → C → B … と無限ループした。
+
+   戻り先は referrer（どこから来たか）ではなく、たどってきた経路の記録から
+   決める必要があり、その記録は記事一覧など他のページでも取らなければ
+   ならないため、全ページ共通の外部ファイルへ移した。
+   （improvement.md C-4「goBack() の例外処理」もこの移設で解消している）
+   ============================================================ */
+
+/* ============================================================
+   YouTube ファサード再生
+   ============================================================ */
+function ytPlay(facadeEl) {
+    const wrapper  = facadeEl.closest('.post-youtube-wrapper');
+    const embedUrl = wrapper.dataset.embedUrl;
+
+    const iframe = document.createElement('iframe');
+    iframe.src             = embedUrl;
+    iframe.className       = 'post-youtube-iframe';
+    iframe.allow           = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+    iframe.allowFullscreen = true;
+    iframe.referrerPolicy  = 'strict-origin-when-cross-origin';
+
+    wrapper.appendChild(iframe);
+    facadeEl.style.display = 'none';
+}
+
+/* ============================================================
+   YouTube サムネイルの高画質 → 通常画質フォールバック
+
+   サムネイルは最初に高画質版（maxresdefault.jpg・1280x720）を読み込む。
+   ただし動画によっては高画質版が存在しない。その場合は次の 2 通りになる。
+     (1) 404 を返す                → onerror で検知
+     (2) 120x90 の小さな代替画像を返す → onload で画像の幅を見て検知
+   どちらの場合も、data-fallback に入っている通常画質版
+   （hqdefault.jpg・必ず存在する）へ差し替える。
+
+   @param img    : サムネイルの <img> 要素
+   @param isLoad : onload から呼ばれたとき true（画像サイズの検査を行う）
+   ============================================================ */
+function ytThumbFallback(img, isLoad) {
+    const fallback = img.dataset.fallback;
+    if (!fallback) return;                           // 差し替え済み（または不要）
+    if (isLoad && img.naturalWidth >= 320) return;   // 高画質版が正常に読めた
+    img.removeAttribute('data-fallback');            // 差し替えは 1 回だけ（無限ループ防止）
+    img.src = fallback;
+}
+
+/* ============================================================
+   サイドバー目次（PC の右カラムに常時表示する目次）
+
+   本文（.detail-article-body）の見出し（h2 / h3）から目次を組み立て、
+   #tocSidebarNav に挿入する。見出しには Markdown の toc 拡張が付けた
+   id があるので、その id へのリンクを作るだけでジャンプできる。
+
+   さらにスクロール位置を監視し、いま読んでいる見出しに対応する
+   目次項目をハイライト（.is-active）する「スクロールスパイ」も行う。
+
+   ・サーバー側（rendering.py / DB）には手を加えない
+   ・[toc] マーカーで本文中に目次を展開した記事でも同じ仕組みで動く
+   ・見出しが無い記事では .detail-container に .detail-no-toc を付けて
+     サイドバーを隠し、本文を 1 カラムに戻す
+   ============================================================ */
+(function () {
+    const body      = document.querySelector('.detail-article-body');
+    const sidebar   = document.getElementById('tocSidebar');
+    const nav       = document.getElementById('tocSidebarNav');
+    const container = document.querySelector('.detail-container');
+    if (!body || !sidebar || !nav) return;
+
+    // 本文中の見出し（id 付きの h2 / h3 のみ）を収集する
+    const headings = Array.prototype.slice.call(
+        body.querySelectorAll('h2[id], h3[id]')
+    );
+
+    // 見出しが無い記事はサイドバー目次を作らず 1 カラムに戻す
+    if (headings.length === 0) {
+        if (container) container.classList.add('detail-no-toc');
+        sidebar.hidden = true;
+        return;
+    }
+
+    // ---- 目次リストを組み立てる（h2 を親、h3 を子として入れ子にする） ----
+    const rootUl = document.createElement('ul');
+    rootUl.className = 'toc-sidebar-list';
+
+    const linkMap = [];   // { id, link, el } の配列（スクロールスパイ用）
+
+    headings.forEach(function (h) {
+        const level = h.tagName.toLowerCase();   // 'h2' または 'h3'
+        const id    = h.id;
+        const text  = (h.textContent || '').trim();
+
+        const li = document.createElement('li');
+        li.className = 'toc-sidebar-item toc-' + level;
+
+        const a = document.createElement('a');
+        a.className = 'toc-sidebar-link';
+        a.href = '#' + id;
+        a.textContent = text;
+        a.setAttribute('data-target', id);
+        li.appendChild(a);
+
+        if (level === 'h3' && rootUl.lastElementChild) {
+            // 直前の h2 の下にぶら下げる
+            const parentLi = rootUl.lastElementChild;
+            let sub = parentLi.querySelector(':scope > ul.toc-sidebar-sublist');
+            if (!sub) {
+                sub = document.createElement('ul');
+                sub.className = 'toc-sidebar-sublist';
+                parentLi.appendChild(sub);
+            }
+            sub.appendChild(li);
+        } else {
+            rootUl.appendChild(li);
+        }
+
+        linkMap.push({ id: id, link: a, el: h });
+    });
+
+    nav.appendChild(rootUl);
+
+    // ---- クリックでスムーズスクロール（固定ヘッダー分は scroll-margin-top で吸収） ----
+    nav.addEventListener('click', function (e) {
+        const a = e.target.closest('a.toc-sidebar-link');
+        if (!a) return;
+        const target = document.getElementById(a.getAttribute('data-target'));
+        if (!target) return;
+        e.preventDefault();
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (history.replaceState) {
+            // 第1引数に history.state をそのまま渡すのが重要。
+            // null を渡すと nav-history.js が履歴エントリへ埋め込んだ
+            // 通し番号（navIndex）まで消えてしまい、リロード後に
+            // 「前の画面に戻る」の戻り先がずれる。
+            history.replaceState(history.state, '', '#' + a.getAttribute('data-target'));
+            // 書き換えた URL を遷移記録にも反映させる
+            if (window.MitoNavHistory) window.MitoNavHistory.syncUrl();
+        }
+    });
+
+    // ---- スクロールスパイ（いま読んでいる見出しをハイライト） ----
+    let activeLink = null;
+
+    function setActive(link) {
+        if (link === activeLink) return;
+        if (activeLink) activeLink.classList.remove('is-active');
+        if (link) {
+            link.classList.add('is-active');
+            // 目次が長くスクロールする場合、ハイライト項目を枠内に収める
+            const navRect  = nav.getBoundingClientRect();
+            const linkRect = link.getBoundingClientRect();
+            if (linkRect.top < navRect.top) {
+                nav.scrollTop -= (navRect.top - linkRect.top) + 12;
+            } else if (linkRect.bottom > navRect.bottom) {
+                nav.scrollTop += (linkRect.bottom - navRect.bottom) + 12;
+            }
+        }
+        activeLink = link;
+    }
+
+    let ticking = false;
+    function updateActive() {
+        ticking = false;
+        // 固定ヘッダー（85px）＋余白のぶん下げた位置を「読んでいる基準線」にする
+        const offset = 120;
+        let current = linkMap[0];
+        for (let i = 0; i < linkMap.length; i++) {
+            if (linkMap[i].el.getBoundingClientRect().top - offset <= 0) {
+                current = linkMap[i];
+            } else {
+                break;
+            }
+        }
+        setActive(current ? current.link : null);
+    }
+
+    function onScroll() {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(updateActive);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    updateActive();   // 初期表示時のハイライト
+})();
+
+/* ============================================================
+   スマホ用「記事タイトルへ戻る」ボタンの表示制御
+   ------------------------------------------------------------
+   ・クリックで記事タイトル（#articleTop）までスムーズに戻る。
+   ・少し下へスクロールしたときだけ .is-visible を付けて表示する
+     （最上部では非表示にして、読み始めの画面を邪魔しない）。
+   ・PC 幅（1024px 以上）では pagetop.css が display:none にするため、
+     この JS が .is-visible を付けても見た目には出てこない。
+   ・scroll イベントは requestAnimationFrame でバッチ処理し、
+     既存のヘッダー制御やスクロールスパイと同じく過剰発火を防ぐ。
+   ・prefers-reduced-motion を好むユーザーには即時スクロール（auto）にする。
+   ============================================================ */
+(function () {
+    const btn = document.getElementById('pageTopBtn');
+    if (!btn) return;
+
+    // このスクロール量（px）を超えて下げたらボタンを出す
+    const SHOW_AFTER = 400;
+    let shown   = false;
+    let ticking = false;
+
+    function setShown(next) {
+        if (next === shown) return;
+        shown = next;
+        btn.classList.toggle('is-visible', next);
+        btn.setAttribute('aria-hidden', next ? 'false' : 'true');
+    }
+
+    function update() {
+        ticking = false;
+        const atTopZone = window.scrollY <= SHOW_AFTER;
+        setShown(!atTopZone);
+        // 記事の最上部まで戻ったら、タップ中フィードバック（濃い青）を解除し
+        // ボタンを水色（初期色）に戻す。
+        if (atTopZone) {
+            btn.classList.remove('is-pressed');
+        }
+    }
+
+    window.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(update);
+    }, { passive: true });
+
+    // クリックで記事タイトルへ戻る（見出しへジャンプする既存 UX と揃える）
+    btn.addEventListener('click', function () {
+        // タップの反応として濃い青にする（.is-pressed）。
+        // 最上部まで戻ると上の update() が .is-pressed を外し、水色に戻る。
+        // blur() でフォーカス由来の残留状態も解除しておく。
+        btn.classList.add('is-pressed');
+        btn.blur();
+
+        const prefersReduced = window.matchMedia &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const target = document.getElementById('articleTop');
+
+        if (target && target.scrollIntoView) {
+            target.scrollIntoView({
+                behavior: prefersReduced ? 'auto' : 'smooth',
+                block: 'start'
+            });
+        } else {
+            // 念のためのフォールバック（タイトル要素が無い場合はページ最上部へ）
+            window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+        }
+
+        // URL にハッシュが残らないようにしておく（任意）
+        if (history.replaceState) {
+            // 上の目次と同じ理由で history.state を引き継ぐ（navIndex を残す）
+            history.replaceState(history.state, '', location.pathname + location.search);
+            if (window.MitoNavHistory) window.MitoNavHistory.syncUrl();
+        }
+    });
+
+    update();   // 初期表示時の状態を反映
+})();
+</script>
+
+{% endblock %}
 </file>
 
 <file path="templates/index.html">
@@ -10529,193 +11084,6 @@ html[data-theme="dark"] .post-link-card--preview:hover {
 html[data-theme="dark"] .link-modal-hint {
     color: #94a3b8;
 }
-</file>
-
-<file path="templates/base.html">
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    {# ページタイトル（各ページが {% block title %} で上書き可能） #}
-    <title>{% block title %}MITO Blog｜日常の記録メモ{% endblock %}</title>
-
-    {# メタ情報・OGP（detail.html など内容ごとに変えたいページは {% block meta %} を差し替える） #}
-    {% block meta %}
-    <meta name="description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
-    <meta property="og:type" content="website">
-    <meta property="og:site_name" content="MITO Blog">
-    <meta property="og:title" content="MITO Blog">
-    <meta property="og:description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
-    <meta property="og:url" content="{{ request.url }}">
-    <meta name="twitter:card" content="summary">
-    {% endblock %}
-
-    {# ダークモード初期化スクリプト（FOUC 防止のため描画前に実行する必要があり、インラインのまま） #}
-    <script>
-        (function () {
-            try {
-                var saved = localStorage.getItem('theme');
-                var theme = saved
-                    ? saved
-                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
-                document.documentElement.setAttribute('data-theme', theme);
-            } catch (e) {
-                document.documentElement.setAttribute('data-theme', 'light');
-            }
-        })();
-    </script>
-
-    {# favicon も static_url で配信し、長期キャッシュ + 更新時の即時反映を両立する #}
-    <link rel="icon" href="{{ static_url('favicon/favicon.ico') }}" sizes="any">
-    <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon/favicon.svg') }}">
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon/favicon-32x32.png') }}">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon/favicon-16x16.png') }}">
-    <link rel="apple-touch-icon" href="{{ static_url('favicon/apple-touch-icon.png') }}">
-
-    {# 全ページ共通の CSS（static_url が mtime を ?v= に付けて長期キャッシュと即時反映を両立） #}
-    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
-    <link rel="stylesheet" href="{{ static_url('css/hashtag.css') }}">
-    <link rel="stylesheet" href="{{ static_url('css/dark-mode.css') }}">
-
-    {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
-    <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
-
-    {# 全ページ共通フッター（_footer.html）のスタイル。
-       ダーク側の上書きも footer.css 内に含めてあり、セレクタを
-       html[data-theme="dark"] で前置してあるため dark-mode.css の後でも問題ない。 #}
-    <link rel="stylesheet" href="{{ static_url('css/footer.css') }}">
-
-    {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}
-    {% block extra_css %}{% endblock %}
-</head>
-<body>
-
-    <header class="main-header" id="mainHeader">
-        <div class="header-container">
-            <div class="header-logo">
-                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
-                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
-                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
-                <a href="{{ url_for('blog.index') }}">
-                    <img class="header-logo-icon"
-                         src="{{ static_url('favicon/favicon.svg') }}"
-                         alt="" width="38" height="38" decoding="async">
-                    <span class="header-logo-text">MITO Blog</span>
-                </a>
-            </div>
-
-            <div class="header-right">
-                <nav class="header-nav">
-                    <ul>
-                        {% if current_user.is_authenticated %}
-                            <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
-                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                            {# 「Blog」… 当ブログの開発経緯・開発記録をまとめた紹介記事
-                               （constants.ABOUT_POST_ID）の詳細ページへ遷移する。
-                               リンク先 ID は constants.py に集約し、app.py が Jinja の
-                               グローバル変数として渡しているため、ここでは import 不要。
-                               記事を差し替えるときは constants.ABOUT_POST_ID だけ直す。 #}
-                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-                            <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
-                            <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
-                        {% else %}
-                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-                        {% endif %}
-                    </ul>
-                </nav>
-
-                {# ダークモード切り替えボタン #}
-                <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="ダークモードに切り替え">
-                    <span class="theme-toggle-icon">🌙</span>
-                </button>
-
-                <button class="hamburger-btn" id="hamburgerBtn" aria-label="メニューを開く">
-                    <span></span>
-                    <span></span>
-                    <span></span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- オーバーレイ -->
-    <div class="mobile-nav-overlay" id="navOverlay"></div>
-
-    <!-- スマホ用ドロワー -->
-    <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
-        <div class="mobile-nav-header">
-            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
-            <span class="mobile-nav-header-logo">
-                <img class="mobile-nav-header-logo-icon"
-                     src="{{ static_url('favicon/favicon.svg') }}"
-                     alt="" width="28" height="28" decoding="async">
-                <span>MITO Blog</span>
-            </span>
-            <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
-        </div>
-        <ul>
-            {% if current_user.is_authenticated %}
-                <li><a href="{{ url_for('admin.create') }}" class="nav-link-primary">新規投稿</a></li>
-                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                {# 「Blog」… PC ヘッダと同じく紹介記事（constants.ABOUT_POST_ID）へ。
-                   スマホでは About のすぐ下に並べる。 #}
-                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
-                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
-            {% else %}
-                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
-                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
-
-                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
-                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
-            {% endif %}
-        </ul>
-    </div>
-
-    {% with messages = get_flashed_messages(with_categories=True) %}
-      {% if messages %}
-        <ul class="flash-messages">
-          {% for category, message in messages %}
-            <li class="{{ category if category != 'message' else '' }}">{{ message }}</li>
-          {% endfor %}
-        </ul>
-      {% endif %}
-    {% endwith %}
-
-    {# ------------------------------------------------------------
-       本文ラッパー
-       ------------------------------------------------------------
-       footer.css でこの要素を flex: 1 0 auto にすることで、内容が短い
-       ページ（404・ログインなど）でもフッターが画面最下部に貼り付く
-       「スティッキーフッター」になる。
-       各テンプレートの {% block content %} はこの div の内側に入るため、
-       既存ページのレイアウトには影響しない。
-       ------------------------------------------------------------ #}
-    <div class="site-main">
-        {% block content %}{% endblock %}
-    </div>
-
-    {# 全ページ共通フッター（コピーライト＋免責事項）。
-       全テンプレートが base.html を継承しているため、ここに置くだけで
-       全ページの最下部に共通表示される。 #}
-    {% include "_footer.html" %}
-
-    {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
-    <script src="{{ static_url('js/base.js') }}"></script>
-</body>
-</html>
 </file>
 
 <file path="templates/hero.html">
@@ -11606,6 +11974,202 @@ html[data-theme="dark"] .auth-container label {
 html[data-theme="dark"] .auth-container h2 {
     color: var(--dk-text);
 }
+</file>
+
+<file path="templates/base.html">
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    {# ページタイトル（各ページが {% block title %} で上書き可能） #}
+    <title>{% block title %}MITO Blog｜日常の記録メモ{% endblock %}</title>
+
+    {# メタ情報・OGP（detail.html など内容ごとに変えたいページは {% block meta %} を差し替える） #}
+    {% block meta %}
+    <meta name="description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MITO Blog">
+    <meta property="og:title" content="MITO Blog">
+    <meta property="og:description" content="日々の出来事や趣味・技術メモ、開発記録などを気ままに発信する個人ブログです。">
+    <meta property="og:url" content="{{ request.url }}">
+    <meta name="twitter:card" content="summary">
+    {% endblock %}
+
+    {# ダークモード初期化スクリプト（FOUC 防止のため描画前に実行する必要があり、インラインのまま） #}
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('theme');
+                var theme = saved
+                    ? saved
+                    : ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+
+    {# favicon も static_url で配信し、長期キャッシュ + 更新時の即時反映を両立する #}
+    <link rel="icon" href="{{ static_url('favicon/favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="{{ static_url('favicon/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ static_url('favicon/favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ static_url('favicon/favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" href="{{ static_url('favicon/apple-touch-icon.png') }}">
+
+    {# 全ページ共通の CSS（static_url が mtime を ?v= に付けて長期キャッシュと即時反映を両立） #}
+    <link rel="stylesheet" href="{{ static_url('css/base.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/hashtag.css') }}">
+    <link rel="stylesheet" href="{{ static_url('css/dark-mode.css') }}">
+
+    {# サムネイルを切り取らず全体表示にする上書き CSS（詳細度が高いため先に読み込んでも効く） #}
+    <link rel="stylesheet" href="{{ static_url('css/thumbnail_fit.css') }}">
+
+    {# 全ページ共通フッター（_footer.html）のスタイル。
+       ダーク側の上書きも footer.css 内に含めてあり、セレクタを
+       html[data-theme="dark"] で前置してあるため dark-mode.css の後でも問題ない。 #}
+    <link rel="stylesheet" href="{{ static_url('css/footer.css') }}">
+
+    {# ページ固有 CSS の差し込み口（各テンプレートが {% block extra_css %} で宣言） #}
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <header class="main-header" id="mainHeader">
+        <div class="header-container">
+            <div class="header-logo">
+                {# ロゴアイコン（favicon.svg を流用）＋ サイト名「MITO Blog」を横並びで表示。
+                   画像は static_url(...) 経由で配信し、favicon と同じキャッシュ戦略に乗せる。
+                   サイト名が隣のテキストで読めるため、img は alt="" の装飾画像扱いにする。 #}
+                <a href="{{ url_for('blog.index') }}">
+                    <img class="header-logo-icon"
+                         src="{{ static_url('favicon/favicon.svg') }}"
+                         alt="" width="38" height="38" decoding="async">
+                    <span class="header-logo-text">MITO Blog</span>
+                </a>
+            </div>
+
+            <div class="header-right">
+                <nav class="header-nav">
+                    <ul>
+                        {% if current_user.is_authenticated %}
+                            <li><a href="{{ url_for('admin.create') }}">新規投稿</a></li>
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            {# 「Blog」… 当ブログの開発経緯・開発記録をまとめた紹介記事
+                               （constants.ABOUT_POST_ID）の詳細ページへ遷移する。
+                               リンク先 ID は constants.py に集約し、app.py が Jinja の
+                               グローバル変数として渡しているため、ここでは import 不要。
+                               記事を差し替えるときは constants.ABOUT_POST_ID だけ直す。 #}
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+                            <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                            <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
+                        {% else %}
+                            <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                            <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                            <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                            <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+
+                {# ダークモード切り替えボタン #}
+                <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="ダークモードに切り替え">
+                    <span class="theme-toggle-icon">🌙</span>
+                </button>
+
+                <button class="hamburger-btn" id="hamburgerBtn" aria-label="メニューを開く">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- オーバーレイ -->
+    <div class="mobile-nav-overlay" id="navOverlay"></div>
+
+    <!-- スマホ用ドロワー -->
+    <div class="mobile-nav-drawer" id="navDrawer" aria-hidden="true">
+        <div class="mobile-nav-header">
+            {# ドロワー上部のロゴも、PC ヘッダと同じロゴアイコン＋「MITO Blog」で統一する #}
+            <span class="mobile-nav-header-logo">
+                <img class="mobile-nav-header-logo-icon"
+                     src="{{ static_url('favicon/favicon.svg') }}"
+                     alt="" width="28" height="28" decoding="async">
+                <span>MITO Blog</span>
+            </span>
+            <button class="mobile-nav-close" id="navCloseBtn" aria-label="メニューを閉じる">✕</button>
+        </div>
+        <ul>
+            {% if current_user.is_authenticated %}
+                <li><a href="{{ url_for('admin.create') }}" class="nav-link-primary">新規投稿</a></li>
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                {# 「Blog」… PC ヘッダと同じく紹介記事（constants.ABOUT_POST_ID）へ。
+                   スマホでは About のすぐ下に並べる。 #}
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+                <li><a href="{{ url_for('admin.mypage') }}">マイページ</a></li>
+                <li><a href="{{ url_for('auth.logout') }}">ログアウト</a></li>
+            {% else %}
+                <li><a href="{{ url_for('blog.genre_list') }}" class="nav-link-en">Search</a></li>
+                <li><a href="{{ url_for('blog.index') }}" class="nav-link-en">Home</a></li>
+
+                <li><a href="{{ url_for('blog.about') }}" class="nav-link-en">About</a></li>
+                <li><a href="{{ url_for('blog.detail', id=ABOUT_POST_ID) }}" class="nav-link-en">Blog</a></li>
+            {% endif %}
+        </ul>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=True) %}
+      {% if messages %}
+        <ul class="flash-messages">
+          {% for category, message in messages %}
+            <li class="{{ category if category != 'message' else '' }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+
+    {# ------------------------------------------------------------
+       本文ラッパー
+       ------------------------------------------------------------
+       footer.css でこの要素を flex: 1 0 auto にすることで、内容が短い
+       ページ（404・ログインなど）でもフッターが画面最下部に貼り付く
+       「スティッキーフッター」になる。
+       各テンプレートの {% block content %} はこの div の内側に入るため、
+       既存ページのレイアウトには影響しない。
+       ------------------------------------------------------------ #}
+    <div class="site-main">
+        {% block content %}{% endblock %}
+    </div>
+
+    {# 全ページ共通フッター（コピーライト＋免責事項）。
+       全テンプレートが base.html を継承しているため、ここに置くだけで
+       全ページの最下部に共通表示される。 #}
+    {% include "_footer.html" %}
+
+    {# 画面遷移の記録（「前の画面に戻る」ボタン用）。
+       このタブでたどったサイト内の画面を sessionStorage に記録し、
+       detail.html の戻るボタン（[data-nav-back]）が 1 つ前の画面へ
+       正しく戻れるようにする。記録は全ページで行う必要があるため
+       （記事一覧・ジャンル一覧なども戻り先になる）、base.js と同じく
+       全ページ共通でここに置く。base.js より先に読み込んで、
+       ページ表示直後から window.goBack() を使える状態にしておく。 #}
+    <script src="{{ static_url('js/nav-history.js') }}"></script>
+
+    {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
+    <script src="{{ static_url('js/base.js') }}"></script>
+</body>
+</html>
 </file>
 
 <file path="views/blog.py">
