@@ -100,11 +100,21 @@
 
         <hr>
         <div class="detail-actions">
-            <button type="button" class="detail-btn detail-btn-back" onclick="goBack();">
+            {# 「前の画面に戻る」ボタン。
+               クリック処理は static/js/nav-history.js が data-nav-back 属性を
+               目印にイベント委譲で受け取る（インライン onclick は廃止）。
+                 data-nav-back             … 同一タブ内にサイト内の前の画面が
+                                             無かったときの移動先（記事一覧）
+                 data-nav-back-empty-label … そのときに差し替えるラベル文言
+               ラベルを <span data-nav-back-label> で包んでいるのは、文言だけを
+               差し替えられるようにするため（アイコンはそのまま残す）。 #}
+            <button type="button" class="detail-btn detail-btn-back"
+                    data-nav-back="{{ url_for('blog.index') }}"
+                    data-nav-back-empty-label="記事一覧へ戻る">
                 <svg class="detail-btn-icon" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M12.5 15L7.5 10L12.5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
-                前の画面に戻る
+                <span data-nav-back-label>前の画面に戻る</span>
             </button>
             {% if current_user.is_authenticated and post.user_id == current_user.id %}
                 <a href="{{ url_for('admin.update', id=post.id) }}" class="detail-btn detail-btn-edit">
@@ -171,15 +181,33 @@
 <script>
 /* ============================================================
    前の画面に戻る
+   ------------------------------------------------------------
+   この処理は static/js/nav-history.js へ移設した（base.html が全ページで
+   読み込む）。戻り先の判定には「このタブでたどったサイト内の画面」の記録を
+   使い、history.go(-n) で本物の戻る操作を行う。
+
+   【移設した理由】
+   以前はここに次のインライン関数を置いていた。
+
+       function goBack() {
+           const referrer = document.referrer;
+           if (referrer && new URL(referrer).origin === location.origin) {
+               location.href = referrer;       // ← 戻るではなく「前進」
+           } else {
+               history.back();
+           }
+       }
+
+   location.href への代入は履歴を 1 つ積む前進なので、
+   一覧3ページ目 → 記事A → 記事B → 記事C とたどって C で戻ると
+   「C の referrer である B」を新たに積む。積まれた B の referrer は
+   直前に見ていた C になるため、以後 C → B → C → B … と無限ループした。
+
+   戻り先は referrer（どこから来たか）ではなく、たどってきた経路の記録から
+   決める必要があり、その記録は記事一覧など他のページでも取らなければ
+   ならないため、全ページ共通の外部ファイルへ移した。
+   （improvement.md C-4「goBack() の例外処理」もこの移設で解消している）
    ============================================================ */
-function goBack() {
-    const referrer = document.referrer;
-    if (referrer && new URL(referrer).origin === location.origin) {
-        location.href = referrer;
-    } else {
-        history.back();
-    }
-}
 
 /* ============================================================
    YouTube ファサード再生
@@ -303,7 +331,13 @@ function ytThumbFallback(img, isLoad) {
         e.preventDefault();
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         if (history.replaceState) {
-            history.replaceState(null, '', '#' + a.getAttribute('data-target'));
+            // 第1引数に history.state をそのまま渡すのが重要。
+            // null を渡すと nav-history.js が履歴エントリへ埋め込んだ
+            // 通し番号（navIndex）まで消えてしまい、リロード後に
+            // 「前の画面に戻る」の戻り先がずれる。
+            history.replaceState(history.state, '', '#' + a.getAttribute('data-target'));
+            // 書き換えた URL を遷移記録にも反映させる
+            if (window.MitoNavHistory) window.MitoNavHistory.syncUrl();
         }
     });
 
@@ -423,7 +457,9 @@ function ytThumbFallback(img, isLoad) {
 
         // URL にハッシュが残らないようにしておく（任意）
         if (history.replaceState) {
-            history.replaceState(null, '', location.pathname + location.search);
+            // 上の目次と同じ理由で history.state を引き継ぐ（navIndex を残す）
+            history.replaceState(history.state, '', location.pathname + location.search);
+            if (window.MitoNavHistory) window.MitoNavHistory.syncUrl();
         }
     });
 

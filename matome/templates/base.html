@@ -178,6 +178,15 @@
        全ページの最下部に共通表示される。 #}
     {% include "_footer.html" %}
 
+    {# 画面遷移の記録（「前の画面に戻る」ボタン用）。
+       このタブでたどったサイト内の画面を sessionStorage に記録し、
+       detail.html の戻るボタン（[data-nav-back]）が 1 つ前の画面へ
+       正しく戻れるようにする。記録は全ページで行う必要があるため
+       （記事一覧・ジャンル一覧なども戻り先になる）、base.js と同じく
+       全ページ共通でここに置く。base.js より先に読み込んで、
+       ページ表示直後から window.goBack() を使える状態にしておく。 #}
+    <script src="{{ static_url('js/nav-history.js') }}"></script>
+
     {# 全ページ共通 JS（テーマ切り替え / ドロワー開閉 / スクロール連動ヘッダー） #}
     <script src="{{ static_url('js/base.js') }}"></script>
 </body>
